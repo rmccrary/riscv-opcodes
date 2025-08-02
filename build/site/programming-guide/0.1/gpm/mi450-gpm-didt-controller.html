@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/mi450-gpm-didt-controller.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="sect2">
+<h3 id="_psm_based_didt_controller_programming_sequence"><a class="anchor" href="#_psm_based_didt_controller_programming_sequence"></a>PSM Based DIDT Controller Programming Sequence</h3>
+<div class="paragraph">
+<p>The following document describes GFX13 PSM based DIDT Controller programming sequence. PSM based DIDT controller is located in bpm_sqc of gc_sq_sqc_t in each WGP, in which there is an AVFS/PSM instance.</p>
+</div>
+<div class="sect3">
+<h4 id="_didt_controller_programming_sequence"><a class="anchor" href="#_didt_controller_programming_sequence"></a>DIDT Controller Programming Sequence</h4>
+<div class="paragraph">
+<p>In DIDT controller hardware, some control registers are static setting which will not change on the fly, such as DIDT throttle pattern registers. While some registers setting are linked with VDDGFX setting, so these registers need to be dynamically updated as long as VDDGFX setting changed, such as DIDT static_threshold. The programing sequence includes two parts, the first part is setup static registers in the initialization phase, and 2<sup>nd</sup> part is firmware to dynamically update some registers for V/F up/down switch.</p>
+</div>
+<div class="sect4">
+<h5 id="_didt_controller_registers"><a class="anchor" href="#_didt_controller_registers"></a>DIDT Controller Registers</h5>
+<div class="paragraph">
+<p>DIDT control hardware mainly consists of PSM based DIDT droop detection and SQ/SP/TD/TCP throttle response logic.</p>
+</div>
+<div class="paragraph">
+<p>DIDT Throttle Patterns</p>
+</div>
+<div class="paragraph">
+<p>GFX PSM Based DIDT Droop Detection</p>
+</div>
+<div class="paragraph">
+<p>The DIDT config/status registers are accessed through BPM RLC_SE SERDES cmd.</p>
+</div>
+<div class="paragraph">
+<p>Below listed BPM registers for distributed DIDT Controller.</p>
+</div>
+<div class="paragraph">
+<p>Accessing BPM SERDES registers will not wake up CGCG. To make sure DIDT settings can be accessed and programmed correctly, need access/program DIDT settings under RLC safe mode.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL0 . [RW] . Address : 5&#8217;h20</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sw_rst</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>software reset, high valid (need first assert/de-assert sw_rst before dynamically changing DIDT settings)</p>
+</div>
+<div class="paragraph">
+<p>Note: HW supports dynamically updating psm_counter_static_threshold, psm_counter_dyn_threshold and didt_stall_pattern_*. So if FW need to update these registers dynamically, no need to assert/de-assert sw_rst.</p>
+</div>
+<div class="paragraph">
+<p>For other DIDT settings, if need to update them dynamically, better to first assert/de-assert sw_rst and then change settings.</p>
+</div>
+<div class="paragraph">
+<p>Sw_rst only reset DIDT controller internal logic, it doesn’t reset WGPDIDT_CNTL* registers.</p>
+</div>
+<div class="paragraph">
+<p>Sw_rst assert/de-assert sequence:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Write WGPDIDT_CNTL0 to 1</p>
+</li>
+<li>
+<p>Write WGPDIDT_CNTL0 to 0</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">wgp_didt_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">droop detection enable bit (set to 1)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">cg_override</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">clock gating override bit, override all clock gating inside DIDT controller(can set to 1 in tuning stage to avoid potential issue caused by clock gating in DIDT controller)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">legacy_didt_mode</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">chicken bit, override to legacy PSM based didt logic to select static droop detection only (set to 0)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">psm_avgdiv</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7:4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>psm average window<br>
+4&#8217;b0000 : 2^0 = 1<br>
+4&#8217;b0001 : 2^1 = 2<br>
+4&#8217;b0010 : 2^2 = 4<br>
+4&#8217;b0011 : 2^3 = 8<br>
+…<br>
+4&#8217;b1111 : 2^15 = 32768</p>
+</div>
+<div class="paragraph">
+<p>(This register has no relation with avgdiv setting in AVFS. We prefer to set AVFS avgdiv to 0 or set AvgEn to 1 and AvgDiv to 0, so the input of DIDT controller will use CurPSM. Meanwhile DIDT controller will calculate the moving average of input CurPSM. The average window in DIDT controller is defined by this register field. The input CurPSM and calculated moving average value will be used for dynamic droop detection. This register has no impact on static droop detection)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">psm_counter_dyn_threshold</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15:8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PSM counter dynamic threshold (need tune this register for dynamic droop detection, set to 0xff will actually disable dynamic detection. Suggest to first disable dynamic detection by setting this register to max value and first focus on static detection. Dynamic detection can be second priority)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">psm_counter_static_threshold</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">29:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PSM counter static threshold (need tune this register. It should be between minPsm and AvgPsm. Suggest to first disable DPM switch and fix voltage and fine tune static_threshold)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_dd_force_stall</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">software force stall, reuse stall pattern 1 (debug feature, set to 0)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dbg_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">debug bus enable bit (debug feature, set to 0)</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL1 . [RW] . Address : 5&#8217;h21</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">static_droop_level_index</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>in legacy didt mode, this field specify which 3 bits are extracted to generate throttle level</p>
+</div>
+<div class="paragraph">
+<p>(This field determines which 3 bits of static_droop will be used to generate static_droop_level. Suggest to set static_throttle_mode to 0x1, then no need to program static_droop_level_index.</p>
+</div>
+<div class="paragraph">
+<p><em>static_droop_level_legacy = (didt_static_droop &gt; 0) ? didt_static_droop[index+2 : index] + 1 : 3’b0; (with saturation)</em></p>
+</div>
+<div class="paragraph">
+<p>In above code, index means static_droop_level_index)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dyn_droop_level_index</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5:4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>this field specify which 3 bits are extracted to generate dynamical throttle level</p>
+</div>
+<div class="paragraph">
+<p>(This field determines which 3 bits of dyn_droop_delta will be used to generate dyn_droop_level. Suggest to set dyn_throttle_mode to 0x1, then no need to program dyn_droop_level_index.</p>
+</div>
+<div class="paragraph">
+<p><em>dyn_droop_level_legacy = (didt_dyn_droop_delta &gt; 0) ? didt_dyn_droop_delta[index+2 : index] + 1 : 3’b0; (with saturation)</em></p>
+</div>
+<div class="paragraph">
+<p>In above code, index means dyn_droop_level_index)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">psm_clkdiv</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7:6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">psm clock divider setting, need to set same value as psm.clkdiv in AVFS (suggest to set clkdiv as 0)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">static_throttle_mode</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>0: generate static droop level based on static droop value.</p>
+</div>
+<div class="paragraph">
+<p>1: if psm_counter is lower than static_threshold, force static droop_level to “didt_static_level_prog”</p>
+</div>
+<div class="paragraph">
+<p>(suggest to set to 1, then didt_static_level_prog will be used when static droop is detected)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dyn_throttle_mode</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>0: generate dynamic droop level based on dynamic droop value.</p>
+</div>
+<div class="paragraph">
+<p>1: if dynamic droop is detected, force dyn_droop_level to “didt_dyn_level_prog”</p>
+</div>
+<div class="paragraph">
+<p>(suggest to set to 1, then didt_dyn_level_prog will be used when dynamic droop is detected)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_static_level_prog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12:10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>The value to override static_droop_level if static_throttle_mode is set to 1</p>
+</div>
+<div class="paragraph">
+<p>(If static_throttle_mode is set and static droop is detected, FSM will directly use this value as static_droop_level</p>
+</div>
+<div class="paragraph">
+<p>Suggest to try this register value as 0x4/0x6/0x7)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_dyn_level_prog</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>The value to override dyn_droop_level if dyn_throttle_mode is set to 1</p>
+</div>
+<div class="paragraph">
+<p>(If dyn_throttle_mode is set and static droop is detected, FSM will directly use this value as dyn_droop_level</p>
+</div>
+<div class="paragraph">
+<p>Suggest to try this register value as 0x4/0x6/0x7)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_release_timer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>Timer on AVFSCLK domain to control DIDT release ramping rate</p>
+</div>
+<div class="paragraph">
+<p>(if setting 1us release timer, which means setting it to ‘d1600 based on 1.6G AVFSCLK)</p>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL2. [RW] . Address : 5&#8217;h22</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_sq_stall_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQ stall enable bit (set to 1 to enable SQ and SP stall, SQ will forward stall signal to SP directly)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_td_stall_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TD stall enable bit (Can have a quick try to check whether TD stall can help improve Fmax. If not, can just enable didt_sq_stall_en)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_tcp_stall_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TCP stall enable bit (Can have a quick try to check whether TCP stall can help improve Fmax. If not, can just enable didt_sq_stall_en)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_droop_stretch_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enable bit to trigger SE_GDFLL clock stretch if DIDT droop is detected (Not available for Navi4m, as no SE_GDFLL in Navi4m)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_perf_counter_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Perf counter enable bit (set to 1 for WGPDIDT_STAT0 check)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_pattern_extend_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enable extend pattern. 0x0: not extend pattern, compatible with previous generations. 0x1: extend pattern (set to 0)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_pattern_extend_mode</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8:6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0: extend pattern by repeating each original bit N times, N = 2. 0x1: extend pattern by repeating each original bit 4 times. 0x2: extend pattern by repeating each original bit 8 times. 0x3: extend pattern by repeating each original bit 16 times. 0x4: extend pattern by repeating each original bit 32 times. 0x5: extend pattern by repeating each original bit 64 times. 0x6: barrel shift pattern by a period of N times, N = 4. (set to 0)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_bit_nums</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">stall pattern length, 0xe means stall pattern length is 15bits, and max length is 15bits (set to 0xe to use 15-bit stall pattern)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_max_hysteresis</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Controls the Hysteresis level for the DIDT droop signal to GDFLL(for chiplet design with multi-GDFLLs). Hysteresis counter max value, set to 0 to disable DIDT droop stretch signal to GDFLL (only planed for multi-GDFLLs design), set to 1 to get raw DIDT droop stretch signal (set to 0 for Navi44/48)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_clamp_en</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>0: directly merge legacy power throttle stall from SE_CAC and local throttle stall from WGP level DIDT controller</p>
+</div>
+<div class="paragraph">
+<p>1: force clamp one cycle stall to zero if continuous throttle stall (64 cycles) is detected, to avoid potential 100% throttle. (set to 0x1 to avoid 100% stall which may cause GFX hang)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_throttle_timer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31:25</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Timer on AVFSCLK domain to control DIDT throttle ramping interval. (can set to 0x0 to get quick response)</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL3. [RW] . Address : 5&#8217;h23</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 1 (From 7 didt stall patterns, two sets of suggested settings are listed at the end of register table)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 2</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL4. [RW] . Address : 5&#8217;h24</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 4</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 9%;">
+<col style="width: 8%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL5. [RW] . Address : 5&#8217;h25</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 6</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 8%;">
+<col style="width: 7%;">
+<col style="width: 58%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_CNTL6. [RW] . Address : 5&#8217;h26</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DIDT stall pattern for droop_level 7</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 8%;">
+<col style="width: 7%;">
+<col style="width: 58%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_STAT0. [RO] . Address : 5&#8217;h27</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_perf_counter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Perf counter for didt throttle, read clear</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 8%;">
+<col style="width: 8%;">
+<col style="width: 57%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>WGPDIDT_STAT1. [RO] . Address : 5&#8217;h28</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">static_throttle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Indicate whether static throttle is triggered</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">dyn_throttle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Indicate whether dynamic throttle is triggered</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_throttle_level</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4:2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Final didt throttle level</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">reserved</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_droop_status</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Didt droop stretch signal to GDFLL (not available for Navi4m)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_ser_stall</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Didt throttle signal</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_hysteresis_cnt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15:8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Didt droop hysteresis cnt</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Below listed 2 suggested settings for didt_stall_pattern1-7. Value -1 is the most suggested setting.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33%;">
+<col style="width: 33%;">
+<col style="width: 34%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Stall Pattern</th>
+<th class="tableblock halign-left valign-top">Value -1</th>
+<th class="tableblock halign-left valign-top">Value -2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0011</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1111</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1111</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3131</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1313</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x5555</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3333</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3377</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3737</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x7777</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x7777</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x77ff</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">didt_stall_pattern_7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3fff</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3fff</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_didt_controller_initialization"><a class="anchor" href="#_didt_controller_initialization"></a>DIDT Controller Initialization</h5>
+<div class="paragraph">
+<p>Following sequence will setup DIDT controller settings, and finally set enable bit to trigger all logics, which means DIDT controller starts working.</p>
+</div>
+<div class="sect5">
+<h6 id="_enable_avfs_psm_settings"><a class="anchor" href="#_enable_avfs_psm_settings"></a>Enable AVFS PSM settings</h6>
+<div class="paragraph">
+<p>The inputs of DIDT controller is psm_counter from each WGP. So before programming DIDT settings, need to first set AVFS PSM settings. GFX AVFS PSM registers should be programmed through BPM SERDES registers.</p>
+</div>
+<div class="paragraph">
+<p>To get fast response of DIDT controller, we prefer to use CurPsm for DIDT detection. Below listed two settings to set CurPsm.</p>
+</div>
+<div class="paragraph">
+<p>During Navi48 bringup stage, it was found that PSM value based on option 2 is unstable, and CurPsm value based on option 1 is normal. So for Navi4x we need to use option 1 to set AvgEn to 0 to get CurPsm.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>AvgEn = 0</p>
+</li>
+<li>
+<p>AvgEn = 1 and AvgDiv = 0</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_enable_gfx_broadcast_write_feature"><a class="anchor" href="#_enable_gfx_broadcast_write_feature"></a>Enable GFX Broadcast Write feature</h6>
+<div class="paragraph">
+<p>set GRBM_GFX_INDEX[31:29] = 3’b111</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_enter_rlc_safe_mode_before_programming_didt_registers_for_bpm_register_write_not_a_must_step_to_enter_rlc_safe_mode"><a class="anchor" href="#_enter_rlc_safe_mode_before_programming_didt_registers_for_bpm_register_write_not_a_must_step_to_enter_rlc_safe_mode"></a>Enter RLC safe mode before programming DIDT registers (for BPM register write, not a must step to enter RLC safe mode.)</h6>
+<div class="paragraph">
+<p>set RLC_SAFE_MODE[1:0] = 2’b11</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_program_didt_controller_static_registers"><a class="anchor" href="#_program_didt_controller_static_registers"></a>Program DIDT controller static registers</h6>
+<div class="paragraph">
+<p>Normally use bpm broadcast write to program all DIDT instances in different WGPs.</p>
+</div>
+<div class="paragraph">
+<p>Please refer to link:GFX12_WGP_Level_DIDT_Controller_Programming_Guide.docx#How to broadcast write DIDT registers in all BPM instances[bpm_broadcast_wr] for detailed sequence of BPM broadcast write.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set WGPDIDT_CNTL1</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL1.static_droop_level_index = 4’h0
+WGPDIDT_CNTL1.dyn_droop_level_index = 2’h0
+WGPDIDT_CNTL1.psm_clkdiv = 1’b0
+WGPDIDT_CNTL1.static_throttle_mode = 1’b1
+WGPDIDT_CNTL1.dyn_throttle_mode = 1’b1
+WGPDIDT_CNTL1.didt_static_level_prog = 3’h7
+WGPDIDT_CNTL1.didt_dyn_throttle_mode = 3’h7
+WGPDIDT_CNTL1.didt_release_timer = 16’h100 //Control DIDT throttle ramping down, count on 1.6G AVFSCLK</pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Two reference values for didt_release_timer is listed as below
+didt_release_timer = 16’h10 //10ns based on 1.6G AVFSCLK frequency
+didt_release_timer = 16’h20 //20ns based on 1.6G AVFSCLK frequency
+bpm_broadcast_wr WGPDIDT_CNTL1.</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>Set WGPDIDT_CNTL2</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL2.sq_stall_en = 1’b1 //enable SQ and SP throttling
+WGPDIDT_CNTL2.td_stall_en = 1’b0 //not enable TD throttling
+WGPDIDT_CNTL2.tcp_stall_en = 1’b0 //not enable TCP throttling
+WGPDIDT_CNTL2.didt_stall_pattern_bit_nums = 4’he //0xe means that stall pattern length is 14+1=15
+WGPDIDT_CNTL2.didt_stall_clamp_en = 1’b1
+bpm_broadcast_wr WGPDIDT_CNTL2</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p>Set WGPDIDT_CNTL3</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL3.didt_stall_pattern_1 = 15’h0011
+WGPDIDT_CNTL3.didt_stall_pattern_2 = 15’h1111
+bpm_broadcast_wr WGPDIDT_CNTL3</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="4">
+<li>
+<p>Set WGPDIDT_CNTL4</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL4.didt_stall_pattern_3 = 15’h1313
+WGPDIDT_CNTL4.didt_stall_pattern_4 = 15’h3333
+bpm_broadcast_wr WGPDIDT_CNTL4</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="5">
+<li>
+<p>Set WGPDIDT_CNTL5</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL5.didt_stall_pattern_5 = 15’h3737
+WGPDIDT_CNTL5.didt_stall_pattern_6 = 15’h7777
+bpm_broadcast_wr WGPDIDT_CNTL5</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="6">
+<li>
+<p>Set WGPDIDT_CNTL6</p>
+<div class="literalblock">
+<div class="content">
+<pre>WGPDIDT_CNTL6.didt_stall_pattern_7 = 15’h3fff
+bpm_broadcast_wr WGPDIDT_CNTL6</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_enable_didt_controller"><a class="anchor" href="#_enable_didt_controller"></a>Enable DIDT controller</h6>
+<div class="paragraph">
+<p>In this step, DIDT controller enable bit and static/dynamic psm_threshold are set. Please refer to link:GFX12_WGP_Level_DIDT_Controller_Programming_Guide.docx#Dynamically update DIDT psm_counter_static_threshold register when V/F changes[2.3] for psm_threshold calculation and update.</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Set WGPDIDT_CNTL0
+WGPDIDT_CNTL0. wgp_didt_en = 1’b1
+WGPDIDT_CNTL0.psm_counter_dyn_threshold = dynamic_threshold
+WGPDIDT_CNTL0.psm_counter_static_threshold = static_threshold
+bpm_broadcast_wr WGPDIDT_CNTL0</pre>
+</div>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_exit_rlc_safe_mode_after_didt_registers_programming_done"><a class="anchor" href="#_exit_rlc_safe_mode_after_didt_registers_programming_done"></a>Exit RLC safe mode after DIDT registers programming done</h6>
+<div class="paragraph">
+<p>exit RLC_Safe_Mode</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_dynamically_update_didt_psm_counter_static_threshold_register_when_vf_changes"><a class="anchor" href="#_dynamically_update_didt_psm_counter_static_threshold_register_when_vf_changes"></a>Dynamically update DIDT psm_counter_static_threshold register when V/F changes</h5>
+<div class="paragraph">
+<p>For psm_counter_static_threshold value, it should be lower than AvgPSM (otherwise, throttle will be triggered frequently and will cause significant perf drop), higher than MinPSM (otherwise, no droop detected). In silicon tuning stage, need fine tune psm_counter_static_threshold to get proper setting, which can control DIDT issue with little perf impact. Every time when VDDGFX setting changes, need FW to calculate new static_threshold and program it. HW supports updating psm_threshold on the fly.</p>
+</div>
+<div class="paragraph">
+<p>For psm_counter_dyn_threshold[7:0], when set to big value, the chance of detecting dynamic droop will be small. Setting to max value 0xff will actually disable dynamic droop detection. Need fine tune this value in real silicon test.</p>
+</div>
+<div class="paragraph">
+<p>Please be note that need first set RLC safe mode when updating DIDT settings.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_vddgfxgfxoff_feature_re_programming"><a class="anchor" href="#_vddgfxgfxoff_feature_re_programming"></a>VDDGFX/GFXOFF feature re-programming.</h5>
+<div class="paragraph">
+<p>Re-programming DIDT controller registers by FW after exiting from VDDGFX OFF.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_disable_didt_controller_during_cgcg_for_navi4x_rtl_fixed_in_gfx13"><a class="anchor" href="#_disable_didt_controller_during_cgcg_for_navi4x_rtl_fixed_in_gfx13"></a>Disable DIDT controller during CGCG for Navi4x, RTL fixed in GFX13.</h5>
+<div class="paragraph">
+<p>During Navi48 DIDT feature bring up, there is one issue found that if psm static_threshold is set to too high value to trigger droop detected during CGCG, there is no throttling triggered in this case. To avoid this issue during feature tuning, we need FW workaround to disable DIDT controller before entering CGCG and re-enable DIDT controller after exiting from CGCG.</p>
+</div>
+<div class="paragraph">
+<p>Test scenarios</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Failed case (not real use case)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>If psm static_threhsold is programmed with too high value (bigger than idle psm), psm droop will be detected even during CGCG and never be released. For this case, the “droop_detected” trigger signal during CGCG will not be handled. Then no throttling is generated. This is not a normal use case, as we only expect droop detected when GFX is in non-CGCG and running high workload.</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>Passed case(Mission mode Scenario)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>For normal use case, we expect psm droop to be only detected during non-CGCG by programming proper psm threshold. No droop is expected during CGCG. NV48 silicon data shows that if programming psm static_threshold to be below idle psm, so that no droop detected during CGCG, DIDT controller can work correctly.</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>FW workaround</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>We tried test RLC FW on NV48 silicon to disable DIDT controller before entering CGCG and re-enable DIDT controller after exiting CGCG, no throttling issue can be avoided for case 1#.  During feature tuning stage, we need to shmoo psm threshold to find proper setting. To avoid any unproper threshold setting causing issue during silicon tuning, it’s better to do feature tuning based on this RLC FW workaround.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>RTL fix</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>We will do RTL fix for GFX13 projects, either moving PSM DIDT logic out of CGCG control or updating RTL to handle droop detected during CGCG.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_appendix"><a class="anchor" href="#_appendix"></a>Appendix</h4>
+<div class="sect4">
+<h5 id="_how_to_broadcast_write_didt_registers_in_all_bpm_instances"><a class="anchor" href="#_how_to_broadcast_write_didt_registers_in_all_bpm_instances"></a>How to broadcast write DIDT registers in all BPM instances</h5>
+<div class="paragraph">
+<p>Below code shows how to broadcast write BPM SERDES registers in all WGP instances</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>void bpm_broadcast_wr(uint32 nRegAddress, uint32 nValue) \{
+GRBM_GFX_INDEX GRBM_GFX_INDEX;
+// program all bpm
+RLC_SE_SERDES_MASK RLC_SE_SERDES_MASK;
+RLC_SE_SERDES_MASK.u32All= 0xFFFFFFFF;
+for (uint32 Se = 0; Se &lt; GC__NUM_SE; Se++)\{
+  GRBM_GFX_INDEX.u32All = 0;
+  GRBM_GFX_INDEX.bits.SE_INDEX = Se;
+  REG_WRITE32 (mmGRBM_GFX_INDEX,GRBM_GFX_INDEX.u32All);
+  REG_WRITE32 (mmRLC_SE_SERDES_MASK,RLC_SE_SERDES_MASK.u32All);
+  GCCG_PramBPM(0x1FFF,nRegAddress,nValue,0x1,1,Se); //broadcast to all bpm PSM_DIDT CTRL reg
+  GCCG_Wait_SE_SERDES_Idle(Se);
+  // clear all mask with broadcast
+  GCCG_Clear_SE_SERDESChainMask(Se);
+  }
+}</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

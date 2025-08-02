@@ -1,0 +1,313 @@
+=== Architected Queueing Language
+
+==== Micro-Engine Compute AQL Packets
+
+Heterogeneous System Architecture (HSA) Compute Queue supports Micro-Engine Compute (MEC) packets described in this section. The Architected Queueing Language (AQL) packet types supported by the Command Processor (CP) engine are described in this document. The AQL packet API is used to execute new user queue compute packets. The software component does not write directly to the GPU registers to carry out compute work. Instead, it prepares data in the format of AQL packets in memory and submits the packets to the GPU packet processor. A command packet consists of a packet header DW followed by fifteen more DWs for a total of sixteen DWs for all packets.
+
+An HSA-compliant system shall provide a command interface for the dispatch of agent commands. This command interface is provided by the AQL specification.
+
+AQL allows agents to build and enqueue their own command packets, enabling fast, low-power dispatch. AQL also provides support for kernel agent queue submissions: the kernel agent kernel can write commands in AQL format.
+
+AQL defines several different packet types, of which these are supported:
+
+* *Vendor_Specific packet*: Packet format for vendor-specific packets is vendor defined apart from the format field. The behavior of the packet processor for a vendor-specific packet is implementation specific, but must not cause a privilege escalation or break out of the process context.
+* *Invalid packet*: Packet format is set to invalid when the queue is initialized or the read_index is incremented, making the packet slot available to the agents.
+* *Kernel_Dispatch packet*: Kernel dispatch packets contain jobs for the kernel agent and are created by agents. The queue features field indicates whether a queue supports kernel dispatch packets.
+* *Barrier-AND packet*: Barrier-AND packets can be inserted by agents to delay processing subsequent packets. All queues support barrier-AND packets.
+* *Barrier-OR packet*: Barrier-OR packets can be inserted by agents to delay processing subsequent packets. All queues support barrier-OR packets.
+
+The packet type is determined by the format field in the AQL packet header.
+
+AQL Packets are either specified by the HSA Foundation (See *_“HSA Platform System Architecture Specification”_* online) or designed by AMD as Vendor Specific for their use.
+
+*AQL Packet Format HSA Foundation*
+[%header,width="100%",cols="7%,8%,32%,53%",options="header",]
+|===
+^| DW ^| Bits | Field | Description
+
+.6+^| 1 ^| 7:0 | Bits | 
+    Packet Format. Formats 6-255 are reserved.
+
+    0=vendor_specific. Not used for HSA Foundation packets. +
+    1=invalid. +
+    2=kernel_dispatch. +
+    3=barrier_and. +
+    4=reserved. +
+    5=barrier_or.
+
+    ^| 8 | BARRIER |
+        If set then processing of packet only begins when all preceding packets are complete.
+
+    ^| 10:9 | ACQUIRE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied before the packet enters the active phase. Must be 0 for Barrier Packets.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 12:11 | RELEASE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 15:13 | RESERVED | Reserved, program to zero.
+
+    ^| 31:16 | PACKET_SPECIFIC_31TO16 | see packet.
+
+^| 2 ^| 31:0 | PACKET_SPECIFIC_63TO32 | see packet.
+
+^| 3 ^| 63:0 | PACKET_SPECIFIC_127TO64 | see packet.
+
+^| 5 ^| 63:0 | PACKET_SPECIFIC_191TO128 | see packet.
+
+^| 7 ^| 63:0 | PACKET_SPECIFIC_255TO192 | see packet.
+
+^| 9 ^| 63:0 | PACKET_SPECIFIC_319TO256 | see packet.
+
+^| 11 ^| 63:0 | PACKET_SPECIFIC_383TO320 | see packet.
+
+^| 13 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 15 ^| 63:0 | COMPLETION_SIGNAL |
+    Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.
+
+|===
+
+===== Programming Considerations
+
+This section includes programming information that the user should follow.
+
+• Zeros must be written to reserved bits.
+
+
+*AQL Packet Format (AMD) Vendor Specific*
+[%header,width="100%",cols="7%,8%,32%,53%",options="header",]
+|===
+^| DW ^| Bits | Field | Description
+.7+^| 1 ^| 7:0 | Bits |
+    Packet Format. Formats 1-255 are reserved.
+
+    0=vendor_specific.
+
+    ^| 8 | BARRIER |
+        If set then processing of packet only begins when all preceding packets are complete.
+
+    ^| 10:9 | ACQUIRE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied before the packet enters the active phase.
+
+        Must be 0 for Barrier Packets.
+
+    ^| 12:11 | RELEASE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.
+
+    ^| 15:13 | RESERVED | Reserved, program to zero.
+
+    ^| 23:16 | AMD_FORMAT |
+        Vendor is AMD. Formats 3-255 are reserved.
+
+        0=reserved. +
+        1=escape_to_ib. +
+        2=barrier_value.
+
+    ^| 31:24 | RESERVED |Reserved, program to zero.
+
+^| 2 ^| 31:0 | PACKET_SPECIFIC_63TO32 | see packet.
+
+^| 3 ^| 63:0 | PACKET_SPECIFIC_127TO64 |see packet.
+
+^| 5 ^| 63:0 | PACKET_SPECIFIC_191TO128 |see packet.
+
+^| 7 ^| 63:0 | PACKET_SPECIFIC_255TO192 | see packet.
+
+^| 9 ^| 63:0 | PACKET_SPECIFIC_319TO256 |see packet.
+
+^| 11 ^| 63:0 | PACKET_SPECIFIC_383TO320 | see packet.
+
+^| 13 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 15 ^| 63:0 | COMPLETION_SIGNAL |
+    Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.
+|===
+
+Programming note:
+
+• Zeros must be written to reserved bits.
+
+==== ESCAPE_TO_IB
+
+The Vendor Specific ESCAPE_TO_IB packet allows the command queue to switch from processing AQL packets in the queue to AMD PM4 packets located in an indirect buffer. After execution of the PM4 packets in the indirect buffer the system returns back to the AQL queue ready to process more AQL packets.
+
+*ESCAPE_TO_IB Packet Format*
+[%header,width="100%",cols="7%,8%,32%,53%",options="header",]
+|===
+^| DW ^| Bits | Field | Description
+
+.7+^| 1 ^| 7:0 | Bits | 
+    Packet Format. Formats 1-255 are reserved.
+
+    0=vendor_specific.
+
+    ^| 8 | BARRIER |
+        If set then processing of packet only begins when all preceding packets are complete.
+
+    ^| 10:9 | ACQUIRE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied before the packet enters the active phase.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 12:11 | RELEASE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 15:13 | RESERVED |Reserved, program to zero.
+
+    ^| 23:16 | AMD_FORMAT |
+        Vendor is AMD. Format is ESCAPE_TO_IB.
+
+        1=escape_to_ib.
+
+    ^| 31:24 | RESERVED | Reserved, program to zero.
+
+^| 2 ^| 31:0 | IB_PACKET_HDR | INDIRECT_BUFFER packet header per PM4 spec.
+
+^| 3 ^| 31:0 | IB_PACKET_DW2 | INDIRECT_BUFFER DW 2 per PM4 spec.
+
+^| 4 ^| 31:0 | IB_PACKET_DW3 | INDIRECT_BUFFER DW 3 per PM4 spec.
+
+^| 5 ^| 31:0 | IB_PACKET_DW4 | 
+    INDIRECT_BUFFER DW 4 per PM4 spec. Note, since this is a user queue, the VMID and CACHE_POLICY fields are ignored.
+
+^| 6 ^| 3:0 | REMAINING_DWS |
+    Count of DWs remaining in this packet slot after this DW.
+
+    10=0xa. This is the only valid value.
+
+^| ^| 31:4 | RESERVED | Reserved, program to zero.
+
+^| 7 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 9 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 11 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 13 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 15 ^| 63:0 | COMPLETION_SIGNAL |
+    Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.
+
+|===
+
+===== Programming Considerations
+
+The 16-bit AQL packet header is processed normally, waiting for preceding packets to complete if the barrier bit is set then acquiring the memory fence as specified. The IB_PACKET_HEADER DWord is is validated to be in proper format. If not proper the AQL Queue will enter an error state. The queue offloads to free up the pipe and also prevent the queue from running again. If the IB_PACKET_HEADER DWord is proper the pipe will change modes to process the PM4 packets normally. Upon return from the IB, the pipe completes processing the ESCAPE_TO_IB packet by changing back to AQL mode, dispensing with the reserved DWords and handling the release fence as specified before processing more packets in the AQL queue.
+
+Programming Note:
+
+• Zeros must be written to reserved bits.
+
+==== BARRIER_VALUE
+
+The Vendor Specific BARRIER_VALUE packets can be inserted by agents to delay processing subsequent packets. All queues support BARRIER_VALUE packets.
+
+The BARRIER_VALUE packet acquire fences are processed first in the completion phase of the packet, after the barrier condition has been met. The BARRIER_VALUE packet remains in the active phase until its condition is met. Additionally no further packets are processed by the packet processor until the BARRIER_VALUE packet has completed both its active and completion phase.
+
+Similar to the AQL barrier-AND and barrier-OR packets, an acquire memory fence is applied as the first step of the Vendor Specific BARRIER_VALUE packet process flow.
+
+*BARRIER_VALUE Packet Format*
+[%header,width="100%",cols="7%,8%,32%,53%",options="header",]
+|===
+^| DW ^| Bits | Field | Description
+
+.7+^| 1 ^| 7:0 | Bits |
+    Packet Format. Formats 1-255 are reserved.
+
+    0=vendor_specific.
+
+    ^| 8 | BARRIER |
+        If set then processing of packet only begins when all preceding packets are complete.
+
+    ^| 10:9 | ACQUIRE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied before the packet enters the active phase.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 12:11 | RELEASE_FENCE_SCOPE |
+        Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.
+
+        0=no_fence. +
+        1=agent_scope. +
+        2=agent_and_system_scope. +
+        3=reserved.
+
+    ^| 15:13 | RESERVED |Reserved, program to zero.
+
+    ^| 23:16 | AMD_FORMAT |
+        Vendor is AMD. Format is BARRIER_VALUE.
+
+        2=barrier_value.
+
+    ^| 31:24 | RESERVED |Reserved, program to zero.
+
+^| 2 ^| 31:0 | RESERVED | Reserved, program to zero.
+
+^| 3 ^| 63:0 | DEP_SIGNAL | Signaling object handle which will be waited for.
+
+^| 5 ^| 63:0 | WAIT_VALUE | RHS of the comparison expression.
+
+^| 7 ^| 63:0 | MASK |
+    Mask to be applied to the value of DEP_SIGNAL prior to comparison with WAIT_VALUE
+
+^| 9 ^| 2:0 |COND |
+    Comparison operation.
+
+    0=equal. +
+    1=not_equal. +
+    2=less_than. +
+    3=greater_than_or_equal.
+
+^| ^| 31:3 | RESERVED | Reserved, program to zero.
+
+^| 10 ^| 31:0 | RESERVED | Reserved, program to zero.
+
+^| 11 ^| 63:0 | RESERVED | Reserved, program to zero.
+
+^| 13 ^| 63:0 | RESERVED |Reserved, program to zero.
+
+^| 15 ^| 63:0 | COMPLETION_SIGNAL |
+    Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.
+
+|===
+
+===== Programming Considerations
+
+The BARRIER_VALUE packet defines dependencies for the packet processor to monitor. The packet processor will not launch any further packets until the BARRIER_VALUE packet is complete. A dependent signal is compared using a mask and value specified within the BARRIER_VALUE packet.
+
+The equation of the comparison operation is as follows:
+
+----
+( [DEP_SIGNAL+8] & MASK ) COND WAIT_VALUE
+----
+
+For clarity [DEP_SIGNAL+8] in the expression above is the 64 bit value stored in memory at the address DEP_SIGNAL+8 (ie the same location that barrier-OR and barrier-AND examine and that is decremented during completion signal processing, generically the signal’s present value).
+
+If the dependent signaling pointer has the value NULL the packet will exit the execution phase as though the comparison operation were satisfied.
+
+The execution phase for the BARRIER_VALUE packet is allowed to complete once the comparison operation is satisfied. The completion_signal will be signaled with an atomic decrementing operation in the completion phase. The packet processor must guarantee individual forward progress for BARRIER_VALUE packets that are at the front of an AQL queue.
+
+Programming Note:
+
+• Zeros must be written to reserved bits.

@@ -1,0 +1,4547 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/mi450-gpm-sequences.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="sect2">
+<h3 id="_gpm_sequence_programming"><a class="anchor" href="#_gpm_sequence_programming"></a>GPM sequence programming</h3>
+<div class="sect3">
+<h4 id="_color_code_guide"><a class="anchor" href="#_color_code_guide"></a>Color Code Guide</h4>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Sequence</strong></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong>Sequence</strong></span></p>
+</li>
+<li>
+<p><span class="orange"><strong>Engine enablement change</strong></span></p>
+</li>
+<li>
+<p><span class="aqua"><strong>Fence change</strong></span></p>
+</li>
+<li>
+<p><span class="magenta"><strong>Clock gating -OR- Voltage/Frequency change</strong></span></p>
+</li>
+<li>
+<p><span class="red">Abort point</span></p>
+</li>
+<li>
+<p><span class="green"><strong>Checkpoint</strong></span></p>
+</li>
+<li>
+<p><span class="tan-background">Chiplet Only</span></p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_features"><a class="anchor" href="#_features"></a>Features</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 42%;">
+<col style="width: 19%;">
+<col style="width: 39%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Acronym</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Feature Guard Name</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFXCLK Deep Sleep</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFXCLK_DS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_CLK_DEEP_SLEEP</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ultra-Low Voltage</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ULV</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_ULTRA_LOW_VOLTAGE</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dynamic Read Margin</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DynRM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="3"><p class="tableblock"> <br></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Coarse Grain Clock Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Pipeline Clock Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CG3D / 3DCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_PIPELINE_CLOCK_GATING</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Medium Grain Clock Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Repeater Fine Grain Clock Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REP_FGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SRAM Fine Grain Clock Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SRAM_FGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SRAM Light Sleep</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEM_LS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="3"><p class="tableblock"> <br></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="line-through">Coarse Grain Power Gating</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="line-through">CGPG</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="line-through">GFX_ISLAND_POWER_GATING</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Front-End Power Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FEOFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_ISLAND_POWER_GATING</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Back-End Power Gating</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BEOFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_ISLAND_POWER_GATING</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Voltage Domain Power Off</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFXOFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VDDGFX_POWER_GATING</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_gfx_clockpower_domains"><a class="anchor" href="#_gfx_clockpower_domains"></a>GFX Clock/Power Domains</h4>
+<div class="paragraph">
+<p>Clock Gate Domains</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 22%;">
+<col style="width: 21%;">
+<col style="width: 57%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Domain Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Feature Usage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AON</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Non-gated GFXCLK (Always On)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gated GFXCLK for Common / Compute blocks</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CG3D / 3DCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gated GFXCLK for GFX3D blocks</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Power Domains</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 22%;">
+<col style="width: 20%;">
+<col style="width: 58%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Domain Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Feature Usage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_FE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BEOFF (BEPG)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Front-End (Powered off for FEOFF/GFXOFF)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_BE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BEOFF (BEPG)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Back-End</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Voltage Domains</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 31%;">
+<col style="width: 30%;">
+<col style="width: 39%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Domain Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Feature Usage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VDDSOC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFXOFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Voltage Rail for SOC</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VDDGFX</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFXOFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Voltage Rail for GFX</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_gfx_power_states"><a class="anchor" href="#_gfx_power_states"></a>GFX Power States</h4>
+<table class="tableblock frame-all grid-all" style="width: 99%;">
+<colgroup>
+<col style="width: 9.7087%;">
+<col style="width: 12.6213%;">
+<col style="width: 7.7669%;">
+<col style="width: 6.7961%;">
+<col style="width: 5.8252%;">
+<col style="width: 7.7669%;">
+<col style="width: 7.7669%;">
+<col style="width: 8.7378%;">
+<col style="width: 8.7378%;">
+<col style="width: 12.6213%;">
+<col style="width: 5.8252%;">
+<col style="width: 5.8259%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="2"><strong>GFX</strong></th>
+<th class="tableblock halign-center valign-top" colspan="3"><strong>Clock Gating</strong></th>
+<th class="tableblock halign-center valign-top" colspan="4"><strong>Power Gating</strong></th>
+<th class="tableblock halign-center valign-top" colspan="3"><strong>Misc</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>P-state</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Alias</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFX3D</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>CGCG</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>AON</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFX_BE</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFX_FE</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>VDDGFX</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>VDDSOC</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFXCLK_DS</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>ULV</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>DLDO</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX ON</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS0</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P1.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Idle</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS0</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P1.1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX3D CG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS0</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P1.2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX CGCG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS0</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX ULV</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">ULV</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">ULV</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">ULV</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS0</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_BE OFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS1</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Retention</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">RET</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">RET</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS1</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_FE OFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">RET/ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">IPS2</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VDDGFX OFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">ON</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SOC Retention</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="yellow">RET</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">P8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OFF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">OFF</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_gfxip_initialization"><a class="anchor" href="#_gfxip_initialization"></a>GFXIP Initialization</h4>
+<div class="sect4">
+<h5 id="_soc_domain_initialization"><a class="anchor" href="#_soc_domain_initialization"></a>SOC Domain Initialization</h5>
+<div class="paragraph">
+<p>For GFXIP DV, force these signals from SOC.</p>
+</div>
+<div class="paragraph">
+<p>For SOC DV / HW-EMU / post-Si, contact the SOC team to get the proper SOC initialization sequence.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set SOC_PWROKRAW = 1</p>
+</li>
+<li>
+<p>Set SOC_PWROK = 1</p>
+</li>
+<li>
+<p><span class="orange">Set SOC_RESETn = 1 (for RSMU)</span></p>
+</li>
+<li>
+<p>Set SOC_AEB[2:0]</p>
+<div class="ulist">
+<ul>
+<li>
+<p>3’b111: Unsecure</p>
+</li>
+<li>
+<p>Any other: Secure</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Initialize GAP REFCLK (100MHz REFCLK for GTS)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set SOC_GAP_REFCLK = 0</p>
+</li>
+<li>
+<p>16 REFCLK cycles elapse</p>
+</li>
+<li>
+<p>Set SOC_GAP_PWROK = 1</p>
+</li>
+<li>
+<p>16 REFCLK cycles elapse</p>
+</li>
+<li>
+<p>SOC_GAP_REFCLK toggles</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Go to <strong><a href="#_rsmu_initialization">RSMU Initialization</a></strong></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_rsmu_initialization"><a class="anchor" href="#_rsmu_initialization"></a>RSMU Initialization</h5>
+<div class="paragraph">
+<p>Executed by MP0 (PSP) and MP5.</p>
+</div>
+<div class="paragraph">
+<p>Refer to RSMU spec for detailed sequences.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Load GC fuses</p>
+</li>
+<li>
+<p>Load SMS repair fuses</p>
+</li>
+<li>
+<p>Trigger SMS repair (for IMU SRAMs)</p>
+</li>
+<li>
+<p>Load RSMU security policy</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void SET_RSMU_SECURITY_GC ()</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="5">
+<li>
+<p>Go to <strong><a href="#_imu_initialization">IMU Initialization</a></strong></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_imu_initialization"><a class="anchor" href="#_imu_initialization"></a>IMU Initialization</h5>
+<div class="paragraph">
+<p>Executed by MP0 (PSP) and MP1 (PMFW).</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Disable IMU hard-reset</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_ReleaseImuReset ()</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="tan-background">Set AID configuration (DIE_ID, AIDFE_ID, TOTAL_AIDS, PARTITION_MODE)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_SetAidConfig (uint8_t aidfe_id, uint8_t total aids, uint8_t partition_mode)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Synchronize IMU GTS with SMUIO GTS</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_SetImuGts (uint32_t hi, uint32_t lo)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Load content for RLC to execute</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Load IMU-RLC Transfer RAM with register settings to enable memory data path</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_LoadImuCfgRam (uint64_t addr[], uint32_t data[], uint32_t size)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>Required Registers</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Down Config</p>
+<div class="paragraph">
+<p>GC_USER_SA_UNIT_DISABLE<br>
+GC_USER_GL2C_DISABLE_0<br>
+GC_USER_GL2C_DISABLE_1<br>
+GC_USER_EA_DISABLE_0<br>
+GC_USER_EA_DISABLE_1<br>
+GC_USER_RB_BACKEND_DISABLE<br>
+GC_USER_SHADER_ARRAY_CONFIG<br>
+GC_USER_SHADER_RATE_CONFIG</p>
+</div>
+</li>
+<li>
+<p>Memory Config</p>
+<div class="paragraph">
+<p>CH_PIPE_STEER<br>
+GL1_PIPE_STEER<br>
+GL2_PIPE_STEER_0<br>
+GL2_PIPE_STEER_1<br>
+GL2_PIPE_STEER_2<br>
+GL2_PIPE_STEER_3<br>
+GL2A_CHANNEL_HASH_CTRL</p>
+</div>
+</li>
+<li>
+<p>Memory Aperture Config</p>
+<div class="paragraph">
+<p>GCMC_VM_FB_LOCATION_BASE<br>
+GCMC_VM_FB_LOCATION_TOP<br>
+GCMC_VM_AGP_BASE<br>
+GCMC_VM_AGP_BOT<br>
+GCMC_VM_AGP_TOP<br>
+GCMC_VM_SYSTEM_APERTURE_LOW_ADDR<br>
+GCMC_VM_SYSTEM_APERTURE_HIGH_ADDR<br>
+GCMC_VM_CACHEABLE_DRAM_ADDRESS_START<br>
+GCMC_VM_CACHEABLE_DRAM_ADDRESS_END<br>
+GCMC_VM_APT_CNTL</p>
+</div>
+</li>
+<li>
+<p>Memory Security</p>
+<div class="paragraph">
+<p>GC_EA_CPWD_SECURE_CTRL<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP0<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP1<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP2<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP3<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP4<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP5<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP6<br>
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP7<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP0<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP1<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP2<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP3<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP4<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP5<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP6<br>
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP7<br>
+GC_EA_SE_SECURE_CTRL<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP0<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP1<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP2<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP3<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP4<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP5<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP6<br>
+GC_EA_SE_SDP_SECLEVEL_IO_MAP7<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP0<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP1<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP2<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP3<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP4<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP5<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP6<br>
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP7</p>
+</div>
+</li>
+<li>
+<p>Memory Access</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>These values are specific to each project variant and can be found in “GC EA INI” reference location: gcea.&lt;variant&gt;.ini</p>
+<div class="paragraph">
+<p>GC_EA_CPWD_SDP_CREDITS<br>
+GC_EA_CPWD_SDP_TAG_RESERVE0<br>
+GC_EA_CPWD_SDP_TAG_RESERVE1<br>
+GC_EA_CPWD_SDP_TAG_RESERVE2<br>
+GC_EA_CPWD_SDP_VCC_RESERVE0<br>
+GC_EA_CPWD_SDP_VCC_RESERVE1<br>
+GC_EA_CPWD_SDP_PRIORITY<br>
+GC_EA_CPWD_SDP_ARB_FINAL<br>
+GC_EA_CPWD_SDP_ENABLE<br>
+GC_EA_SE_SDP_CREDITS<br>
+GC_EA_SE_SDP_TAG_RESERVE0<br>
+GC_EA_SE_SDP_TAG_RESERVE1<br>
+GC_EA_SE_SDP_TAG_RESERVE2<br>
+GC_EA_SE_SDP_VCC_RESERVE0<br>
+GC_EA_SE_SDP_VCC_RESERVE1<br>
+GC_EA_SE_SDP_PRIORITY<br>
+GC_EA_SE_SDP_ARB_FINAL<br>
+GC_EA_SE_SDP_ENABLE</p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set IMU RLC_SEC_POLICY_ADDR/SIZE sidebands (GFX Firewalls)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_SetSecPolicySb (uint64_t addr, uint32_t size)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set IMU RLC_BOOTLOAD_ADDR/SIZE sidebands (GFX TOC content)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_SetBootloadSb (uint64_t addr, uint32_t size)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="tan-background">Set RSMU_SE RLC_BOOTLOAD_ADDR_LO/HI fuses (RLC_SE content)</span></p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_SE_SetBootloadSb (uint64_t addr)</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Load IMU FW</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_LoadImuFw (uint32_t iram_data[], uint32_t dram_data[])</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Disable IMU MCU core reset</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFX API function</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>void GFX_ReleaseImuCoreReset ()</code></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Go to <strong><a href="#imu-gfx-init">IMU-GFX Initialization</a></strong></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="imu-gfx-init"><a class="anchor" href="#imu-gfx-init"></a>IMU-GFX Initialization / IMU-GFXOFF Exit</h5>
+<div class="paragraph">
+<p>Executed by IMU FW</p>
+</div>
+<div class="paragraph">
+<p>Triggered by:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Cold-Boot (from MP1 message)</p>
+</li>
+<li>
+<p>GFXOFF Exit</p>
+<div class="ulist">
+<ul>
+<li>
+<p>GFX doorbell interrupt</p>
+</li>
+<li>
+<p>GFX register interrupt</p>
+</li>
+<li>
+<p><strong>GFXOFF_DISALLOW</strong> message from MP1</p>
+</li>
+<li>
+<p><strong>GFXOFF_EXIT</strong> message from MP1</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Mode-n Reset</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>On APUs, IMU will not directly trigger <strong>GFXOFF Exit</strong> on GFX doorbell/register interrupts. Instead, IMU will notify MP1 of any GFX doorbell/register interrupts and will wait for <strong>GFXOFF_EXIT</strong> message from MP1 before proceeding with <strong>GFXOFF Exit</strong>.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Acquire MP1-IMU mutex</p>
+</li>
+<li>
+<p>Set <strong>GFX_CORE_STATUS = PWR_UP_START</strong></p>
+</li>
+<li>
+<p>Release MP1-IMU mutex</p>
+</li>
+<li>
+<p>If <strong>Emergency GFX Throttle</strong> -OR- <strong>DC Mode</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set V<sub>init</sub> = V<sub>throttle</sub></p>
+</li>
+<li>
+<p>Set F<sub>init</sub> = F<sub>throttle</sub></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Enable GFXCLK_BYPASS (pre_Cpl_GFXCLK) to F<sub>init</sub></span></p>
+</li>
+<li>
+<p><span class="magenta">Set VDDGFX to V<sub>init</sub></span></p>
+</li>
+<li>
+<p>If DLDO present</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Disable VDDGFX_AON-&gt;VDDSOC isolation</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable DLDO&lt;-&gt;SOC VDCI resets</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set DLDO_PWROKRAW = 1</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set DLDO_PWROK = 1 (for RSMU_IPX_DLDO)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set DLDO_hard_resetb = 1 (RSMU_IPX_DLDO Cpl_RESETn)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 100ns</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If DLDO present</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send message to PSP to load RSMU_IPX_DLDO security policy</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait for ACK</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Enable GFX_FE (LONO) and GFX_BE (ONO) power domains (if DLDO is in IPS2 state)</span></p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Sequence provided by LPAD</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable IP-&gt;DLDO sideband (disable register override)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable forced SOCCLK_DS (if applicable)</p>
+</li>
+<li>
+<p>Disable VDDGFX-&gt;VDDSOC isolation</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable GFX&lt;-&gt;SOC VDCI resets</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set GFX_PWROKRAW = 1</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set GFX_PWROK = 1</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Set GFX_RESETn = 1 (for DFLL/RTAVFS)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 100ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Set RLC sideband: FORCE_CGCG = 1</span></p>
+</li>
+<li>
+<p>Trigger GFX SMS memory repair</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set GFX_IMU_FUSE_CTRL</p>
+</li>
+<li>
+<p>Refer to RSMU MAS: SMS fuse distribution</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="tan-background">Trigger GFX SSBDCI link training</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><mark>TBD</mark></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Initialize DFLL/MSFLL to F<sub>init</sub></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="magenta">Switch GFXCLK_BYPASS to GFXCLK (DFLL/MSFLL) source</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set RLC sideband: EARLY_MGCG = 1</p>
+</li>
+<li>
+<p>Set RLC sideband: COLD_VS_GFXOFF</p>
+<div class="ulist">
+<ul>
+<li>
+<p>0: Cold-Boot Exit</p>
+</li>
+<li>
+<p>1: GFXOFF Exit</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Synchronize RLC GTS with IMU GTS</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set GFX_GAP_PWROK = 1</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 150ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>RLC GTS offset = IMU GTS offset</p>
+</li>
+<li>
+<p>Write RLC GTS offset into IMU-RLC Transfer RAM</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable RLC interrupt</p>
+</li>
+<li>
+<p><span class="aqua">Set IMU-&gt;GFX doorbell fence to monitor-only mode</span></p>
+</li>
+<li>
+<p><span class="orange">Disable GFX resets</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Note: Triggers <strong><a href="#_rlc_gfx_initialization">RLC-GFX Initialization</a></strong></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable telemetry to RLC</p>
+</li>
+<li>
+<p><span class="green">Wait for <strong>GFX_READY</strong> message from RLC</span></p>
+</li>
+<li>
+<p><span class="magenta">Set RLC sideband: FORCE_CGCG = 0</span></p>
+</li>
+<li>
+<p>If <strong>Cold-Boot Exit</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable GPM-RLC power features</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Acquire MP1-IMU mutex</p>
+</li>
+<li>
+<p>Set <strong>GFX_CORE_STATUS = ALIVE</strong></p>
+</li>
+<li>
+<p>Release MP1-IMU mutex</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_rlc_gfx_initialization"><a class="anchor" href="#_rlc_gfx_initialization"></a>RLC-GFX Initialization</h5>
+<div class="paragraph">
+<p>Executed by RLC IROM and RLC IRAM (FW)</p>
+</div>
+<div class="sect5">
+<h6 id="_common_rlc_rlc_se_f32_irom"><a class="anchor" href="#_common_rlc_rlc_se_f32_irom"></a>Common – RLC / RLC_SE F32 IROM</h6>
+<div class="paragraph">
+<p>Always executes when GFX exits hard-reset</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>CPWD: RLC ROM</strong></th>
+<th class="tableblock halign-left valign-top"><strong>SE: RLC_SE ROM (if present [2])</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Wait RLC_ROM_DELAY</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Wait RLC_ROM_DELAY</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>Distribute fuses for CPWD</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>Distribute fuses for SE</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p><span class="aqua">Disable RSMU_SE-GRBMH path. Enable GRBM-GRBMH path.</span></p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p><span class="green">Wait for RLC_SE ROM status: <strong>STAGE_1_DONE</strong> (if present)</span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="4">
+<li>
+<p><span class="green">Set ROM status: <strong>STAGE_1_DONE</strong></span></p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="4">
+<li>
+<p>Distribute fuses for SE (if applicable [1])</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="5">
+<li>
+<p><span class="aqua">Disable RSMU-GRBM fence</span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="6">
+<li>
+<p><span class="green">Set ROM status: <strong>STAGE_1_DONE</strong></span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="7">
+<li>
+<p>Enable MGCG for CPWD (if EARLY_MGCG sideband set)</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="8">
+<li>
+<p>Enable MGCG for SE (if EARLY_MGCG sideband set) (if applicable [2])</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="5">
+<li>
+<p>Enable MGCG for SE (if EARLY_MGCG sideband set)</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="9">
+<li>
+<p>Bootload GFX</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="6">
+<li>
+<p>Bootload SE</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Initialize GFX registers (from IMU-RLC Transfer RAM)</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a" start="2">
+<li>
+<p>Load GFX security policy (if SEC_POLICY_SIZE != 0)</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a" start="3">
+<li>
+<p><span class="green">Send RLC_SE bridge message: <strong>GO</strong> (if present)</span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="green">Wait for bridge message: <strong>GO</strong></span></p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>ACK bridge message</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a" start="4">
+<li>
+<p>Load F32 IRAM (if BOOTLOAD_SIZE != 0 <strong>-AND-</strong> RESET_VECTOR[7:2] == 0)</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a" start="2">
+<li>
+<p>Load F32 IRAM (if BOOTLOAD_ADDR != 0)</p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist loweralpha">
+<ol class="loweralpha" type="a" start="5">
+<li>
+<p>Wait for RLC_SE bridge ready (ACK) (if present)</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="10">
+<li>
+<p><span class="green">Wait for RLC_SE ROM status: <strong>STAGE_2_DONE</strong> (if present)</span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="7">
+<li>
+<p><span class="green">Set ROM status: <strong>STAGE_2_DONE</strong></span></p>
+</li>
+</ol>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="11">
+<li>
+<p>If <strong>RESET_VECTOR.COLD_BOOT_EXIT</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX register fence</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="12">
+<li>
+<p><span class="green">Set ROM status: <strong>STAGE_2_DONE</strong></span></p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="13">
+<li>
+<p>If F32 IRAM is loaded</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_common_rlc_f32_iram">RLC F32 IRAM</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Else</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Self-Halt</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic" start="8">
+<li>
+<p>If RLC F32 IRAM is loaded</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_common_rlc_se_f32_iram">RLC_SE F32 IRAM</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Else</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Self-Halt</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>[1] If (GFX_CPWD__RLC__SE_FUSE_PRESENT == 1)<br>
+[2] If (GFX_CPWD__RLC_SE__MCU_PRESENT == 0)</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_common_rlc_f32_iram"><a class="anchor" href="#_common_rlc_f32_iram"></a>Common – RLC F32 IRAM</h6>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="tan-background">Wait for all CPWD RLC ROMs to complete (if present)</span></p>
+</li>
+<li>
+<p>Calibrate SPM</p>
+</li>
+<li>
+<p><span class="tan-background">Initialize RLC_SE GTS (if present)</span></p>
+</li>
+<li>
+<p>Enable SE/SA GRBM index remapping</p>
+</li>
+<li>
+<p>Initialize GOLDEN registers</p>
+</li>
+<li>
+<p>Process TOC (Table of Content) to load content from memory</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Load RLC components</p>
+</li>
+<li>
+<p><span class="orange">Enable RLC engines</span></p>
+</li>
+<li>
+<p>Initialize other GFX engines (FW memory pointers)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>RESET_VECTOR.COLD_BOOT_EXIT</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cold_boot_exit">Cold-Boot Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Else (<strong>RESET_VECTOR.GFXOFF_EXIT</strong>)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_rlc_gfxoff_exit">RLC-GFXOFF Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_common_rlc_se_f32_iram"><a class="anchor" href="#_common_rlc_se_f32_iram"></a><span class="tan-background">Common – RLC_SE F32 IRAM</span></h6>
+<div class="paragraph">
+<p><span class="tan-background">Only present if (RLC_SE__MCU_PRESENT == 1)</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="tan-background">Bootload RLC_SE (if BOOTLOAD_ADDR != 0)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="tan-background">Load XT IRAM</span></p>
+</li>
+<li>
+<p><span class="tan-background">Load XT DRAM</span></p>
+</li>
+<li>
+<p><span class="tan-background">Enable XT MCU</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="green-tan-background"><strong>Wait for interrupt</strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_cold_boot_exit"><a class="anchor" href="#_cold_boot_exit"></a>Cold-Boot Exit</h6>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CG overrides</p>
+</li>
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p>Send <strong>GFX_READY</strong> message to IMU</p>
+</li>
+<li>
+<p><span class="green"><strong>Wait for interrupt</strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Note: Driver will enable CP/SDMA engines after this point</span></p>
+</li>
+<li>
+<p>Note: Power features will be enabled by driver/IMU after this point</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gc_idle_gc_busy"><a class="anchor" href="#_gc_idle_gc_busy"></a>GC Idle / GC Busy</h4>
+<div class="sect4">
+<h5 id="_gc_idle"><a class="anchor" href="#_gc_idle"></a>GC Idle</h5>
+<div class="paragraph">
+<p>Entry points of <strong>GC Idle</strong> are:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Full Idle</strong> – ALL the following have happened (logical AND)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>CP – CTX_EMPTY (GFX + Compute Idle) interrupt</p>
+</li>
+<li>
+<p>GRBM – GC Idle status</p>
+</li>
+<li>
+<p>SDMA – Idle interrupt</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p><strong>GFX3D Idle</strong> (GFX3D Idle, but Compute Busy)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>CP – GFX_IDLE interrupt</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><span class="underline">Sequence:</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If SAFE_MODE <strong>-OR-</strong> SPM is enabled</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Do nothing</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>GFX3D IDLE</strong> state (GFX Idle and Common/Compute Busy)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gfx3d_cg_entry">GFX3D CG Entry</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>FULL IDLE</strong> state (GFX Idle and Common/Compute Idle)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="red">Enable</span> <span class="orange-background"><strong><a href="#_cgcg_entry">CGCG Entry</a></strong></span> <span class="red">hysteresis timer</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><span class="underline">Flow Chart:</span></p>
+</div>
+<div class="paragraph">
+<p><span class="image unresolved"><img src="mi450-gpm-sequences-image1.svg" alt="mi450-gpm-sequences-image1" width="75%"></span></p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gc_busy"><a class="anchor" href="#_gc_busy"></a>GC Busy</h5>
+<div class="paragraph">
+<p>Entry points of <strong>GC Busy</strong> are:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Full Busy</strong> – ANY of the following have happened (logical OR)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>CP – CTX_BUSY interrupt</p>
+</li>
+<li>
+<p>GRBM – RSMU-GRBM fence violation</p>
+</li>
+<li>
+<p>SDMA – Busy interrupt</p>
+</li>
+<li>
+<p>UTCL2 – Busy interrupt</p>
+</li>
+<li>
+<p>RLC – SAFE_MODE enabled</p>
+</li>
+<li>
+<p>ACV – Busy interrupt</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p><strong>Compute Busy</strong> (GFX3D Idle)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>CP – CMP_BUSY interrupt</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><span class="underline">Sequence:</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="red">Disable <strong>Sequence</strong> hysteresis timer</span></p>
+</li>
+<li>
+<p>If <strong>IDLE_STATE_HOLD</strong> flag is set</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If in <strong>BEOFF</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gfx_be_power_up">GFX-BE Power Up</a></strong></span></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_beoff_exit">BEOFF Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>GFX3D IDLE</strong> state (GFX Idle and Common/Compute Busy)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gfx3d_cg_entry">GFX3D CG Entry</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>FULL BUSY</strong> state (GFX Busy and Common/Compute Busy)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><span class="underline">Flow Chart:</span></p>
+</div>
+<div class="paragraph">
+<p><span class="image unresolved"><img src="mi450-gpm-sequences-image2.svg" alt="mi450-gpm-sequences-image2" width="50%"></span></p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_coarse_grain_clock_gating_cgcg"><a class="anchor" href="#_coarse_grain_clock_gating_cgcg"></a>Coarse Grain Clock Gating (CGCG)</h4>
+<div class="sect4">
+<h5 id="_cgcg_entry"><a class="anchor" href="#_cgcg_entry"></a>CGCG Entry</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="aqua">Enable ALL GC fences</span> <span class="red">(ABORT)</span></p>
+</li>
+<li>
+<p><span class="red">If ABORT</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">Else (no ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Stall Debug Logging to memory</p>
+</li>
+<li>
+<p><span class="magenta">Disable ALL domain clocks</span></p>
+</li>
+<li>
+<p>Enable ALL Mem LS</p>
+</li>
+<li>
+<p>Enable GFXCLK DS</p>
+</li>
+<li>
+<p><span class="green"><strong>CGCG is engaged</strong></span></p>
+</li>
+<li>
+<p>If BEOFF enabled</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="red">Enable</span> <span class="orange-background"><strong><a href="#_beoff_entry">BEOFF Entry</a></strong></span> <span class="red">hysteresis timer</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_cgcg_exit"><a class="anchor" href="#_cgcg_exit"></a>CGCG Exit</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Disable GFXCLK DS</p>
+</li>
+<li>
+<p><span class="line-through">Execute </span> <span class="orange-background line-through"><strong>Idle State Exit Request</strong></span></p>
+</li>
+<li>
+<p>Disable ALL Mem LS</p>
+</li>
+<li>
+<p><span class="magenta">Enable ALL domain clocks</span></p>
+</li>
+<li>
+<p>Un-Stall Debug Logging to memory</p>
+</li>
+<li>
+<p><span class="green"><strong>CGCG is disengaged</strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gfx3d_pipeline_clock_gating_cg3d_3dcg"><a class="anchor" href="#_gfx3d_pipeline_clock_gating_cg3d_3dcg"></a>GFX3D Pipeline Clock Gating (CG3D / 3DCG)</h4>
+<div class="sect4">
+<h5 id="_gfx3d_cg_entry"><a class="anchor" href="#_gfx3d_cg_entry"></a>GFX3D CG Entry</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If in CGCG (<strong>FULL IDLE</strong>)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Disable GFXCLK DS</p>
+</li>
+<li>
+<p><span class="line-through">Execute</span> <span class="orange-background line-through"><strong>Idle State Exit Request</strong></span></p>
+</li>
+<li>
+<p>Disable common/compute Mem LS</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Leave GFX3D Mem LS enabled</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Enable CGCG domain clocks</span></p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="magenta">Leave GFX3D domain clocks disabled</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Un-Stall Debug Logging to memory</p>
+</li>
+<li>
+<p><span class="green"><strong>GFX3D CG is engaged</strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Enable GFX3D GC fences only</span> <span class="red">(ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="aqua">Disable common/compute GC fences only</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">If ABORT</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">Else (no ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If not in CGCG (<strong>FULL BUSY</strong>)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="magenta">Enable CGCG domain clocks</span></p>
+</li>
+<li>
+<p><span class="magenta">Disable GFX3D domain clocks</span></p>
+</li>
+<li>
+<p>Enable GFX3D Mem LS</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Un-Stall Debug Logging to memory</p>
+</li>
+<li>
+<p><span class="green"><strong>GFX3D CG is engaged</strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gfx3d_cg_exit"><a class="anchor" href="#_gfx3d_cg_exit"></a>GFX3D CG Exit</h5>
+<div class="paragraph">
+<p>This is listed for completeness. This is the same as <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span>.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_idle_state_hold_exit"><a class="anchor" href="#_idle_state_hold_exit"></a>Idle State Hold / Exit</h4>
+<div class="sect4">
+<h5 id="_idle_state_hold_request"><a class="anchor" href="#_idle_state_hold_request"></a>Idle State Hold Request</h5>
+<div class="paragraph">
+<p>IMU FW will detect ULV and/or RETENTION state conditions and must send <strong>IDLE_STATE_HOLD_REQ</strong> message to RLC FW prior to entering the state.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will respond to IMU FW with <strong>IDLE_STATE_HOLD_RSP</strong> message.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will ACCEPT request if CGCG (or BEOFF) is already engaged.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will REJECT request if CGCG is NOT engaged.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will hold GFX in current IDLE state (i.e., CGCG already engaged) and prevent any transition to BUSY state.</p>
+</div>
+<div class="sect5">
+<h6 id="_imu"><a class="anchor" href="#_imu"></a>IMU</h6>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If <strong>REQ</strong> == 0 (Release Hold)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send <strong>IDLE_STATE_HOLD_REQ</strong> message to RLC</p>
+</li>
+<li>
+<p>Wait for <strong>IDLE_STATE_HOLD_RSP</strong> message from RLC</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>REQ</strong> == 1 (Request Hold)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="aqua">Enable override IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p>Send <strong>IDLE_STATE_HOLD_REQ</strong> message to RLC</p>
+</li>
+<li>
+<p>Wait for <strong>IDLE_STATE_HOLD_RSP</strong> message from RLC</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>If REJECTED</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="aqua">Disable override IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If ACCEPTED</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Wait for register/doorbell fence interrupt to trigger</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_rlc"><a class="anchor" href="#_rlc"></a>RLC</h6>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If <strong>REQ</strong> == 0 (Release Hold)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If <strong>IDLE_STATE_HOLD</strong> is engaged</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Accept REQ</p>
+</li>
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX register fence</span></p>
+</li>
+<li>
+<p>Clear <strong>IDLE_STATE_HOLD</strong> flag</p>
+</li>
+<li>
+<p><span class="green"><strong>IDLE_STATE_HOLD is disengaged</strong></span></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gc_busy">GC Busy</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>REQ</strong> == 1 (Request Hold)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If CGCG is engaged <strong>-AND-</strong> if GFX (CP/SDMA/GRBM) is NOT busy</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Accept REQ</p>
+</li>
+<li>
+<p><span class="aqua">Enable IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p><span class="aqua">Enable IMU-&gt;GFX register fence</span></p>
+</li>
+<li>
+<p>Set <strong>IDLE_STATE_HOLD</strong> flag</p>
+</li>
+<li>
+<p><span class="green"><strong>IDLE_STATE_HOLD is engaged</strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Send IDLE_STATE_HOLD_RSP message to IMU</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>0: Rejected</p>
+</li>
+<li>
+<p>1: Accepted</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gfx_back_end_power_gating_beoff"><a class="anchor" href="#_gfx_back_end_power_gating_beoff"></a>GFX Back-End Power Gating (BEOFF)</h4>
+<div class="sect4">
+<h5 id="_beoff_entry"><a class="anchor" href="#_beoff_entry"></a>BEOFF Entry</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If <strong>BEOFF_DISALLOW</strong> flag is set</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="red">Enable</span> <span class="orange-background"><strong><a href="#_beoff_entry">BEOFF Entry</a></strong></span> <span class="red">hysteresis timer</span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="magenta">Enable ALL domain clocks</span></p>
+</li>
+<li>
+<p><span class="aqua">Leave ALL GC fences enabled</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Disable GRBM-TARG fence only</span></p>
+</li>
+<li>
+<p><span class="orange">Halt SQTT (ENTER_POWEROFF = 1)</span></p>
+</li>
+<li>
+<p>Save GFX_BE registers</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="red">ABORT SRM if GFX becomes busy</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Save NO_REMAP registers</p>
+</li>
+<li>
+<p>Check if GFX has become busy <span class="red">(ABORT)</span></p>
+</li>
+<li>
+<p><span class="red">If ABORT</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Unhalt SQTT (ENTER_POWEROFF = 0)</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Flush GC data caches (GCR)</p>
+</li>
+<li>
+<p>Check for EAs to disconnect from DF</p>
+</li>
+<li>
+<p><span class="aqua">Enable ALL GC fences (Enable GRBM-TARG fence)</span> <span class="red">(ABORT) [1]</span></p>
+</li>
+<li>
+<p><span class="red">If no ABORT</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If ATCL2 present</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="aqua">Enable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+<li>
+<p>Poll for outstanding ATHUB-&gt;GFX UTC invalidations to complete</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Check if GFX becomes busy <span class="red">(ABORT) [2]</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">If no ABORT</span></p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="orange">Disable ATHUB-&gt;GFX UTC invalidations</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Disable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">If ABORT –</span><br>
+<span class="red">[1] GRBM-TARG fence REJECTED</span><br>
+<span class="red"><strong>-OR-</strong></span><br>
+<span class="red">[2] GFX becomes busy while polling for ATHUB-&gt;GFX UTC invalidations to complete</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Unhalt SQTT (ENTER_POWEROFF = 0)</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">Else (no ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><mark><strong>* POINT OF NO RETURN </strong>*</mark></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gfx_be_power_down">GFX-BE Power Down</a></strong></span></p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="magenta">Disable ALL domain clocks</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="green"><strong>BEOFF is engaged</strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_beoff_exit"><a class="anchor" href="#_beoff_exit"></a>BEOFF Exit</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="aqua">Disable GRBM-TARG fence only</span></p>
+</li>
+<li>
+<p>Restore NO_REMAP registers</p>
+</li>
+<li>
+<p>Calibrate SPM</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Note: Must be done after NO_REMAP (harvesting) registers are restored</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Halt SQTT (ENTER_CGCG = 1)</span></p>
+</li>
+<li>
+<p>Restore GFX_BE registers</p>
+</li>
+<li>
+<p>Restore CG overrides (including GFX_FE REP_FGCG)</p>
+</li>
+<li>
+<p><span class="orange">Unhalt SQTT (ENTER_CGCG = 0)</span></p>
+</li>
+<li>
+<p>If ATCL2 present</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Invalidate GC address caches (UTC)</p>
+</li>
+<li>
+<p>Invalidate CP/SDMA <span class="line-through">I-caches and</span> D-caches (MCUs)</p>
+</li>
+<li>
+<p><span class="aqua">Enable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+<li>
+<p><span class="orange">Enable ATHUB-&gt;GFX UTC invalidations</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Restore CP Clear State</p>
+</li>
+<li>
+<p><span class="green"><strong>BEOFF is disengaged</strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gfx_be_power_down"><a class="anchor" href="#_gfx_be_power_down"></a>GFX-BE Power Down</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Execute <span class="orange-background"><strong>DFLL/MSFLL CGPG Entry</strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Sequence provided by LPAD</p>
+</li>
+<li>
+<p><mark>TODO: RLC must tell IMU to switch OFF VDDSLV for DFLL</mark></p>
+</li>
+<li>
+<p><mark>TODO: RLC must tell IMU to mask OFF GFX_BE RS for MSFLL</mark></p>
+</li>
+<li>
+<p><span class="magenta">Power off VDDSLV (GFX_BE)</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable GFX-BE domain power</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable retention (if retention is present)</p>
+</li>
+<li>
+<p>Enable reset</p>
+</li>
+<li>
+<p>Enable isolation</p>
+</li>
+<li>
+<p>Disable power from DLDO to GFX-BE domain</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable GFX_FE Mem DS</p>
+</li>
+<li>
+<p><span class="magenta">Disable ALL domain clocks</span></p>
+</li>
+<li>
+<p>Enable GFXCLK DS</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gfx_be_power_up"><a class="anchor" href="#_gfx_be_power_up"></a>GFX-BE Power Up</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Disable GFXCLK DS</p>
+</li>
+<li>
+<p><span class="magenta">Enable ALL domain clocks</span></p>
+</li>
+<li>
+<p>Disable GFX_FE Mem DS</p>
+</li>
+<li>
+<p>Disable GFX_FE REP_FGCG (set override)</p>
+</li>
+<li>
+<p><span class="line-through">Disable DF C-state</span></p>
+</li>
+<li>
+<p>Enable GFX-BE domain power</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable power from DLDO to GFX-BE domain</p>
+</li>
+<li>
+<p>Disable isolation</p>
+</li>
+<li>
+<p>Disable reset</p>
+</li>
+<li>
+<p>Disable retention (if retention is present)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="line-through">Enable DF C-state</span></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong>DFLL/MSFLL CGPG Exit</strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Sequence provided by LPAD</p>
+</li>
+<li>
+<p><mark>TODO: RLC must tell IMU to switch ON VDDSLV for DFLL</mark></p>
+</li>
+<li>
+<p><mark>TODO: RLC must tell IMU to mask ON GFX_BE RS for MSFLL</mark></p>
+</li>
+<li>
+<p><span class="magenta">Power on VDDSLV (GFX_BE)</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_beoff_disallow_request"><a class="anchor" href="#_beoff_disallow_request"></a>BEOFF Disallow Request</h5>
+<div class="paragraph">
+<p>IMU FW must send BEOFF_DISALLOW_REQ message to RLC FW before it accesses BPM network.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will respond to IMU FW with BEOFF_DISALLOW_RSP message.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will ACCEPT request if NOT in BEOFF and prevent entry to BEOFF while BEOFF is disallowed.</p>
+</div>
+<div class="paragraph">
+<p>RLC FW will REJECT request if BEOFF is already engaged.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If <strong>REQ</strong> = 0 (Release Access)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Accept REQ</p>
+</li>
+<li>
+<p>Clear <strong>BEOFF_DISALLOW</strong> flag</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>REQ</strong> = 1 (Request Access)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If BEOFF is NOT engaged</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Accept REQ</p>
+</li>
+<li>
+<p>Set <strong>BEOFF_DISALLOW</strong> flag</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Send <strong>BEOFF_DISALLOW_RSP</strong> message to IMU</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>0: Rejected</p>
+</li>
+<li>
+<p>1: Accepted</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gfx_voltage_domain_power_down_gfxoff_vddgfx"><a class="anchor" href="#_gfx_voltage_domain_power_down_gfxoff_vddgfx"></a>GFX Voltage Domain Power Down (GFXOFF / VDDGFX)</h4>
+<div class="paragraph">
+<p>Flow Summary</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 21%;">
+<col style="width: 10%;">
+<col style="width: 24%;">
+<col style="width: 18%;">
+<col style="width: 27%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>GFXOFF Flavor</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Initiator</strong></th>
+<th class="tableblock halign-left valign-top"><strong>IMU Trigger</strong></th>
+<th class="tableblock halign-left valign-top"><strong>RLC Trigger</strong></th>
+<th class="tableblock halign-left valign-top"><strong>RLC Response</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Static</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MP1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>STATIC_GFXOFF_ENTRY</strong><br>
+message from MP1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFX_SHUTDOWN</strong><br>
+message from IMU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACK on message complete</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dynamic (GC Idle)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IMU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DPM cycle<br>
+triggered reads of<br>
+RLC Residency Counters</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFXOFF_ENTRY_REQ</strong><br>
+message from IMU</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>1) ACK on message received<br>
+2) <strong>GFXOFF_ENTRY_RSP</strong><br>
+message to IMU</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Forced (Async-DCS)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MP1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>DCS</strong><br>
+message from MP1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>DCS_START</strong><br>
+message from IMU</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>1) ACK on message received<br>
+2) <strong>GFXOFF_ENTRY_RSP</strong><br>
+message to IMU</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Forced (FA-DCS)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>RLC_CP_EOF_INT</strong><br>
+register write</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GFXOFF_ENTRY_RSP</strong><br>
+message to IMU</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>GFXOFF_ENTRY.GFXOFF_ENTRY_TYPE Definition</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 70%;">
+<colgroup>
+<col style="width: 8%;">
+<col style="width: 28%;">
+<col style="width: 64%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>ID</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INVALID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Invalid</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">ABORT_NO_ENTRY</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">GFX busy before PONR</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SUCCESS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No CP/SDMA busy interrupt pending after PONR</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">ABORT</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">CP/SDMA busy interrupt pending after PONR</span></p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="_idle_gfxoff_entry_deprecated"><a class="anchor" href="#_idle_gfxoff_entry_deprecated"></a>Idle-GFXOFF Entry [DEPRECATED]</h5>
+<div class="paragraph">
+<p><mark>This is deprecated in GFX13.</mark> Use <span class="orange-background"><strong><a href="#_req_gfxoff_entry">Req-GFXOFF</a></strong></span> instead.</p>
+</div>
+<div class="paragraph">
+<p>Triggered by <strong>GC Idle</strong> hysteresis timer expiration interrupt in RLC.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_req_gfxoff_entry"><a class="anchor" href="#_req_gfxoff_entry"></a>Req-GFXOFF Entry</h5>
+<div class="paragraph">
+<p>Triggered by <strong>GFXOFF_ENTRY_REQ</strong> message from IMU.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If GFX (CP/SDMA/GRBM) is busy <span class="red">(ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send <strong>GFXOFF_ENTRY_RSP</strong> message to IMU</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>GFXOFF_ENTRY_TYPE = <span class="red">ABORT_NO_ENTRY</span></p>
+</li>
+<li>
+<p>Wait for ACK</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><mark><strong>* POINT OF NO RETURN </strong>*</mark></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_common_gfxoff_entry">Common-GFXOFF Entry</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><strong>GC Save</strong> Parameters</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 30%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Stage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CLEANUP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_force_gfxoff_entry"><a class="anchor" href="#_force_gfxoff_entry"></a>Force-GFXOFF Entry</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><mark><strong>* POINT OF NO RETURN </strong>*</mark></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_common_gfxoff_entry">Common-GFXOFF Entry</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><strong>GC Save</strong> Parameters</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 30%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Stage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CLEANUP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DCS_IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x7</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_common_gfxoff_entry"><a class="anchor" href="#_common_gfxoff_entry"></a>Common-GFXOFF Entry</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><mark><strong>* POINT OF NO RETURN </strong>*</mark></p>
+</li>
+<li>
+<p><span class="aqua">Enable IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p>If in <strong>BEOFF</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gfx_be_power_up">GFX-BE Power Up</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable GRBM-TARG fence only</span></p>
+</li>
+<li>
+<p>If <strong>Req-GFXOFF Entry</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="aqua">Force Idle CP Queue Managers</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Check for pending CP/SDMA busy interrupt <span class="red">(ABORT)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Do not abort</p>
+</li>
+<li>
+<p>Save abort flag to use for GFXOFF_ENTRY_TYPE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If in <strong>BEOFF</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_beoff_exit">BEOFF Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gc_save">GC Save</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Enable IMU-&gt;GFX register fence</span></p>
+</li>
+<li>
+<p>Flush and disable Debug Logging to memory</p>
+</li>
+<li>
+<p>Poll for all EAs to disconnect from DF</p>
+</li>
+<li>
+<p>Send <strong>GFXOFF_ENTRY_RSP</strong> message to IMU</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>GFXOFF_ENTRY_TYPE = SUCCESS or <span class="red">ABORT</span></p>
+</li>
+<li>
+<p>Do not wait for ACK</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Self-Halt</span></p>
+</li>
+<li>
+<p><span class="green"><strong>GFXOFF is engaged</strong></span></p>
+</li>
+<li>
+<p>Handoff to IMU</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Go to <strong><a href="#_imu_gfxoff_entry">IMU-GFXOFF Entry</a></strong></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_imu_gfxoff_entry"><a class="anchor" href="#_imu_gfxoff_entry"></a>IMU-GFXOFF Entry</h5>
+<div class="paragraph">
+<p>Triggered by <strong>GFXOFF_ENTRY_RSP</strong> message from RLC (for Dynamic-GFXOFF).</p>
+</div>
+<div class="paragraph">
+<p>Triggered by <strong>STATIC_GFXOFF_ENTRY</strong> message from MP1 (for Static-GFXOFF). This must happen after driver/OS has idled GFX.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Acquire MP1-IMU mutex</p>
+</li>
+<li>
+<p>Set <strong>GFX_CORE_STATUS = PWR_DOWN_START</strong></p>
+</li>
+<li>
+<p>Release MP1-IMU mutex</p>
+</li>
+<li>
+<p>If <strong>STATIC_GFXOFF_ENTRY</strong> (MP1-triggered Static-GFXOFF)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send <strong>GFX_SHUTDOWN</strong> message to RLC</p>
+</li>
+<li>
+<p>Wait for ACK</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable RLC interrupt</p>
+</li>
+<li>
+<p>Disable SOCCLK DS (if applicable)</p>
+</li>
+<li>
+<p>Disable telemetry to RLC</p>
+</li>
+<li>
+<p><span class="orange">Enable GFX hard-resets</span></p>
+</li>
+<li>
+<p><span class="magenta">Set GFXCLK_BYPASS to F<sub>init</sub></span></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong>DFLL/MSFLL Power Down</strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Sequence provided by LPAD</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Set GFX_RESETn = 0 (for DFLL/MSFLL)</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="magenta">Note: Switches GFXCLK to GFXCLK_BYPASS source</span></p>
+</li>
+<li>
+<p>Wait 100ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set GFX_PWROK = 0</p>
+</li>
+<li>
+<p>Set GFX_GAP_PWROK = 0</p>
+</li>
+<li>
+<p>Switch VIDCHG mux source to IMU</p>
+</li>
+<li>
+<p>Enable GFX&lt;-&gt;SOC VDCI resets</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable VDDGFX-&gt;VDDSOC isolation</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set GFX_PWROKRAW = 0</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>GFXOFF_ENTRY</strong> (RLC-triggered Dynamic-GFXOFF)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If DCS disabled (if Req-GFXOFF Entry)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>If <strong>GFXOFF_ENTRY_TYPE</strong> == <span class="red">ABORT</span></p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Trigger <span class="orange-background"><strong><a href="#imu-gfx-init">IMU-GFXOFF Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Check for pending GFX doorbell interrupt <span class="red">(ABORT)</span></p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="red">ABORT – Exit</span></p>
+</li>
+<li>
+<p>Note: GFX doorbell interrupt will trigger <span class="orange-background"><strong><a href="#imu-gfx-init">IMU-GFXOFF Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>DCS</strong> enabled (if <strong>Force-GFXOFF Entry</strong>)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Disable and clear GFX doorbell interrupt</p>
+</li>
+<li>
+<p>Note: MP1 message will trigger <span class="orange-background"><strong><a href="#imu-gfx-init">IMU-GFXOFF Exit</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If DLDO present</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Disable IP-&gt;DLDO sideband (enable register override)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If DLDO present (GFX_FE OFF)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="magenta">Disable GFX_FE (LONO) and GFX_BE (ONO) power domains</span></p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Sequence provided by LPAD</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If DLDO present (GFXOFF)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set DLDO_hard_resetb = 0 (RSMU_IPX_DLDO Cpl_RESETn)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 100ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set DLDO_PWROK = 0 (for RSMU_IPX_DLDO)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set DLDO_PWROKRAW = 0</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable DLDO&lt;-&gt;SOC VDCI resets</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Enable VDDGFX_AON-&gt;VDDSOC isolation</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Wait 60ns</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="magenta">Set VDDGFX to OFF</span></p>
+</li>
+<li>
+<p><span class="magenta">Set GFXCLK_BYPASS to OFF</span></p>
+</li>
+<li>
+<p>Acquire MP1-IMU mutex</p>
+</li>
+<li>
+<p>Set <strong>GFX_CORE_STATUS = OFF</strong></p>
+</li>
+<li>
+<p>Release MP1-IMU mutex</p>
+</li>
+<li>
+<p>If <strong>DCS</strong> enabled</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send <strong>GFXOFF_ENTRY</strong> message to MP1</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="green"><strong>GFXOFF is engaged</strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_rlc_gfxoff_exit"><a class="anchor" href="#_rlc_gfxoff_exit"></a>RLC-GFXOFF Exit</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gc_restore">GC Restore</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Parameters</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 26%;">
+<col style="width: 21%;">
+<col style="width: 32%;">
+<col style="width: 21%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Stage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">SKIP</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+</tr>
+</tbody>
+</table>
+<div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>Send <strong>GFX_READY</strong> message to IMU</p>
+</li>
+<li>
+<p><span class="green"><strong>GFX workload is executing</strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_duty_cycle_scaling_dcs"><a class="anchor" href="#_duty_cycle_scaling_dcs"></a>Duty Cycle Scaling (DCS)</h4>
+<div class="paragraph">
+<p>There are 2 flavors of DCS:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Frame Aligned (FA-DCS)</p>
+</li>
+<li>
+<p>Asynchronous (Async-DCS)</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_fa_dcs_entry"><a class="anchor" href="#_fa_dcs_entry"></a>FA-DCS Entry</h5>
+<div class="paragraph">
+<p>Triggered by <strong>RLC_CP_EOF_INT</strong> register write interrupt (register is written by CP/SDMA).</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If FA-DCS enabled</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_force_gfxoff_entry">Force-GFXOFF Entry</a></strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_async_dcs_entry"><a class="anchor" href="#_async_dcs_entry"></a>Async-DCS Entry</h5>
+<div class="paragraph">
+<p>Triggered by <strong>DCS_START</strong> message from IMU.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_force_gfxoff_entry">Force-GFXOFF Entry</a></strong></span></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_virtualization_world_switch_sriov_ws"><a class="anchor" href="#_virtualization_world_switch_sriov_ws"></a>Virtualization World Switch (SRIOV-WS)</h4>
+<div class="sect4">
+<h5 id="_sriov_ws_entry"><a class="anchor" href="#_sriov_ws_entry"></a>SRIOV-WS Entry</h5>
+<div class="paragraph">
+<p>Triggered by virtualization world-switch command (SRIOV-WS).</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable GRBM-TARG fence only</span></p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gc_save">GC Save</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Parameters</p>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 30%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Stage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CLEANUP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CLEANUP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VIRT_IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SAVE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x2</p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="4">
+<li>
+<p><mark>TBD</mark></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_sriov_ws_exit"><a class="anchor" href="#_sriov_ws_exit"></a>SRIOV-WS Exit</h5>
+<div class="paragraph">
+<p>Triggered by virtualization world-switch command (SRIOV-WS).</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_cgcg_exit">CGCG Exit</a></strong></span></p>
+</li>
+<li>
+<p><span class="aqua">Disable GRBM-TARG fence only</span></p>
+</li>
+<li>
+<p>GRBM soft-reset GFX and CP</p>
+</li>
+<li>
+<p>Invalidate CP I-caches and D-caches</p>
+</li>
+<li>
+<p>Execute <span class="orange-background"><strong><a href="#_gc_restore">GC Restore</a></strong></span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Parameters</p>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 26%;">
+<col style="width: 21%;">
+<col style="width: 32%;">
+<col style="width: 21%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Stage</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LOAD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x4</p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="6">
+<li>
+<p><mark>TBD</mark></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gc_save_gc_restore"><a class="anchor" href="#_gc_save_gc_restore"></a>GC Save / GC Restore</h4>
+<div class="sect4">
+<h5 id="_gc_save"><a class="anchor" href="#_gc_save"></a>GC Save</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Enable UTCL2 interrupt auto-ACK</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>ACK any pending UTCL2 interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>CP IDLE</strong> or <strong>SAVE</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable CP interrupt auto-ACK</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>ACK any pending CP interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA IDLE</strong> or <strong>SAVE</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable SDMA interrupt auto-ACK</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>ACK any pending SDMA interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Disable ALL GC fences</span></p>
+</li>
+<li>
+<p><strong>CP IDLE</strong> command (stage 1)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>IDLE</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>CP_HQD_HQ_STATUS1[4]</strong> == 1 (indicates all CP queues have been dequeued)</p>
+</li>
+<li>
+<p>Note: <strong>IDLE</strong> command is not DONE yet</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA IDLE</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>IDLE</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>IDLE</strong> DONE</p>
+</li>
+<li>
+<p>Note: Do not send <strong>NOP</strong> command here</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><strong>CP IDLE</strong> command (stage 2)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Poll <strong>IDLE</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><strong>CP SAVE</strong> command (stage 1)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>SAVE</strong></span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA SAVE</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+<li>
+<p><span class="orange">Send <strong>SAVE</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>SAVE</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><strong>CP SAVE</strong> command (stage 2)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Poll <strong>SAVE</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>CP CLEANUP</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enter PF mode (save VF/VFID)</p>
+</li>
+<li>
+<p><span class="orange">Send <strong>CLEANUP</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>CLEANUP</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+<li>
+<p>Return to VF (or PF) mode (restore VF/VFID)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Halt MES</span></p>
+</li>
+<li>
+<p><span class="orange">Halt SQTT (ENTER_POWEROFF = 1)</span></p>
+</li>
+<li>
+<p>If <strong>GFXOFF Entry</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If ATCL2 present</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="aqua">Enable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+<li>
+<p>Poll for outstanding ATHUB-&gt;GFX UTC invalidations to complete</p>
+</li>
+<li>
+<p><span class="orange">Disable ATHUB-&gt;GFX UTC invalidations</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Enable RSMU-GRBM fence only</span></p>
+</li>
+<li>
+<p>Save GFX registers</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Save SECURITY registers</p>
+</li>
+<li>
+<p>Save NO_REMAP registers</p>
+</li>
+<li>
+<p>Save GFX_BE registers (if BEOFF not enabled)</p>
+</li>
+<li>
+<p>Save GFXOFF_ONLY registers</p>
+</li>
+<li>
+<p>Save GFXOFF+SRIOV registers</p>
+</li>
+<li>
+<p>Save SRIOV_ONLY registers (if <strong>SRIOV-WS Entry</strong>)</p>
+</li>
+<li>
+<p>Save CP MQD registers</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="aqua">Disable RSMU-GRBM fence only</span></p>
+</li>
+<li>
+<p>If <strong>GFXOFF Entry</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set <strong>GC_EA_[CPWD/SE]_MISC.LINKMGR_IDLE_THRESHOLD</strong> = 8</p>
+</li>
+<li>
+<p>Note: This modified value is not save/restored</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Process TOC to save content to memory</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gc_restore"><a class="anchor" href="#_gc_restore"></a>GC Restore</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Enable UTCL2 interrupt auto-ACK</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>ACK any pending UTCL2 interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>CP LOAD</strong> or <strong>RUN</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable CP interrupt auto-ACK</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>ACK any pending CP interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA LOAD</strong> or <strong>RUN</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Enable SDMA interrupt auto-ACK</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>ACK any pending SDMA interrupt</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Halt SQTT (ENTER_CGCG = 1)</span></p>
+</li>
+<li>
+<p>Restore GFX registers</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Restore SECURITY registers</p>
+</li>
+<li>
+<p>Restore NO_REMAP registers</p>
+</li>
+<li>
+<p>Restore GFX_BE registers</p>
+</li>
+<li>
+<p>Restore GFXOFF_ONLY registers (if <strong>GFXOFF Exit</strong>)</p>
+</li>
+<li>
+<p>Restore GFXOFF+SRIOV registers</p>
+</li>
+<li>
+<p>Restore SRIOV_ONLY registers (if <strong>SRIOV-WS Exit</strong>)</p>
+</li>
+<li>
+<p>Restore CP MQD registers</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>GFXOFF Exit</strong></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Restore CG overrides</p>
+</li>
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX doorbell monitor</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable IMU-&gt;GFX register fence</span></p>
+</li>
+<li>
+<p>If ATCL2 present</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="aqua">Enable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+<li>
+<p><span class="orange">Enable ATHUB-&gt;GFX UTC invalidations</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ATHUB-&gt;GFX UTC invalidation stall fence</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><span class="orange">Enable GFX engines</span></p>
+</li>
+<li>
+<p><span class="orange">Unhalt SQTT (ENTER_CGCG = 0)</span></p>
+</li>
+<li>
+<p>Restore SDMA</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Enable SDMA</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA LOAD</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>LOAD</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>LOAD</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Restore CP</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Enable CPC</span></p>
+</li>
+<li>
+<p><span class="orange">Enable CPC doorbells</span></p>
+</li>
+<li>
+<p><span class="orange">Enable CPG</span></p>
+</li>
+<li>
+<p><span class="orange">Enable CP MES</span></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><strong>CP LOAD</strong> command</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>LOAD</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>LOAD</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>If <strong>SDMA RUN</strong> command != <span class="red">SKIP</span></p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>RUN</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>RUN</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><strong>CP RUN</strong> command</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><span class="orange">Send <strong>RUN</strong></span></p>
+</li>
+<li>
+<p>Poll <strong>RUN</strong> DONE</p>
+</li>
+<li>
+<p>Send <strong>NOP</strong></p>
+</li>
+<li>
+<p>Poll <strong>NOP</strong> DONE</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Disable CP/SDMA interrupt auto-ACK</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Note: Leave UTCL2 interrupt auto-ACK enabled</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_appendix"><a class="anchor" href="#_appendix"></a>Appendix</h4>
+<div class="sect4">
+<h5 id="_gfx_voltage_control"><a class="anchor" href="#_gfx_voltage_control"></a>GFX Voltage Control</h5>
+<div class="paragraph">
+<p>The following table summarizes the voltage control path to use based on project feature set:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 18%;">
+<col style="width: 21%;">
+<col style="width: 31%;">
+<col style="width: 30%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>VDDGFX Rail</strong></th>
+<th class="tableblock halign-left valign-top"><strong>VIDCHG_PRESENT</strong></th>
+<th class="tableblock halign-left valign-top"><strong>DLDO_SIDE_BAND_PRESENT</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Control Path</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedicated</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VIDCHG sideband</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shared</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DLDO registers via sideband</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shared</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DLDO registers via SMN</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>IPX_DLDO Power Domains</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 90%;">
+<colgroup>
+<col style="width: 27%;">
+<col style="width: 26%;">
+<col style="width: 18%;">
+<col style="width: 29%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>GFX Power Domain</strong></th>
+<th class="tableblock halign-left valign-top"><strong>DLDO Power Domain</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Controlled by</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Control Path</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_FE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LONO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IMU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DLDO registers via SMN</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX_BE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ONO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLC (BEOFF)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DLDO-IP sideband</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_gc_engine_handshakes"><a class="anchor" href="#_gc_engine_handshakes"></a>GC Engine Handshakes</h5>
+<table class="tableblock frame-all grid-all" style="width: 80%;">
+<colgroup>
+<col style="width: 14%;">
+<col style="width: 43%;">
+<col style="width: 43%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Engine</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Command Register</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Response Register</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_HQD_HQ_CONTROL1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_HQD_HQ_STATUS1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA[n]_RLC_HANDSHAKE_CMD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA[n]_RLC_HANDSHAKE_STAT</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_gc_fences_interrupts"><a class="anchor" href="#_gc_fences_interrupts"></a>GC Fences / Interrupts</h5>
+<table class="tableblock frame-all grid-all" style="width: 80%;">
+<colgroup>
+<col style="width: 21%;">
+<col style="width: 20%;">
+<col style="width: 19%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Used in CGCG</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Used in CG3D</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Register</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RSMU-GRBM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GRBM_PWR_CNTL2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GRBM-TARG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GRBM_PWR_CNTL</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_PWR_CNTL</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQTT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQ_THREAD_TRACE_HALT</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A – Interrupt Handshake Only</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">UTCL2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A – Interrupt Handshake Only</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACV</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="green">Yes</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACV_RLC_CTRL</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The GRBM-TARG fence enablement is a handshake with ACCEPTED / <span class="red">REJECTED</span> return status that is based on current idle (ACCEPTED) / busy (<span class="red">REJECTED</span>) status from ALL / GFX3D blocks. <span class="red">REJECTED</span> return status equates to an <span class="red">ABORT</span> point.</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Enable ALL GC fences:</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="aqua">Enable <strong>RSMU-GRBM</strong> fence</span></p>
+</li>
+<li>
+<p><span class="aqua">Enable ALL <strong>CP</strong> fences</span></p>
+</li>
+<li>
+<p><span class="aqua">Enable <strong>ACV</strong> fence</span></p>
+</li>
+<li>
+<p><span class="orange">Halt <strong>SQTT</strong> (ENTER_CGCG = 1)</span></p>
+</li>
+<li>
+<p><span class="aqua">Enable <strong>UTCL2</strong> Busy interrupt (AUTO_HDSHK = 0)</span></p>
+</li>
+<li>
+<p><span class="aqua">Enable ALL <strong>GRBM-TARG</strong> fence</span> <span class="red">(ABORT)</span></p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><span class="underline">Disable ALL GC fences:</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><span class="aqua">Disable ALL <strong>GRBM-TARG</strong> fence</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable <strong>UTCL2</strong> Busy interrupt (AUTO_HDSHK = 1)</span></p>
+</li>
+<li>
+<p><span class="orange">Unhalt <strong>SQTT</strong> (ENTER_CGCG = 0)</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable <strong>ACV</strong> fence</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable ALL <strong>CP</strong> fences</span></p>
+</li>
+<li>
+<p><span class="aqua">Disable <strong>RSMU-GRBM</strong> fence</span></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_cp_queue_manager"><a class="anchor" href="#_cp_queue_manager"></a>CP Queue Manager</h5>
+<div class="paragraph">
+<p>CP Queue Managers (QMs) must be forced to IDLE state to prevent queues to connect and process packets when the CP fence is disabled.</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Force Idle CP Queue Managers:</span></p>
+</div>
+<div class="paragraph">
+<p>Requires ALL CP fences to already be enabled.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set <strong>CP_QM_CMD</strong> = 1</p>
+</li>
+<li>
+<p>Poll <strong>CP_QM_STAT</strong> == 1</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><span class="underline">Unforce CP Queue Managers:</span></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set <strong>CP_QM_CMD</strong> = 0</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_cp_clear_state"><a class="anchor" href="#_cp_clear_state"></a>CP Clear State</h5>
+<div class="paragraph">
+<p>RLC must inform CP to reinitialize/clear state that is lost when exiting BEOFF. This must be done for each CP GFX (ME0) pipe. The CP registers are per-pipe and must be read/written as such.</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Restore CP Clear State:</span></p>
+</div>
+<div class="paragraph">
+<p>Requires ALL CP fences to already be enabled.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>For all CP ME0 Pipes</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Reset CP Context Manager and Barrier/State Manager</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>Set <strong>CP_CM_RESET</strong> = 1 (self-clearing)</p>
+</li>
+<li>
+<p>Set <strong>CP_BSM_RESET</strong> = 1 (self-clearing)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Set <strong>CP_PFP_IB_CONTROL</strong> = 1</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>For ME0 Pipe0 (If Back Compat Present)</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>If <strong>GFX_COMPAT_PIPE0.ENGINE_SEL</strong> == 0 (F32)</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p><span class="orange">Halt and reset CP PFP</span></p>
+</li>
+<li>
+<p>Set <strong>CP_PFP_LOAD_CONTROL</strong> = 0xFFFFFFFF</p>
+</li>
+<li>
+<p>Set <strong>CP_IB1_PRIV_BASE_HI</strong> = CP_CLR_STATE_ADDR_HI</p>
+</li>
+<li>
+<p>Set <strong>CP_IB1_PRIV_BASE_LO</strong> = CP_CLR_STATE_ADDR</p>
+</li>
+<li>
+<p>Set <strong>CP_IB1_PRIV_BUFSZ</strong> = CP_CLR_STATE_CNTL.SIZE</p>
+</li>
+<li>
+<p><span class="orange">Unhalt CP PFP</span></p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_athub_gfx_utc_atcl2_invalidation_control"><a class="anchor" href="#_athub_gfx_utc_atcl2_invalidation_control"></a>ATHUB-GFX UTC (ATCL2) Invalidation Control</h5>
+<div class="paragraph">
+<p>The following registers are present in ATHUB (in SOC) only if GFX UTC has ATCL2 present.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 28%;">
+<col style="width: 30%;">
+<col style="width: 42%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Register</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Field</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enable/disable<br>
+GFX invalidations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ATC_ATS_GFX_ATCL2_STATUS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">POWERED_DOWN</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Outstanding invalidations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ATC_ATS_STATUS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FLUSH_INVALIDATION_OUTSTANDING<br>
+NONFLUSH_INVALIDATION_OUTSTANDING</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enable/disable<br>
+invalidation stall fence</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ATC_ATS_DEBUG2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INVALIDATION_STALL</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_imu_rlc_mutex_deprecated"><a class="anchor" href="#_imu_rlc_mutex_deprecated"></a>IMU-RLC Mutex [DEPRECATED]</h5>
+<div class="paragraph">
+<p><mark>IMU-RLC Mutex is deprecated. All IMU/RLC FW communication is achieved by message passing only.</mark></p>
+</div>
+<div class="paragraph">
+<p>The IMU-RLC mutex must be acquired before:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>IMU reads <strong>RLC_STATUS</strong> and/or modifies <strong>IMU_STATUS</strong></p>
+</li>
+<li>
+<p>RLC reads <strong>IMU_STATUS</strong> and/or modifies <strong>RLC_STATUS</strong></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The IMU-RLC mutex must be released immediately after any of the above actions are completed. This is required to prevent any deadlock between IMU and RLC.</p>
+</div>
+<div class="paragraph">
+<p>IMU and RLC will attempt to acquire the mutex indefinitely. This is why it is critical for the FW to only hold on to the mutex long enough to read/modify the STATUS sidebands. Messages must not be sent while the mutex is acquired.</p>
+</div>
+<div class="paragraph">
+<p>RLC will always be able to send messages to IMU.</p>
+</div>
+<div class="paragraph">
+<p>IMU can only send messages to RLC when <strong>RLC_STATUS.PWR_DOWN_ACTIVE</strong> == 0. If <strong>RLC_STATUS.PWR_DOWN_ACTIVE</strong> == 1, then RLC is in the middle of <strong>GFXOFF Entry</strong> and IMU must wait for the <strong>GFXOFF_ENTRY</strong> message to be sent from RLC.</p>
+</div>
+<div class="paragraph">
+<p>Before IMU sends any message to RLC, IMU must set <strong>IMU_STATUS.ALLOW_GFXOFF</strong> = 0 to prevent RLC from entering GFXOFF. After the message is acknowledge by RLC, IMU can restore <strong>IMU_STATUS.ALLOW_GFXOFF</strong> to its previous value.</p>
+</div>
+<div class="paragraph">
+<p><strong>IMU_STATUS</strong> and <strong>RLC_STATUS</strong> sidebands are only to be used by IMU and RLC. <span class="underline">It is invalid for any other entity to read or make any use of these sideband values.</span></p>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

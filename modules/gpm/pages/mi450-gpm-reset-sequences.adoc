@@ -1,0 +1,599 @@
+// :STANDALONE:
+
+ifdef::STANDALONE[]
+
+:author: Advanced Micro Devices, Inc.
+:doctype: book
+:revdate: August 5, 2024
+:revnumber: 00.05
+include::shared/partials/shared-attrib.adoc[]
+include::shared/partials/amd-legal1.adoc[]
+
+toc::[]
+
+:sectnums:
+
+endif::STANDALONE[]
+
+#TODO: Placeholder - need to review this for MI450#
+
+== MI450 Reset Sequences
+
+=== Introduction
+
+This document summarizes the high level resets that are supported by GFXIP.
+
+==== Scope
+
+This specification includes an enumeration of high level resets, their scope, and sequence of operation. It does not include lower level partial resets that might be supported within various blocks.
+
+ifdef::INTERNAL[]
+
+==== References
+
+
+GFX11 CP pipeline reset and soft reset
+
+ //gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/cp_pipeline_and_soft_reset_recovery.docx
+
+GFX11 SPI pipeline reset
+
+ //gfxip/gfx11/doc/architecture/system/GFX11_PipelineReset.docx
+
+GFX11 MMIO reset
+
+ //gfxip/gfx11/doc/architecture/system/Reset/host-driver-mmio-reset-seq.adoc
+
+GFX12 Reset Spec
+
+ //gfxip/gfx12/doc/architecture/system/Reset/GFX12_resets.docx
+
+GFX13 GPM Sequences
+
+ //gfxip/gfx13/doc/subsystem/GPM/GFX13_GPM_sequences.docx
+
+GFX13 RLC MAS
+
+ //gfxip/gfx13/doc/block/rlc/GFX13_RLC_MAS.docx
+
+GFX13 IMU MAS
+
+ //gfxip/gfx13/doc/block/imu/GFX13_IMU_MAS.docx
+
+GFX13 GDFLL MAS
+
+ //gfxip/gfx13/doc/block/gdfll/GFX13_GDFLL_MAS.docx
+
+GFX13 BPM MAS
+
+ //gfxip/gfx13/doc/block/bpm/GFX13_BPM_MAS.docx
+
+GFX13 CP MAS
+
+ //gfxip/gfx13/doc/block/cp/GFX13_CP_Microarchitecture_Specification.docx
+
+ifdef::STANDALONE[]
+
+==== Terms and Abbreviations
+
+endif::STANDALONE[]
+
+endif::INTERNAL[]
+
+#TODO: Placeholder - need to review this for MI450#
+
+
+=== Overview
+.Per-Partition Resets
+[width="95%"]
+|===
+.2+^|*_Per-Partition Reset_* .2+^|*_Initiator_* 4+^|*_Per-Partition Block Domain Resets_* 6+^|*_GCG Block Domain Resets_* 
+^|*RLC* ^|*GRBM* ^|*GFXFE* ^|*GFXBE* ^|*IMU* footnote:IMU_Reset[VDCIs in IMU get reset by RSMU_IMU_hard_resetb or IMU_GFX_hard_resetb] |*GDFLL/
+GRTAVFS*
+^|*RLC_GCG* ^|*GL2/EA* |
+*GCG Other* footnote:GCG_Other[GRBM_GCG, CAC_GCG, CAC_GL2, DBGU, BPMH_GCG]
+|*MCA*
+
+|VMID/pipeline Reset |Driver |No |No |Partial |Partial |No |No |No |No |No |No
+|GFX Soft Reset (world switch) |RLCV |No |No |Yes |Yes |No |No |No |No |No |No
+|Physical partition reset? footnote:[Only makes sense if we support a bare metal partitioning with multiple PFs. Current thinking is that we will have a single PF]| | | | | | | | | | |
+|VF-FLR/
+VFID Reset |Driver via PMFW/IMUFW |Yes footnote:[On reset exit, RLC needs to restore VF_ENABLE vector and wait for hypervisor instructions] |Yes |Yes |Yes |No |No |No |No |No |No
+|===
+
+.Global Resets
+[width="95%"]
+|===
+.2+^|*_Global Reset_* .2+^|*_Initiator_* 4+^|*_Per-Partition Block Domain Resets_* 6+^|*_GCG Block Domain Resets_*
+^|*RLC* ^|*GRBM* ^|*GFXFE* ^|*GFXBE* ^|*IMU* footnote:IMU_Reset[] |*GDFLL/
+GRTAVFS*
+^|*RLC_GCG* ^|*GL2/EA* |
+*GCG Other* footnote:GCG_Other[]
+|*MCA*
+
+|GFX Soft Reset |Driver via PMFW/IMUFW |All |All |All |All |No |No |No |Yes |No |No
+|GFX Hard Reset (PF-FLR) |Driver via PMFW/IMUFW |All |All |All |All |Yes_footnote:[Because IMUFW treats the PF-FLR as high priority interrupt that is not recoverable except via reset.] |Yes |Yes |Yes |Yes |No
+|IMU Reset |Driver via PMFW |All |All |All |All |Yes |Yes |Yes |Yes |Yes |No
+|Cold/RSMU Reset |Driver |All |All |All |All |Yes |Yes |Yes |Yes |Yes |Yes
+|MCA Reset |Driver |No |No |No |No |No |No |No |No |No |Yes
+|===
+
+
+VMID/Pipeline Reset: This reset attempts to reset a process within a function. The mechanisms for a VMID reset involve CP programming to dequeue and unmap any queues associated with the VMID and flush the pipeline with anything associated with the targeted VMID.
+
+VF-FLR/VFID Reset: This reset attempts to reset a virtual function. If the targeted VF is not the active VF in a partition, this request is ignored for that partition. If the targeted VF is the active VF, save off VF_ENABLE state from the partition RLC then apply a GFX partition reset. On reset release, set the RLC reset vector to indicate VF_FLR_EXIT, restore the VF_ENABLE status, and wait for hypervisor instruction. Hypervisor should shutdown/disable the offending VFID, clear the VF_FLR, and can then either reinitialize the bad VF or world switch to another, enabled VF.
+
+Partition GFX Soft Reset: This reset is used to reset most of GFXIP in order to switch from one VF to another (world switch).
+
+GFX Soft Reset: This reset applies to most of GFXIP and may be used in error recovery scenarios.
+
+PF-FLR/GFX Hard Reset: This reset attempts to reset the physical function. The previous definition of PF-FLR treated it as a high priority interrupt to IMUFW that was non-recoverable without an IMU reset.
+
+IMU Reset: Reset of IMU implicitly causes a GFX Hard Reset. This is similar to a cold boot except that RSMU need not be re-initialized.
+
+Cold/RSMU Reset: Resets the RSMU which implicitly causes an IMU Reset. This reset is functionally equivalent to a cold boot, except for MCA, if present.
+
+ifdef::INTERNAL[]
+TODO: 
+
+* Add a list of signals and their associations with the resets. Synchronous versus asynchronous (distribution versus endpoint usage).
+* _Multiple physical partitions ganged into a Virtual physical partition – any implications to VF-FLR?_
+endif::[]
+
+==== _Driver Mode Resets_
+
+_Mode 0: Full chip reset, including switch and PCIe endpoint. Maps to a Cold/RSMU Reset_
+
+_Mode 1: Reset to the PCIe endpoint blocks which includes most of the GPU. Should map to either a Cold/RSMU reset or maybe an IMU reset._
+
+_Mode 2: Reset GFX physical function, but DataFabric and ATHUB are preserved. Should map to PF-FLR_
+
+_Mode 3: Reset GFX virtual function. Should map to VF-FLR_
+
+===== Interoperability
+
+
+====== SRIOV (World Switch)
+
+RLCV uses a GFX Soft Reset as part of a world switch in support of SRIOV with temporal partitioning.
+
+====== RAS
+
+RAS error recovery generally seeks to leverage the narrowest reset that is sufficient to clear the bad data from the system.
+
+====== Power Management
+
+Resets are involved in recovery from power gating states.
+
+ifdef::include_reset_signal_spec[] 
+=== Hardware Design
+
+This section details the required changes to the hardware components within the scope of this specification.
+
+==== Interface Requirements
+
+Hardware interfaces are not typically part of an architecture definition. This section is for listing additions/changes/requirements of interfaces.
+
+* Detail any interface changes or additions on the boundaries (as defined in the scope) of this feature.
+* Detail any information that may need to be passed between major functional blocks within the affected subsystem. E.g. MODULE A needs to calculate and provide a flag to MODULE B.
+
+The following tables summarize reset and isolation signals at GC boundary as well as some of the internal resets within GC.
+
+[width="99%",cols="16%,11%,73%",options="header",]
+|===
+|*Signal* |*I/O with respect to GC* |*Description/Function*
+|Cpl_VDDCR_SOC_RESETn |Input |Reset to the RSMU_GC. Assertion implicitly asserts reset to IMU which then implicitly asserts GFX_hard_resetb.
+|Cpl_RESETn_acv0 |Input |Reset to the RSMU_acv0 (if present).
+|Cpl_VDDCR_SOC_GAP_PWROK |Input |Reset for Global Timestamp in SoC voltage domain. Used to reset the Global Timestamp in IMU.
+|Cpl_VDDCR_SOC_PWROKRAW |Input |Raw PowerOK indicator for VDDSOC voltage domain. Used asynchronously by IMU in construction of isolation controls.
+|Cpl_VDDCR_SOC_PWROK |Input |PowerOK indicator for VDDSOC voltage domain. Used by RSMU_GC and IMU.
+|Cpl_VDDCR_SOC_PWROK_acv0 |Input |PowerOK indicator for VDDSOC voltage domain. Used by RSMU_acv0 (if present).
+|Cpl_VDDCR_GFX_RESETn |Output |Reset from IMU corresponding to the hard reset used by GDFLL and GRTAVFS (if present). May be used by GFX domain logic outside of GC (additional RSMUs, e.g.)
+|Cpl_VDDCR_SOC_SOC2GFX_VDCI_RESETn |Output |VDCI reset from IMU intended to factor into the reset for any VDCIs outside of GFX that interface between SOC and GFX domains.
+|Cpl_VDDCR_SOC_RSMU_F_VDCI_reset |Output |VDCI reset from IMU intended to factor into a reset for a VDCI associated with a secondary RSMU (some devices opted to instantiate a separate RSMU for GFX domain SRAM repair, for example).
+|Cpl_VDDCR_SOC_SMN_DLDO_VDCI_reset |Output |VDCI reset from IMU intended to factor into the reset for VDCI in SMN link towards DLDO NIU/RSMU (if DLDO is present).
+|Cpl_VDDCR_SOC_EA_SDF_VDCI_reset |Output |VDCI reset from IMU intended to factor into the reset for VDCI between EAs and DataFabric.
+|Cpl_VDDCR_SOC_UTCL2_ATHUB_VDCI_reset |Output |VDCI reset from IMU intended to factor into the reset for VDCI between ATHUB and UTCL2
+|Cpl_VDDCR_SOC_IMUAXI_SYSHUB_CDC_reset |Output |CDCI reset from IMU intended to factor into the reset for CDCI between SYSHUB and IMU (i.e. doorbell interface).
+|Cpl_VDDCR_GFX_PWROKRAW |Output |Raw PowerOK indicator from IMU for the GFX voltage domain. May be used by circuits outside of GC for isolation controls, if needed.
+|Cpl_VDDCR_GFX_PWROK |Output |PowerOK indicator from IMU for GFX voltage domain. May be used by circuits outside of GC that need awareness of GFX voltage on/off.
+|===
+
+[width="99%",cols="23%,14%,63%",options="header",]
+|===
+|*Signal* |*I/O with respect to GC* |*Description/Function*
+|Cpl_VDDCR_GFXAON_SOC2GFXAON_ISOn |Output |Isolation control from IMU for use on signals from SoC to GFXAON domain
+|Cpl_VDDCR_GFXAON_SOC2GFXAON_CLK_ISOn |Output |Isolation control from IMU for use on signals from SoC to GFXAON domain
+|Cpl_VDDCR_SOC_GFXAON2SOC_ISOn |Output |Isolation control from IMU for use on signals from GFXAON to SoC domain
+|Cpl_VDDCR_SOC_EA_SDF_VDCI_ISOn_EN |Output |Isolation control from IMU intended for use on the interface between EAs and DataFabric.
+|Cpl_VDDCR_SOC_UTCL2_ATHUB_VDCI_ISOn_EN |Output |Isolation control from IMU intended for use on the interface between ATHUB and UTCL2
+|Cpl_VDDCR_SOC_GFX2SOC_ISOn |Output |Isolation control from IMU intended for use on signals from GFX to SOC domain
+|Cpl_VDDCR_SOC_GFX2SOC_CLK_ISOn |Output |Isolation control from IMU intended for use on signals from GFX to SOC domain
+|Cpl_VDDCR_GFX_SOC2GFX_ISOn |Output |Isolation control from IMU intended for use on signals from SoC to GFX domain
+|Cpl_VDDCR_GFX_SOC2GFX_CLK_ISOn |Output |Isolation control from IMU intended for use on signals from SoC to GFX domain
+|Cpl_VDDCR_SOC_RLC_DLDO_ISOn_EN |Output |Isolation control from IMU intended for use on signals from RLC to DLDO (if DLDO is present and outside of GC)
+|Cpl_VDDCR_SOC_RSMU_F_ISOn_EN |Output |Isolation control from IMU intended for use on signals between SoC domain and a secondary RSMU in GFX domain (if present)
+|Cpl_VDDCR_SOC_RLC_DLDO_ISOn |Output |Isolation control for RLC interface to DLDO (only applicable to devices with regulating DLDO using a shared power rail)
+|===
+
+[width="99%",cols="36%,14%,50%",options="header",]
+|===
+|*Signal* |*Source Block* |*Description/Function*
+|RSMU_GFX_cold_resetb |RSMU_GC |Cold reset for MCAs (required for RAS)
+|RSMU_IMU_hard_resetb |RSMU_GC |Hard reset for IMU
+|RSMU_ACV0_cold_resetb |RSMU_ACV0 |Cold reset for ACV (if present)
+|RSMU_ACV0_hard_resetb_resetb |RSMU_ACV0 |Hard reset for ACV (if present)
+|Cpl_VDDCR_GFX_GAP_PWROK |IMU |Global Timestamp reset in GFX domain used by RLC
+|IMU_GFX_EA_hard_resetb |IMU |Hard reset for shared EAs
+|IMU_GFX_UTCL2_hard_resetb |IMU |Hard reset for UTCL2
+|IMU_GFX_SDMA_hard_resetb |IMU |Hard reset for SDMAs
+|IMU_GFX_DFLL_soft_resetb |IMU |Soft reset for GDFLL
+|IMU_GRBM_soft_resetb |IMU |Soft reset for GRBM
+|IMU_GFX_SE_EA_hard_resetb |IMU |Hard reset for EAs within SEsfootnote:[All GFX13 programs currently plan for shared GL2/EA and this signal is therefore unused.]
+|RLC_GRBM_soft_resetb |RLC |Soft reset for GRBM
+|RLC_GRBM_ih_counter_reset |RLC |Soft reset for RLC IH fifo in GRBM
+|Cpl_VDDGFX_SE__n___GFX_hard_resetb |RLC |Hard reset for SE__n__
+|GRBM_GRBMHSE__n___soft_resetb |GRBM |Soft reset for GRBMH in SE__n__
+|GRBM__<block>__soft_resetb |GRBM |Soft reset used by the the designated block
+|GRBMH_<block>_soft_resetb |GRBMH |Soft reset used by the designated block
+|IMU_GFX_VDCI_RESETn |IMU |Reset for VDCI between RSMU and GFXIP used by vdci_RSMU_GFXIP
+|Cpl_VDDCR_GFXAON_IMU_GPU_DLDO_hard_resetb |IMU |Reset for gpu_dldo (if present)
+|Cpl_VDDCR_GFXAON_PWROKRAW |IMU |PowerOK indicator to RSMU in gpu_dldo (if present)
+|Cpl_VDDCR_GFXAON_PWROK |IMU |Raw PowerOK indicator to RSMU in gpu_dldo (if present)
+|===
+
+[width="98%",cols="19%,5%,10%,66%",options="header",]
+|===
+|*Signal* | |*Source Block* |*Description/Function*
+|GFX2IMU_ISOn | |IMU |Isolation control for signals from GFX to SOC domain used by vdci_RSMU_GFXIP
+|Cpl_VDDCR_GFXAON_RLC_DLDO_ISOn | |IMU |Isolation control for interface between RLC and DLDO (only applicable to devices with DLDO and dedicated GFX power rail)
+|===
+
+endif::include_reset_signal_spec[]
+
+=== Programming Guide
+
+==== Sequence of operations
+
+===== _VMID/Pipeline Reset_ !!!UNDER CONSTRUCTION!!!
+
+Tad was asked to pull together a spec for this. If he is successful, can cross-reference that spec here. Otherwise, will work through the details block by block, including CPFW. At a high level, for GFX this involves writing the VMID_RESET register in CP. This register is also snooped by SC, PA, DB, SQG, PH, SPI, GE_AID, GE_SE, WGS. CP will convert any packets associated with the designated VMIDs into NOPs, eventually draining the RB/IB associated with the designated VMIDs. CPFW takes additional actions in response to the VMID_RESET (dequeue/unmap, send pipeline reset commands to SPI?). It is likely that blocks snooping VMID_RESET perform similar work shunting operations. For compute queues, the queues need to be explicitly dequeued/unmapped via command sent to the scheduler. The compute queue reset likely involves some reset commands sent to SPI as well.
+
+VMID_RESET register is shadowed in several blocks:
+
+* CP: master source for reads
+* DB
+* Why isn’t GE a shadower since it has a control register for shunt points?
+* Why doesn’t GL1 shadow this since it has a status register that seems to be aware of VMID_RESET?
+* Why doesn’t SC shadow this register since it has relevant chicken bits?
+* Why doesn’t SPI shadow this?
+* The old GFX12 RDL structure suggests that this was shadowed/snooped by
+** SC, PA, DB, SQG, PH, SPI, GE, and WGS
+
+VMID_RESET[15:0] = 1 bit per VMID that you want to reset
+
+VMID_RESET[23:16] = 1 bit per queue associated with pipe0 that you want to reset
+
+VMID_RESET[31:24] = 1 bit per queue associated with pipe1 that you want to reset
+
+CP hardware takes the following actions in response to a VMID_RESET request:
+
+* cpg_query_unit: The VMID_RESET will cause the fence associated with a RELEASE_MEM_PACKET at the end of frame (or pipe?) to be written to a different address offset (incomplete termination of the frame, results in the fence being written to an offset with respect to the address given in the RELEASE_MEM_PACKET; VMID reset is an offset of 0x4, preemption with reset is an offset of 0x6).
+* cpg_rciu: any outbound transactions associated with a queue being reset are shunted to GRBM_nowhere.
+* cpg_dma_utcl1_dst/src:
+** Asserts TransReqCompleteDrop if the transaction is associated with a VMID that is under reset. I assume this is an abort of sorts to the UTCL2 – need to confirm.
+** Any XNACK response from UTCL2 that is associated with a VMID that is under reset gets converted to XACK (don’t retry).
+** Detects the deasserting edge of VMID_RESET (any reset to no reset; a partial clear of the VMID reset does not trigger this – is that a potential problem?) and invalidates the UTCL1 (maybe only if the currently targeted VMID is the one that got reset?) The mechanics of how the UTC invalidation happens are unclear to me. Maybe it is expecting a UTCL2 invalidation that back-propagates into UTCL1, so it just drops things until that invalidation completes?
+* Cpg_query_eop_ring0_utcl1/cpg_query_pipe_ring0_utcl1/cpg_query_read_ring0_utcl1/cpg_memrd_ring0_utcl1/cpg_memwr_ring0_utcl1:
+** Asserts TransReqDrop if the transaction is associated with a VMID under reset
+** Converts any XNACKs associated with a VMID under reset into XACK
+** Detects the deasserting edge of VMID_RESET (similar concern as above with respect to partial clears of VMID_RESET) and checks to see if there are any matches with the VMIDs in the CAM. If so, assert VmidResetRelease which
+*** Expects an invalidation to occur (asserts a UTCL1 busy indication until invalidation completes)
+* {blank}
+
+Other relevant registers:
+
+* CP
+** CPG_UTCL1_CNTL.VMID_RESET_MODE: controls whether or not to convert XNACK to XACK. I think default is to convert XNACK to XACK which is likely the desired behavior – no need to retry a lookup associated with a VMID that is getting reset.
+* GE
+** VGT_RESET_DEBUG: various chicken bit disables of default VMID_RESET behavior (various shunt points)
+** WD_UTCL1_CNTL.VMID_RESET_MODE: same as CP, controls UTCL1 conversion of XNACK to XACK.
+* GL1
+** GL1C_UTCL0_STATUS.VMID_RESET_VECTOR_BUSY[15:0]: reflects VMID_RESET XNACK status at GL1 somehow?
+* RMI
+** RMI_UTC_XNACK_N_MISC_CNTL.VMID_RESET_REQUEST_DISABLE. I suspect that this is similar to the VMID_RESET_MODE in other blocks’ UTCL1 control registers, but this entire register is marked as “DO NOT USE”
+* SC
+** PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_TILE: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one is labeled as unsupported in GFX12 and applies to the fine SC Walker.
+** PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_SUPERTILE: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one applies to the SC Super Tile Walker.
+** PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_PRIM: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one applies to primitives before the SC Walker
+** PA_SC_ENHANCE_1.DISABLE_PBB_PROCESS_RESET_PBB: This register indicates that by default SC pixel wavefront generation is stopped immediately for any context that matches a VMID under reset. Not entirely clear to me what the implications of disabling that behavior with this chicken bit would be.
+** PA_SC_ENHANCE_2.DISABLE_BREAK_BATCH_ON_GFX_PIPELINE_RESET: This field suggests that by default batching will get broken whenever a VMID_RESET request is detected matching primitives in the active batch inside the PBB.
+* RLC seems to have removed its VMID_RESET_MODE field from RLC_UTCL1_CNTL. I wonder why RLC dropped it, but other blocks retained it?
+* SPI
+** SPI_RESET_DEBUG.DISABLE_GFX_RESET: suggests that it can be used to ignore the CP_VMID_RESET.
+
+===== _GFX Soft Reset (SRIOV World Switch)_
+
+===== _VF-FLR Reset_
+
+* Send VF-FLR message to PMFW/IMUFW with VFID to be reset
+* IMUFW should then do the following in response to this message (repeat for each partition until there is a VFID match on that partition)
+** Force the RSMU->GRBM fence off (in case it happens to be raised)
+
+    GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN = 0x1 read/modify write
+    GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR = 0x0
+
+* Read the currently active VF from RLC_GPU_IOV_ACTIVE_FCN_ID
+** Proceed with the reset sequence if
+*** RLC_GPU_IOV_ACTIVE_FCN_ID.PF_VF == 1 and
+*** RLC_GPU_IOV_ACTIVE_FCN_ID.VF_ID == <requested VFID to be reset> and
+*** RLC_GPU_IOV_ACTIVE_FCN_ID.ACTIVE_FCN_ID_STATUS == 1
+** Otherwise, abort the reset request, release the RSMU->GRBM fence, and proceed to the next partition. If no more partitions are left, send a failure response message to PMFW
+* Read and save value of register RLC_GPU_IOV_VF_ENABLE
+* Force the RSMU -> GRBM fence on (since GFX will not be able to respond to register transactions once the reset is applied)
+
+    GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR = 0x1
+
+* Wait for 1us
+* Check for outstanding GRBM target transactions
+
+    GFX_IMU_ARB_DBG.DBG_SEL = 0x0
+    Read GFX_IMU_ARB_DBG.DBG_DATA[5:0] {grbm_trgt_credit_used_q[5:0]}
+    If [GFX_IMU_ARB_DBG.DBG_DATA[5:0]] != 0 (from previous step)
+        Cannot safely apply a VF-FLR, abort the reset sequence and send failure response message to PMFW
+        Wait for a higher order reset to be applied
+    Else
+        Move to next step
+
+* Apply resets to GFX (excluding UTCL2 and EAs)
+
+                GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 0 Read modify write
+
+                GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 0
+
+* Set RLC reset vector
+
+                GFX_IMU_RLC_RESET_VECTOR = 0x8 Sets VF_FLR_EXIT bit (no read/modify write)
+
+* Remove Force RSMU -> GRBM fence (RLC should be enabling the register fence as a side effect of being reset)
+
+GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN = 0x0 read/modify write
+
+* Wait 1 us
+* De-assert hard reset
+
+                GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 1 Read modify write
+
+                GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 1
+
+* Poll for RLC ROM has started execution of bootload sequences
+
+    Poll for
+        GFX_IMU_FENCE_CTRL.ENABLED = 0
+
+* Confirm RLC ROM has self-halted
+
+    Poll for
+        RLC_CNTL = 0
+
+* Restore saved value of RLC_GPU_IOV_VF_ENABLE
+
+    RLC_GPU_IOV_VF_ENABLE = Saved previous value
+
+* Unhalt RLC F32
+
+    RLC_CNTL = 1
+
+* Wait for GFX_READY message from RLC (RLC will wake up in PF mode)
+* Send completion/success response to PMFW
+
+    Details of MP1 C2PMSG register used to be determined by PFO team
+
+* Hypervisor needs to send the following commands to RLCV
+
+    RLC_GPU_IOV_CFG_REG1[4:0] = 0x1D (HV_SHUTDOWN_GPU(vf_id))
+    RLC_GPU_IOV_CFG_REG1[14:8] = <VF_id> (current VF during FLR)
+
+* Then wait for the command complete from RLCV
+
+    RLC_GPU_IOV_CFG_REG1[4] = 1’b0;
+
+* And then
+
+    RLC_GPU_IOV_CFG_REG1[4:0] = 0x19 (HV_EVENT_NOTIFICATION)
+    RLC_GPU_IOV_CFG_REG1[14:8] = 0x0 (VF_FLR[0])
+
+* Then wait for the command complete from RLCV
+
+    RLC_GPU_IOV_CFG_REG1[4] = 1’b0;
+
+At this stage, Hypervisor can re-initialize the hung VF or world switch to another (unhung) VF.
+
+RLCV firmware procedure to handle VF FLR
+
+Coming back from a VF FLR event:
+
+* RLCV will be idle waiting for Hypervisor commands.
+* RLCV will receive a Hypervisor command EVENT_NOTIFICATION (event_notification = 0x19) with parameter indicating VF_FLR has happened (vf_flr = 0) thru GRBM interface RLC_GPU_IOV_CFG_REG1[31:0] = 0x0000_0019
+* RLCV will then restore its previous well known internal state just like it was before being reset
+* RLCV will receive a Hypervisor command SHUTDOWN_GPU (shutdown_gpu = 0x1D) with parameter indicating which VF ID has to be de-activated (the same VFID that was reset by VF-FLR) using
+
+    RLC_GPU_IOV_CFG_REG1. RLC_GPU_IOV_CFG_REG1[4:0] = 0x1D and RLC_GPU_IOV_CFG_REG1[14:8] = <VF_ID>
+
+* RLCV will then mark this VF_ID as non-initialized
+* RLCV now will be ready to go back to the activities it was performing before VF-FLR
+
+===== _GFX Soft Reset_
+
+===== _PF-FLR/ GFX Hard Reset_
+If currently in GFXOFF state or the PF-FLR request interrupted GFXOFF entry/exit while GFX hard reset is already/still asserted jump to Common Completion Path
+
+If currently not in GFXOFF state or GFXOFF entry/exit was interrupted by the PF-FLR request and GFX hard reset is not already/still asserted then
+
+====== Idle/Reset Sequence
+
+* Force RSMU-GRBM fence down
+    GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN	= 0x1	
+	GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR		= 0x0
+
+* Send idle request to SDMA
+
+    GFX_IMU_IDLE_REQUEST_CTRL.SDMA_IDLE_REQ = 1
+    Poll until all SDMAs report idle
+        GFX_IMU_IDLE_ACK_STATUS.SDMA~n~_IDLE_ACK = 1
+
+* Send idle request to UTCL2 and EAs
+
+    GFX_IMU_IDLE_REQUEST_CTRL.UTCL2_IDLE_REQ = 1
+    GFX_IMU_IDLE_REQUEST_CTRL.EA_IDLE_REQ = 1	One write, no need to read/modify
+
+//ifdef::ATHUB_present[]
+* Disable ATBHUB invalidations
+
+	ATC_ATS_DEBUG2.INVALIDATION_STALL = 1		 Note this is outside GFXIP   
+    Poll for (10 us abort)
+        ATC_ATS_STATUS.FLUSH_INVALIDATION_OUTSTANDING = 0
+        ATC_ATS_STATUS.NONFLUSH_INVALIDATION_OUTSTANDING = 0
+    Set ATHUB ‘powered down’ to indicate ATHUB should not send invalidations to GC
+        ATC_ATS_GFX_ATCL2_STATUS.POWERED_DOWN = 1
+
+//endif::[]
+
+* Poll for UTCL2 idle (10 us abort)
+
+    GFX_IMU_IDLE_ACK_STATUS.UTCL2_IDLE_ACK	 = 1
+
+* Poll for EAs idle (10 us abort)
+
+    GFX_IMU_IDLE_ACK_STATUS.EA_IDLE_ACK = 1
+
+ifdef::DLDO_present[]
+* Grant DLDO control to IMU
+
+    GFX_IMU_DLDO_CTRL = 0
+
+endif::[]
+
+ifdef::IMU_VIDCHG_present[]
+* Grant IMU control of VIDCHG interface
+
+    GFX_IMU_SMUIO_VIDCHG_CTRL= 0	No read/modify/write
+
+endif::[]
+
+* Reset DFLL (this with switch the GFXCLK to GFXBYPASSCLK as a side effect)
+
+    GFX_IMU_GFX_RESET_CTRL.DFLL_SRESETB = 0 	read/modify write
+
+* Wait 1 us
+
+* Set GFX voltage to BOOT_VID
+ifdef::DLDO_present[]
+    GfxDldo_CHANGEVOLTAGE(uint32_t TargetPsm, uint32_t fdd) 
+endif::[]
+
+ifdef::IMU_VIDCHG_present[]
+
+    Boot_VID = IMU_Read [GFX_IMU_FUSESTRAP.BOOT_VID]
+    GFX_IMU_SMUIO_VIDCHG_CTRL.DATA = GFX_IMU_FUSESTRAP.BOOT_VID
+    GFX_IMU_SMUIO_VIDCHG_CTRL.REQ = 1
+    Poll   GFX_IMU_SMUIO_VIDCHG_CTRL.ACK = 1
+    GFX_IMU_SMUIO_VIDCHG_CTRL.REQ = 0
+    Poll   GFX_IMU_SMUIO_VIDCHG_CTRL.ACK = 0
+
+endif::[]
+
+ifndef::DLDO_present,IMU_VIDCHG_present[]
+    Boot_VID = IMU_Read [GFX_IMU_FUSESTRAP.BOOT_VID]
+    Program GFX rail to BOOTVID via SMN writes to SMUIO
+endif::[]
+
+* Force RSMU-GRBM fence on since GFX will be unresponsive once resets are applied
+
+	GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR		= 0x1
+
+* Check for any outstanding GRBM target transactions
+
+    GFX_IMU_ARB_DBG.DBG_SEL = 0x0
+    Read GFX_IMU_ARB_DBG.DBG_DATA[5:0]				{grbm_trgt_credit_used_q[5:0]}
+    If [GFX_IMU_ARB_DBG.DBG_DATA[5:0]] != 0   				(from previous step)
+        IMU FW will ack MP1 reset request message with a failure response
+        Wait for MP1 to reset IMU (via RSMU reset)
+    Else
+        Move to the next step
+
+* Apply Resets
+
+    GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 0		
+    GFX_IMU_GFX_RESET_CTRL.EA_RESETB = 0
+    GFX_IMU_GFX_RESET_CTRL.SE_EA_HRESETB = 0
+    GFX_IMU_GFX_RESET_CTRL.UTCL2_RESETB = 0
+    GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 0
+
+* Apply VDCI reset for EA
+
+    GFX_IMU_VDCI_RESET_CTRL.SOC_EA_SDF_VDCI_RESET = 1
+
+* Soft Reset IH Buffer inside IMU
+
+	GFX_IMU_GFX_IH_GASKET_CTRL.SRSTB = 0
+
+* Clear idle requests
+
+    GFX_IMU_IDLE_REQUEST_CTRL = 0	One write to clear all bits
+
+* Wait 1 us
+
+* Release Soft Reset IH Buffer inside IMU
+
+    GFX_IMU_GFX_IH_GASKET_CTRL.SRSTB = 1
+
+* Remove Fence override (RLC will be asserting the fence enable as a side effect of reset)
+
+	GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN	= 0x0
+
+====== Common Completion Path
+
+* Set cold boot
+
+    GFX_IMU_RLC_RESET_VECTOR = 0	Sets COLD_VS_GFXOFF, no read/modify/write
+    
+* IMU will clean up any internal registers (STATUS, FLAGS, Mutex, ect)
+* IMUFW will acknowledge PMFW reset request message
+* PMFW resets IMU. This will implicitly clear the GDFLL soft reset and flush out any lingering state in the IMU arbiter.
+
+    RSMU_HARD_RESETB_GC.RSMU_HARD_RESETB = 0
+
+* Wait 10 us
+* PMFW release IMU from reset
+
+    RSMU_HARD_RESETB_GC.RSMU_HARD_RESETB = 1
+
+* PMFW will message PSP FW that IMU LX7 data RAM needs to be written
+    PSP FW will reload IMU LX7 data RAM
+    note - can reload all IMU RAMs (LX7 instruction/data/RLC transfer) if more convenient
+* PSP FW will setup GFX TMR boot settings 
+
+    IMU_RLC_BOOTLOADER_ADDR_HI.ADDR_HI                // GFX FW TMR
+    IMU_RLC_BOOTLOADER_ADDR_LO.ADDR_LO
+    IMU_RLC_BOOTLOADER_SIZE.SIZE
+
+    IMU_RLC_SEC_POLICY_ADDR_HI.ADDR_HI                    // GFX Security Policy TMR
+    IMU_RLC_SEC_POLICY_ADDR_LO.ADDR_LO
+    IMU_RLC_SEC_POLICY_SIZE.SIZE
+
+* PSP FW will take IMU LX7 core out of reset
+
+    GFX_IMU_CORE_CTRL.CRESET = 0
+
+* PSP FW will ack PMFW to indicate IMUFW out of reset
+* IMU will come out of reset and execute GFX initialization sequence
+
+
+
+===== _IMU Reset_
+
+===== _Cold/RSMU Reset_
+
+===== _MCA Reset_
+

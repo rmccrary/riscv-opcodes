@@ -1,0 +1,27 @@
+site:
+  title: Programming Guide
+  start_page: programming-guide::index.adoc
+  url: https://atlweb01.amd.com/gpu-docs/mi400
+content:
+  sources:
+  - url: .
+ui:
+  bundle:
+    url: https://gitlab.com/antora/antora-ui-default/-/jobs/artifacts/HEAD/raw/build/ui-bundle.zip?job=bundle-stable
+    snapshot: true
+
+antora:
+  extensions:
+    - '@antora/lunr-extension'
+    - '@antora/pdf-extension'
+    #- register: '@antora/assembler'
+    #  config_file: ./config.yml 
+
+asciidoc:
+  extensions:
+    - '@djencks/asciidoctor-mathjax'
+
+
+//  antora-playbook.yml
+// scp -r build/site/* rmccrary@atlweb01.amd.com:/var/www/html/gpu-docs/
+// rsync -avz build/site/ user@your_server:/path/to/webserver/directory.

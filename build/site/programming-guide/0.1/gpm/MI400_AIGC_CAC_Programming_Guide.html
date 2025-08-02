@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MI400 AIGC CAC Programming Guide :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../index.html">Programming Guide</a></li>
+    <li><a href="MI400_AIGC_CAC_Programming_Guide.html">MI400 AIGC CAC Programming Guide</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/MI400_AIGC_CAC_Programming_Guide.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">MI400 AIGC CAC Programming Guide</h1>
+<div class="sect1">
+<h2 id="_references"><a class="anchor" href="#_references"></a>1. References</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>//gfxip/gfx12/doc/block/cac/GFX12_CAC_Programming_Guide.docx<br>
+//gfxip/mi400/doc/block/gpm/cac/MI400_AIGC_CAC_Aggregator_MAS.docx</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_introduction"><a class="anchor" href="#_introduction"></a>2. Introduction</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The following document describes GFXIP AIGC CAC programming sequence.</p>
+</div>
+<div class="paragraph">
+<p>The purpose of the CAC monitor in the GFX core is to provide a coarse indication of the activity level. This activity level is combined with Temperature, Supply Voltage and Frequency to produce an estimate of the dissipated power in the AIGC. This estimate is then correlated with measured values, the result is a set of weights that fit the CAC activity value to the dynamic current profile. This provides a decent indication of where the operating point is within the specified power envelop. If the CAC value exceeds the envelop, voltage and/or frequency may be reduced to maintain safe operating conditions.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cac_controller_programming_sequence"><a class="anchor" href="#_cac_controller_programming_sequence"></a>3. CAC Controller Programming Sequence</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>All CAC related register settings are static, we don&#8217;t change them on the fly.</p>
+</div>
+<div class="sect2">
+<h3 id="_initialization"><a class="anchor" href="#_initialization"></a>3.1. Initialization</h3>
+<div class="paragraph">
+<p>CAC in AIGC mainly consists of GL2CC_CAC and AIGC_CAC. There sits a GL2CC_CAC in every GL2CC, connected in a daisy chain forming four chains, and AIGC_CAC sits in AID chiplet aggregating the data from each GL2CC_CAC chain.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/MI400_AIGC_CAC_Programming_Guide_image1.svg" alt="MI400 AIGC CAC Programming Guide image1" width="699" height="403">
+</div>
+</div>
+<div class="paragraph">
+<p>Since we don&#8217;t have registers (rbiu file) in GL2CC_CAC, and the AIGC_CAC controls all the control signals locally present in GL2CC_CACs, we don&#8217;t need this feature.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="program-aigc-cac-aggregator-logic"><a class="anchor" href="#program-aigc-cac-aggregator-logic"></a>3.2. Program AIGC CAC aggregator Logic</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set CAC signals' weight</p>
+<div class="paragraph">
+<p>All weight register fields are listed in Appendix - <a href="#weight-register-fields-lists">Weight Register Fields Lists</a>. In MI450, all CAC weight registers are in direct register domain.</p>
+</div>
+</li>
+<li>
+<p>Set CAC_WINDOW and TDP_WINDOW for AIGC_CAC, need to program AIGC_CAC_CTRL_1 to same value.</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_1.CAC_WINDOW = 0x8 //Counts in REFCLK, 100MHz. 0x8 means 80ns CAC_WINDOW (CAC_WINDOW should be tried from 50-200ns)</p>
+</div>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_1.TDP_WINDOW = 0x30D4 //Multiple of CAC_WINDOW, 0x30D4, which translate to {(0x8)*0x30D4/(100*10^6) = 0.001s} 1ms of TDP WINDOW</p>
+</div>
+</li>
+<li>
+<p>Enable local_cac logic</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_2. AIGC_LCAC_ENABLE = 0x1 // AIGC level global enable bits for all LCAC instances</p>
+</div>
+</li>
+<li>
+<p>Enable AIGC_CAC aggregator logic</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_2.AIGC_CAC_ENABLE = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note, in case a CAC signal need to be excluded when estimating power, can set its weight to zero</p>
+</div>
+<div class="paragraph">
+<p>Right now, CAC aggregator starts to work.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_check_aigc_cac_counters"><a class="anchor" href="#_check_aigc_cac_counters"></a>3.3. Check AIGC CAC counters</h3>
+<div class="sect3">
+<h4 id="_read_cac_aggregated_counters"><a class="anchor" href="#_read_cac_aggregated_counters"></a>3.3.1. Read CAC aggregated counters</h4>
+<div class="paragraph">
+<p>For AIGC_CAC logic, there are 2x32 bit registers which includes aggregated CAC counts during a TDP window. Additionally, there is a register, "AIGC_CAC_AGGR_GFXCLK_CYCLE", which tells how many GFXCLK cycles has passed during one TDP_WINDOW.</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 75%;">
+<colgroup>
+<col style="width: 75%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top"><strong>AIGC_CAC Registers Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Width</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_AGGR_UPPER</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_AGGR_LOWER</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_AGGR_GFXCLK_CYCLE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_read_cac_acc_counters"><a class="anchor" href="#_read_cac_acc_counters"></a>3.3.2. Read CAC ACC counters</h4>
+<div class="paragraph">
+<p>CAC accumulator counters for each CAC signal during one TDP_WINDOW are stored in AIGC_CAC indirect registers, with prefix "<strong><em>AIGC_CAC_ACC</em>*_</strong>". For example: AIGC_CAC_ACC_GL2CC0.</p>
+</div>
+<div class="paragraph">
+<p>Regarding how to read AIGC_CAC indirect registers, please refer to <a href="#how-to-readwrite-aigc_cac-indirect-register">How to access CAC indirect registers</a>.</p>
+</div>
+<div class="paragraph">
+<p>Regarding AIGC_CAC registers list, please refer to <a href="#acc-registers-list">CAC ACC Registers list</a>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_cac_counters_and_power_alignment"><a class="anchor" href="#_cac_counters_and_power_alignment"></a>3.3.3. CAC counters and power alignment</h4>
+<div class="paragraph">
+<p>There are TDP_WINDOW interrupt and GPIO snap signals which can be used for post silicon CAC counters and power alignment. Configure below register to enable interrupt in AIGC_CAC side. (Interrupt and GPIOs are different things)</p>
+</div>
+<div class="paragraph">
+<p>AIGC_CAC_CTRL_2.INTR_EN = 0x1</p>
+</div>
+<div class="paragraph">
+<p>We have GPIO outputs in MI450, but they won&#8217;t be used, although we have kept them as they were, since they are coming from legacy.</p>
+</div>
+<div class="paragraph">
+<p>Configure below register field to enable AIGC_CAC snap signal sending to GPIO. Please note, snap signal is sending out through debug in dGPU projects. Only for APU and SCBU projects, there are GPIO pins assigned for CAC snap. In MI450, GPIO output has two bits, MSB is throttle status and LSB is either CAC snap or TDP snap. Regarding GPIO pin selection, will add it later. (TBD)</p>
+</div>
+<div class="paragraph">
+<p>AIGC_CAC_DEBUG_CNTL.DBG_EN = 0x1</p>
+</div>
+<div class="paragraph">
+<p>AIGC_CAC_CTRL_2.TOGGLE_EN = 0x1</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cac_counters_dump_sequence"><a class="anchor" href="#_cac_counters_dump_sequence"></a>4. CAC counters dump sequence</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>HW supports spilling CAC counters to DRAM and dump to disk file. When needed, synchronize CAC ACC counters and current draw measurement, then need to enable sideband signal cac_counter_snap to toggle at every time CAC_WINDOW or TDP_WINDOW expires, below diagram shows basic data path to dump CAC counters, as well as other debug bus signals which gets packed in debug packet.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/MI400_AIGC_CAC_Programming_Guide_image2.svg" alt="MI400 AIGC CAC Programming Guide image2" width="686" height="202">
+</div>
+</div>
+<div class="paragraph">
+<p><span class="red">Following steps are performed to enable post silicon weight tuning using debug bus path, where the aggregated data was spilled out to Disk file. This path is not used anymore for tuning, in fact the same objective is achieved through firmware, which can access the accumulated and aggregated data through GRBM bus read path.</span></p>
+</div>
+<div class="paragraph">
+<p>Following below steps to setup dbus path.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="0">
+<li>
+<p>We need to enter the CGCG disable mode which can be triggered by accessing PMR&#8217;s "PMR_CGCG_CNTL" register.</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>PM firmware can access and write into PMR&#8217;s register PMR_CGCG_CNTL = 0x1</p>
+<div class="paragraph">
+<p>after dumping CAC counters, PM firmware can again access the PMR register, exiting it from the current disable CGCG state by writing PMR_CGCG_CNTL = 0x0</p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Setup AIGC CAC counters hardware, please refer to sequence in <a href="#program-aigc-cac-aggregator-logic">How to program AIGC CAC Aggregator</a></p>
+<div class="paragraph">
+<p>Right now, CAC counters are starting and will be snap at every TDP_WINDOW expires.</p>
+</div>
+</li>
+<li>
+<p>Setup AIGC_CAC debug packet gen hardware</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Set AIGC_CAC_DEBUG_CNTL.PAYLOAD_SRC = 4x0</p>
+</li>
+<li>
+<p>Set AIGC_CAC_DEBUG_CNTL.PAYLOAD_LENGTH_TYPE</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>In case payload length = 49 DWORD, PAYLOAD_LENGTH_TYPE = 2&#8217;b00</p>
+</li>
+<li>
+<p>In case payload length = 94 DWORD, PAYLOAD_LENGTH_TYPE = 2&#8217;b01</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>set AIGC_CAC_DEBUG_CNTL.CHECKSUM_EN = 0x1</p>
+</li>
+<li>
+<p>set AIGC_CAC_DEBUG_CNTL.PKT_STOP_SIG_EN = 0x1</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, debug packet gen hardware gets ready to generate CAC ACC debug packet, just waiting enable it.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p>Setup GFX debug unit <mark>(This point might need modification from DFD team owner)</mark><br>
+below use port_b as example to program register.</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>basic top setup, enable clock</p>
+<div class="paragraph">
+<p><em>REG_WRITE32(mmport_b_data_lo, 0x000007e0); // DsmEn=0; ClkENDsm = 1; ClkEnDrb= 1; ClkEnProg=1;ClkEnMux=1;ClkEnMisc=1;ClkEnPktr=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80000000); //WriteEnable=1; UnitId=0; Index=0;</em></p>
+</div>
+</li>
+<li>
+<p>setup Packer, follow below regular sequence.</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>On target platform a BIOS option is needed to reserve DRAM region for tracing, so the region (e.g. 64 or 128M bytes) is reserved as part of memory setup. This must be done preOS, can return physical base address of reserved region, that is dbgu_pktr_buffer_physical_address.</p>
+</li>
+<li>
+<p>Set Packer registers</p>
+<div class="paragraph">
+<p><em>//set base_address</em>
+<em>REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address));</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80007001); //WriteEnable=1; UnitId=7; Index=1;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//set pktr_address_limit</em>
+<em>REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address_limit + allocated_size)); //</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80007002); //WriteEnable=1; UnitId=7; Index=2;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//set pktr_address_ptr</em>
+<em>REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address)); //</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80007003); //WriteEnable=1; UnitId=7; Index=3;</em></p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>setup DRB</p>
+<div class="paragraph">
+<p><em>REG_WRITE32(mmport_b_data_lo, 0x104);//FifoEn=1;ClearIndex=0;PackMod=0x1;DataSel=0;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80003000); //WriteEnable=1; UnitId=3; Index=0;</em></p>
+</div>
+</li>
+<li>
+<p>setup DSM</p>
+<div class="olist lowerroman">
+<ol class="lowerroman" type="i">
+<li>
+<p>setup start and stop signature for trace start and stop</p>
+<div class="paragraph">
+<p><em>//dsm_trig_data_0 0x0001_FFFF_FFFF_FFFF</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0001FFFF); // e.g. start signature = 0x0001FFFF</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0xFFFFFFFF); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x8000100D); //WriteEnable=1; UnitId=1; Index=13;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//dsm_trig_data_1 0xFFFF_1000_FFFF_FFFF</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0xFFFF1000); //e.g. stop signature = 0xFFFF1000</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0xFFFFFFFF); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x8000100E); //WriteEnable=1; UnitId=1; Index=14;</em></p>
+</div>
+</li>
+<li>
+<p>setup others</p>
+<div class="paragraph">
+<p><em>//dsm_control_status 0x0000_0000_0000_0000</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x00000000); //</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0x00000000); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80001000); //WriteEnable=1; UnitId=1; Index=0;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//dsm_sm_vec_0_0 0x0000_0000_6AA1_0002</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x00000000); //</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0x6AA30002); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80001010); //WriteEnable=1; UnitId=1; Index=16;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//dsm_sm_vec_1_0 0x0000_0000_7AA1_0001</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x00000000); //</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0x7AA10001); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80001015); //WriteEnable=1; UnitId=1; Index=21;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//dsm_act_pre_sel01 0x0000_000D_0000_000C</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0000000D);</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0x000002CC);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80001026); //WriteEnable=1; UnitId=1; Index=38;</em></p>
+</div>
+<div class="paragraph">
+<p><em>//dsm_trig_pre_sel3 0x0000_0000_0000_00E3</em>
+<em>REG_WRITE32(mmport_b_data_hi, 0x00000000); //</em><br>
+<em>REG_WRITE32(mmport_b_data_lo, 0x000000E3); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x8000102C); //WriteEnable=1; UnitId=1; Index=44;</em></p>
+</div>
+</li>
+<li>
+<p>enable DSM</p>
+<div class="paragraph">
+<p><em>REG_WRITE32(mmport_b_data_lo, 0x000007e2); // DsmEn=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0);</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80000000); //WriteEnable=1; UnitId=0; Index=0;</em></p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>setup DBUS MUX</p>
+<div class="paragraph">
+<p>AIGC_CAC debug client is hooked up with AIGC_PMR_GRBMA_AID_T dbg steer wrapper.</p>
+</div>
+<div class="paragraph">
+<p><em>// AIGC_PMR_GRBMA_AID_T is on chain 2</em>
+<em>REG_WRITE32(mmport_b_data_lo,0xBA98BA98); // debug_data={busB_data[31:0],busA_data[31:0]</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80006000); //WriteEnable=1; UnitId=6; Index=0;</em></p>
+</div>
+</li>
+<li>
+<p>setup debug bus chain</p>
+<div class="paragraph">
+<p><em>#define AIGC_PMR_GRBMA_AID_T_block_ID 0x4E // AIGC_PMR_GRBMA_AID_T_block_ID</em><br>
+<em>#define AIGC_CAC_mux_ID 0x3 // AIGC_CAC</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog initialize</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x0&amp;0x3)&lt;&lt;16)|((0x0&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=0;channel=0;laneSel=0;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008001); //WriteEnable=1; UnitId=8; Index=1;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 0</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x0&amp;0x3)&lt;&lt;16)|((0x0&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=0;channel=0;laneSel=0;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008002); //WriteEnable=1; UnitId=8; Index=2;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 1</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x1&amp;0x3)&lt;&lt;16)|((0x1&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=1;channel=1;laneSel=1;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008003); //WriteEnable=1; UnitId=8; Index=3;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 2</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x2&amp;0x3)&lt;&lt;16)|((0x2&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=2;channel=2;laneSel=2;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008004); //WriteEnable=1; UnitId=8; Index=4;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 3</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008005); //WriteEnable=1; UnitId=8; Index=5;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 4</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008006); //WriteEnable=1; UnitId=8; Index=6;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 5</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008007); //WriteEnable=1; UnitId=8; Index=7;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 6</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008008); //WriteEnable=1; UnitId=8; Index=8;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program 7</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x80008009); //WriteEnable=1; UnitId=8; Index=9;</em></p>
+</div>
+<div class="paragraph">
+<p><em>// prog program finalize</em><br>
+<em>REG_WRITE32(mmport_b_data_lo,0x3&amp;0x3)&lt;&lt;30)|((0x2&amp;0x3)&lt;&lt;28)|((0x2&amp;0x3)&lt;&lt;26)|((0x1&amp;0x1)&lt;&lt;25)|((0x1&amp;0x1)&lt;&lt;21)|((AIGC_CAC_mux_ID&amp;0x7)&lt;&lt;18)|((0x3&amp;0x3)&lt;&lt;16)|((0x3&amp;0x3)&lt;&lt;14)|((0x0&amp;0x3F)&lt;&lt;8)|(AIGC_PMR_GRBMA_AID_T_block_ID&amp;0xFF; // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;</em><br>
+<em>REG_WRITE32(mmport_b_data_hi, 0x0); //</em><br>
+<em>REG_WRITE32(mmport_b_addr, 0x8000800A); //WriteEnable=1; UnitId=8; Index=A;</em></p>
+</div>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, the debug data path get ready to receive AIGC_CAC debug data and spill to system memory.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="4">
+<li>
+<p>setup GPIO mux and cac_counter_snap sideband signal for current measurement synchronization.</p>
+</li>
+<li>
+<p>enable debug packet gen in AIGC_CAC</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>wait a delay to drop 1<sup>st</sup> snapped CAC ACC counters after set AIGC_CAC_CTRL_2.CAC_ENABLE = 1, because the first cac window is not a full window.</p>
+<div class="paragraph">
+<p>wait_time &gt;= AIGC_CAC_CTRL_1.CAC_WINDOW</p>
+</div>
+</li>
+<li>
+<p>set AIGC_CAC_DEBUG_CNTL.DBG_EN = 1</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>From now, at every CAC_WINDOW expires,</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>the CAC counters are snapped and spilled into system memory</p>
+</li>
+<li>
+<p>cac_counter_snap toggles, it can be used to trigger sampling current.</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_dump_cac_counters_from_system_memory_to_disk_file"><a class="anchor" href="#_dump_cac_counters_from_system_memory_to_disk_file"></a>4.1. dump CAC counters from system memory to disk file.</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>A script to dump CAC counters, need to dump in time to avoid memory overflow.</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>A post-processing to remove DRB meta</p>
+</li>
+<li>
+<p>Check DRB data is valid or not</p>
+</li>
+<li>
+<p>Check packet is completed or not</p>
+</li>
+<li>
+<p>extract CAC counters of every CAC_WINDOW</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_stop_spill_cac_counters_to_system_memory"><a class="anchor" href="#_stop_spill_cac_counters_to_system_memory"></a>4.2. stop spill CAC counters to system memory.</h3>
+<div class="paragraph">
+<p>Following below steps to stop spill AIGC CAC counters.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Disable debug packet generation</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>set AIGC_CAC_DEBUG_CNTL.DBG_EN = 0</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>run flush procedure described in <em><a href="http://mpdwww.amd.com/sigdata/sigdata/ip/debug_unit/B0/dbgu_io/dft/doc/debug_unit.pdf" class="bare">http://mpdwww.amd.com/sigdata/sigdata/ip/debug_unit/B0/dbgu_io/dft/doc/debug_unit.pdf</a>, section 1.1.4.8</em></p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_top_dump_cac_counters_from_system_memory_to_disk_file"><a class="anchor" href="#_top_dump_cac_counters_from_system_memory_to_disk_file"></a>4.3. top dump CAC counters from system memory to disk file</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Wait DRB and Packer drain out all CAC ACC counters into system memory</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>wait a delay, such as 1 us</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Dump all left data since last dump</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_appendix"><a class="anchor" href="#_appendix"></a>5. Appendix</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="how-to-readwrite-aigc_cac-indirect-register"><a class="anchor" href="#how-to-readwrite-aigc_cac-indirect-register"></a>5.1. How to read/write AIGC_CAC indirect register</h3>
+<div class="paragraph">
+<p>There are two types of indirect registers, type-1 is normal indirect registers which are accessed by INDEX/DATA pair. Type-2 indirect registers need setup additional CAC_ID register to help address before using INDEX/DATA pair, CAC_ID register itself is type-1 indirect register and it consists of block_id and signal_id fields. Block_id encoding is specified in //gfxip/gfx11/doc/power/CAC/gc_cac_signals.xlsx, lcac_addr sheet.</p>
+</div>
+<div class="paragraph">
+<p>Individual CAC signal has a set of local cac control registers (thresholds), these are type-2 indirect register, in fact, only local cac control registers belong to type 2, other registers all belong to type-1. Below table lists AIGC_CAC local cac registers.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 16%;">
+<col style="width: 20%;">
+<col style="width: 64%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Block</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Register Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_CNTL</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>Individual AIGC level CAC signal has a set of local_cac control registers in AIGC_CAC, e.g. for GL2CC_CAC_sig0:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>GL2CC_sig0_&lt;AIGC_CAC_CNTL&gt;</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Below lists the basic steps to access type-1 and type-2 register.</p>
+</div>
+<div class="paragraph">
+<p>Type 1 registers access</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Write AIGC_CAC indirect register</p>
+<div class="ulist">
+<ul>
+<li>
+<p>write AIGC_CAC_INDEX register to target indirect register&#8217;s address</p>
+</li>
+<li>
+<p>write data to AIGC_CAC_DATA register to set targeted indirect register&#8217;s data</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Read AIGC_CAC indirect register</p>
+<div class="ulist">
+<ul>
+<li>
+<p>write AIGC_CAC_INDEX register to target indirect register&#8217;s address</p>
+</li>
+<li>
+<p>read AIGC_CAC_DATA register to get targeted indirect register&#8217;s data</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Type 2 registers access</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Write AIGC_CAC indirect register</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Setup block_id and signal_id field in AIGC_CAC_ID indirect register</p>
+</li>
+<li>
+<p>write address of AIGC_CAC_ID to AIGC_CAC_INDEX</p>
+</li>
+<li>
+<p>write block_id and signal_id data in AIGC_CAC_DATA</p>
+</li>
+<li>
+<p>write target indirect register&#8217;s address value in AIGC_CAC_INDEX</p>
+</li>
+<li>
+<p>write data to AIGC_CAC_DATA to set targeted indirect register&#8217;s data</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Read AIGC_CAC indirect register</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Setup block_id and signal_id field in AIGC_CAC_ID indirect register</p>
+</li>
+<li>
+<p>write address of AIGC_CAC_ID to AIGC_CAC_INDEX</p>
+</li>
+<li>
+<p>write block_id and signal_id data in AIGC_CAC_DATA</p>
+</li>
+<li>
+<p>write target indirect register&#8217;s address value in AIGC_CAC_INDEX</p>
+</li>
+<li>
+<p>read AIGC_CAC_DATA to get targeted indirect register&#8217;s data</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 32%;">
+<col style="width: 9%;">
+<col style="width: 9%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" colspan="4"><p class="tableblock"><strong>AIGC_CAC:AIGC_CAC_ID  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  AIGCCACIND:0x0</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CAC_BLOCK_ID</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CAC_SIGNAL_ID</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">13:6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 32%;">
+<col style="width: 9%;">
+<col style="width: 9%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" colspan="4"><p class="tableblock"><strong>AIGC_CAC:AIGC_CAC_CNTL  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  AIGCCACIND:0x1</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CAC_THRESHOLD</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0xFF</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_how_to_program_aigc_cac_weight_registers"><a class="anchor" href="#_how_to_program_aigc_cac_weight_registers"></a>5.2. How to program AIGC_CAC weight registers</h3>
+<div class="paragraph">
+<p>In MI450, CAC weights are kept as direct registers. For AIGC_CAC weights, can use GRBM broadcast mode to program with same weights setting.</p>
+</div>
+<div class="paragraph">
+<p><strong>How to program FCS registers</strong></p>
+</div>
+<div class="paragraph">
+<p>Like weight registers, these can be programmed through GRBM bus.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cac_weight_unit_and_weight_register_scaling"><a class="anchor" href="#_cac_weight_unit_and_weight_register_scaling"></a>5.3. CAC weight unit and weight register scaling</h3>
+<div class="paragraph">
+<p>Physically CAC unit is pF, here CAC counterweight unit is nF*nS, i.e. nanosecond * nanofarad.</p>
+</div>
+<div class="paragraph">
+<p>The CAC weight register width is 16bits, to translate CAC weight to digital data, define scaling factor CACWEIGHTSF, to get highest digital precision, the CACWEIGHTSF is calculated by below steps.</p>
+</div>
+<div class="paragraph">
+<p>1). Get max weight from all CAC signals weight.</p>
+</div>
+<div class="paragraph">
+<p><strong>max_weight = max value in all CAC weight</strong></p>
+</div>
+<div class="paragraph">
+<p>2). Get CACWEIGHTSF</p>
+</div>
+<div class="paragraph">
+<p><strong>CACWEIGHTSF = RoundDown( (2^16-1)/ max_weight)</strong></p>
+</div>
+<div class="paragraph">
+<p>After getting weight scaling factor, apply it to each CAC weight to get individual weight register value, i.e. 16bits digital data.</p>
+</div>
+<div class="paragraph">
+<p>Need do pre-silicon PTPX power estimation or post silicon CAC/power correlation to find proper weights setting. Currently we mainly rely on post silicon weights tunning.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="weight-register-fields-lists"><a class="anchor" href="#weight-register-fields-lists"></a>5.4. Weight Register Fields Lists</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 44%;">
+<col style="width: 33%;">
+<col style="width: 10%;">
+<col style="width: 13%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top"><strong>AIGC_CAC Register Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Field Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Width</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="acc-registers-list"><a class="anchor" href="#acc-registers-list"></a>5.5. ACC Registers List</h3>
+<table class="tableblock frame-all grid-all" style="width: 50%;">
+<colgroup>
+<col style="width: 76%;">
+<col style="width: 24%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top"><strong>AIGC_CAC ACC Register Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Width</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC_CAC_ACC_GL2CC11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">32</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_fcs_registers_list"><a class="anchor" href="#_fcs_registers_list"></a>5.6. FCS Registers List</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4"><strong>AIGC_CAC:AIGC_CAC_FCS_LEVEL_0_3  ·  [R/W]  ·  32 bits</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_ONLY</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 2</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 3</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4"><strong>AIGC_CAC:AIGC_CAC_FCS_LEVEL_4_7  ·  [R/W]  ·  32 bits</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_ONLY</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 4</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 6</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS_STRETCH_LEVEL_7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch level 7</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

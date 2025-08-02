@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MES Programming :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../index.html">Programming Guide</a></li>
+    <li><a href="mi450-control-mes.html">MES Programming</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/control/pages/mi450-control-mes.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">MES Programming</h1>
+<div class="sect1">
+<h2 id="_overview"><a class="anchor" href="#_overview"></a>1. Overview</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The MES is intended for scheduling purpose hence it is called Micro Engine Scheduler(MES). MES has 4 pipes, and each pipe can support 8 queues (32 queues total). KIQ will be using the RS64 MES engine pipe 1 queue 0, and KMD&#8217;s MES scheduler API Queue will be suing the MES pipe 0 queue0.</p>
+</div>
+<div class="paragraph">
+<p>This document describes the configuration and programming guide for KIQ and MES scheduler API queue. Various configurations will be discussed for production driver and DV test.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_rs64_mes_configurations"><a class="anchor" href="#_rs64_mes_configurations"></a>2. RS64 MES Configurations</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_production_driver_configurations"><a class="anchor" href="#_production_driver_configurations"></a>2.1. Production Driver Configurations</h3>
+<div class="paragraph">
+<p>In the production driver, MES Pipe 1 Queue 0 is for KIQ. KIQ must use a dedicated pipe to make sure its non-blocking operations. MES Pipe 0 Queue 0 is for KMD Scheduler Queue.</p>
+</div>
+<div class="paragraph">
+<p>MES Pipe 0 and Pipe 1 use two different uCodes, KIQ uCode and Scheduler uCode.
+CP team is the owner of KIQ node and its uCode. All other compute and scheduler queue&#8217;s MAP/UNMAP operation must be done through the submission of MAP_QUEUE/UNMAP_QUEUE packets into KIQ&#8217;s ring buffer, or through the RS64API call interfaces (which is implemented through a secure message). KIQ is also the single point of contact responsible for Power Gating, Gfxoff, and Virtualization Idle/Save/Load/Run commands upon the RLC requests.</p>
+</div>
+<div class="paragraph">
+<p>KMD team is the owner of the Scheduler, and responsible to generate and maintain the scheduler uCode.</p>
+</div>
+<div class="paragraph">
+<p>Both KIQ and Scheduler Queue uCode will be written in C/C++ language using the RS64 API. The source code will be compiled/linked/loaded using the RISCV toolchain.
+The legacy HIQ will not be available on MI400, as driver team will use the MES Scheduler to replace HIQ.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_block_dv_and_gc_dv_configurations"><a class="anchor" href="#_block_dv_and_gc_dv_configurations"></a>2.2. Block DV and GC DV Configurations</h3>
+<div class="paragraph">
+<p>In the block DV environment, MES pipe 1 queue 0 for KIQ. CP team is responsible to generate and maintain KIQ uCode. KIQ uCode will be written in C/C++ language using the RS64 API. The source code will be compiled/linked/loaded using the RISCV toolchain.</p>
+</div>
+<div class="paragraph">
+<p>But there is no MES scheduler yet in the DV environment, this exposes a challenge as MES_KIQ and Legacy HIQ will not be working together. One option is to implement a KMD style Scheduler API queue, the other is to generate the MES_HIQ uCode through the script, and use it whenever HIQ is needed in the DV test environment. However this have not been decided and still remains an open item.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_rs64_mes_ucode_loading"><a class="anchor" href="#_rs64_mes_ucode_loading"></a>3. RS64 MES UCODE loading</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>MES supports a separate UCODE for each pipe(or thread). This is done to support a more flexible model where each thread on the MES could be running an entirely different ucode. This means that the Ucode loading process has to be aware of this and load the ucode separately for each thread. For windows, each MES thread will run a separate UCODE therefore the following sequence describes the UCODE loading process assuming that there are two different UCODE headers that contains the UCODE dword data.</p>
+</div>
+<div class="paragraph">
+<p>As with all RS64 based CP engines, MES has a stack and heap that requires a separate piece of memory to be pre-allocated and configured independently for each thread. And in addition to stack each program has its own ISR handler. The amount of UCODE memory required for each thread is a calculated as follows:</p>
+</div>
+<div class="paragraph">
+<p>UCODE SIZE = RS64_MES_P0/1_IRQ_SIZE + RS64_MES_P0/1_UC_SIZE + RS64_MES_P0/1_DATA_SIZE. This size will be rounded to the next power of 2.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_MES_CNTL as following to reset the MES pipe state</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MES_INVALIDATE_ICACHE = 1</p>
+</li>
+<li>
+<p>MES_PIPE0_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE1_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE2_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE0_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE1_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE2_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_HALT = 1</p>
+</li>
+<li>
+<p>MES_STEP = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Setup mmCP_MES_IC_BASE_CNTL as following
+VMID = 0 //Refer to the scheduler address space section</p>
+<div class="ulist">
+<ul>
+<li>
+<p>EXE_DISABLE = 0</p>
+</li>
+<li>
+<p>Cache policy = 0 //LRU</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Copy the IH array(aRS64_MES_P0_IRQCODE array defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_IRQ_START_ADDR_LO byte offset in the UCODE memory. The dword size of the ISR code is defined via RS64_MES_P0_IRQ_SIZE.</p>
+</li>
+<li>
+<p>Copy the thread0 code array(aRS64_MES_P0_UCODE array is defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_UC_START_ADDR_LO byte offset in the UCODE memory. The dword size of the thread0 array code is defined via RS64_MES_P0_UC_SIZE.</p>
+</li>
+<li>
+<p>Copy the data cache array(aRS64_MES_P0_DATA array is defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_DATA_START_ADDR_LO byte offset in the UCODE memory. The byte size of the ISR code is defined via RS64_MES_P0_DATA_SIZE</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL with ME_ID=3, PIPE_ID=0,QUEUE_ID=0 to select first MES pipe.</p>
+</li>
+<li>
+<p>Program the 48bit data cache start address in mmCP_MES_MD_BASE_LO/HI(also known as CP_MES_DCBASE_LO/HI)</p>
+</li>
+<li>
+<p>Program CP_MES_PRGRM_CNTR_START to the RS64_MES_P0_UC_START_ADDR_LO/4 i.e. dword offset of the start of the thread0 program(value is defined as I_SYSTEM in the linker file i.e. rs64.ld)</p>
+</li>
+<li>
+<p>Program the 48bit UCODE start address in mmCP_MES_IC_BASE_LO/HI(aka mmCP_MES_MIBASE_LO/HI)</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL with ME_ID=3, PIPE_ID=1,QUEUE_ID=0 to select second MES pipe.</p>
+</li>
+<li>
+<p>Repeat steps 7-10 for the second thread/pipe.</p>
+</li>
+<li>
+<p>Program CP_MES_IC_OP_CNTL as following to invalidate.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>INVALIDATE_CACHE = 1</p>
+</li>
+<li>
+<p>PRIME_ICACHE = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_MES_IC_OP_CNTL.PRIME_ICACHE=1 to prime the ICACHE.</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL to zero.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Please note that the RLC FW completes steps 2, and 6, 7, 9, 10, 11, 12 as part of MES FW self-loading support. Driver completes steps 1, 3, 4, 5, 8, 13, 14 as part of driver initialization sequences.</p>
+</div>
+<div class="sect2">
+<h3 id="_start_mes"><a class="anchor" href="#_start_mes"></a>3.1. Start MES</h3>
+<div class="paragraph">
+<p>This Start MES sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to start the MES.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_MES_CNTL as following to start the MES pipes 0 and 1.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MES_INVALIDATE_ICACHE = 0</p>
+</li>
+<li>
+<p>MES_PIPE0_RESET = 0</p>
+</li>
+<li>
+<p>MES_PIPE1_RESET = 0</p>
+</li>
+<li>
+<p>MES_PIPE2_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE0_ACTIVE = 1</p>
+</li>
+<li>
+<p>MES_PIPE1_ACTIVE = 1</p>
+</li>
+<li>
+<p>MES_PIPE2_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_HALT = 0</p>
+</li>
+<li>
+<p>MES_STEP = 0</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_stop_mes"><a class="anchor" href="#_stop_mes"></a>3.2. Stop MES</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_MES_CNTL as following to reset and halt the MES pipes.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MES_INVALIDATE_ICACHE = 1</p>
+</li>
+<li>
+<p>MES_PIPE0_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE1_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE2_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_RESET = 1 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE0_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE1_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE2_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_HALT = 1</p>
+</li>
+<li>
+<p>MES_STEP = 0</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mes_kiq_initialization"><a class="anchor" href="#_mes_kiq_initialization"></a>4. MES KIQ Initialization</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The MES pipe 1 and queue 0 will be initialized by the CP as KIQ running on the RS64. MES itself has a MEID=3 on the GRBM. This initialization sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to initialize the API queue. The following describes the initialization sequence of the KIQ queue.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_PQ_STATUS.DOORBELL_UPDATED=1</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=1, QUEUE_ID=0</p>
+</li>
+<li>
+<p>Program RLC_CP_SCHEDULERS as following:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>scheduler0.ME_ID = 3</p>
+</li>
+<li>
+<p>scheduler0.PIPE_ID = 1</p>
+</li>
+<li>
+<p>scheduler0.QUEUE_ID = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_VMID.VMID = 0</p>
+</li>
+<li>
+<p>Program CP_PQ_WPTR_POLL_CNTL.EN = 0</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL.DOORBELL_EN = 0</p>
+</li>
+<li>
+<p>Program CP_MQD_BASE_ADDR/HI with the MQD base address</p>
+</li>
+<li>
+<p>Program CP_MQD_CONTROL.VMID = 0</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_BASE/HI with the ring buffer base address</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_RPTR_REPORT_ADDR/HI to the location where read pointer value needs to be written.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_CONTROL as</p>
+<div class="ulist">
+<ul>
+<li>
+<p>QUEUE_SIZE = log2(queue_size_in_dwords)</p>
+</li>
+<li>
+<p>UNORD_DISPATCH = 0</p>
+</li>
+<li>
+<p>KMD_QUEUE = 1</p>
+</li>
+<li>
+<p>PRIV_STATE = 1</p>
+</li>
+<li>
+<p>RPTR_BLOCK_SIZE = 5</p>
+</li>
+<li>
+<p>NO_UPDATE_RPTR = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PQ_WPTR_POLL_ADDR/HI with the memory location where copy of write pointer is written by SW each time it write the wptr to the doorbell offset.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL as follows:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DOORBELL_MODE = 0</p>
+</li>
+<li>
+<p>DOORBELL_OFFSET = offset</p>
+</li>
+<li>
+<p>DOORBELL_SOURCE = 0</p>
+</li>
+<li>
+<p>DOORBELL_EN = 1</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PERSISTENT_STATE.PRELOAD_SIZE=0x53(constant value provided by HW team). 0x53 indicates the amount of dwords loaded/saved from the MQD during queue switch.</p>
+</li>
+<li>
+<p>Program CP_HQD_ACTIVE.ACTIVE = 1</p>
+</li>
+<li>
+<p>Program RLC_CP_SCHEDULERS.scheduler0.ACTIVE = 1</p>
+</li>
+<li>
+<p>Program CP_PQ_STATUS.DOORBELL_ENABLE = 1</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL = 0</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note: The doorbell assigned to the MES queue must fall within the CP_MEC_DOORBELL_RANGE_UPPER/LOWER</p>
+</div>
+<div class="sect2">
+<h3 id="_kiq_deinitialization"><a class="anchor" href="#_kiq_deinitialization"></a>4.1. KIQ Deinitialization</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=1, QUEUE_ID=0</p>
+</li>
+<li>
+<p>Check if CP_HQD_ACTIVE.ACTIVE bit is set. If set execute step 3-4</p>
+</li>
+<li>
+<p>Write CP_HQD_DEQUEUE_REQUEST.DEQUEUE_REQ=1</p>
+</li>
+<li>
+<p>Wait until CP_HQD_ACTIVE.ACTIVE bit is clear.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL as following to clear doorbell hit bit.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DOORBELL_HIT = 1</p>
+</li>
+<li>
+<p>DOORBELL_EN = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL=0</p>
+</li>
+<li>
+<p>Program CP_HQD_PPQ_WPTR_LO/HI=0</p>
+</li>
+<li>
+<p>Program CP_HQD_PPQ_RPTR_LO/HI=0</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_scheduler_api_queue_initialization"><a class="anchor" href="#_scheduler_api_queue_initialization"></a>5. Scheduler API Queue initialization</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>This section describes two methods to initialize the scheduler API queue, MMIO and PM4 packet. But to support Power Gating and Virtualization, it is required that all Scheduler API queue been initialized/deinitialized through PM4 packet submission to the KIQ.</p>
+</div>
+<div class="sect2">
+<h3 id="_scheduler_api_queue_initialization_through_map_queue_packet"><a class="anchor" href="#_scheduler_api_queue_initialization_through_map_queue_packet"></a>5.1. Scheduler API Queue initialization through MAP_QUEUE packet</h3>
+<div class="paragraph">
+<p>When it is time to initialize the scheduler API queue (or any other compute queues), driver first allocate memory for the MQD and initialize it, then driver would submit MAP_QUEUE packet into KIQ&#8217;s ring buffer and ring the KIQ&#8217;s doorbell. MES_KIQ would be responsible to initialize the Scheduler API queue (or any other compute queue).</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scheduler_api_queue_deinitialization_through_unmap_queue_packet"><a class="anchor" href="#_scheduler_api_queue_deinitialization_through_unmap_queue_packet"></a>5.2. Scheduler API Queue deinitialization through UNMAP_QUEUE packet</h3>
+<div class="paragraph">
+<p>When it is time to deinitialize the scheduler API queue (or any other compute queues), driver just submit UNMAP_QUEUE packet to KIQ&#8217;s ring buffer and ring the KIQ&#8217;s doorbell. MES_KIQ would be responsible to deinitialize the Scheduler API queue (or any other compute queues).</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scheduler_api_queue_initialization_through_mmio"><a class="anchor" href="#_scheduler_api_queue_initialization_through_mmio"></a>5.3. Scheduler API Queue initialization through MMIO</h3>
+<div class="paragraph">
+<p>The MES pipe 0 and queue 0 will be initialized by the driver as an interface between MES SWIP and the Scheduler code running on the RS64. MES itself has a MEID=3 on the GRBM. This initialization sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to initialize the API queue. The following initialization sequence of the API queue is similar to the way Compute queue is initialized with some minor exceptions(EOP queue does not apply etc).</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_PQ_STATUS.DOORBELL_UPDATED=1</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=0, QUEUE_ID=0</p>
+</li>
+<li>
+<p>Program RLC_CP_SCHEDULERS as following:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>scheduler0.ME_ID = 3</p>
+</li>
+<li>
+<p>scheduler0.ME_ID = 0</p>
+</li>
+<li>
+<p>scheduler0.ME_ID = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_VMID.VMID = 0</p>
+</li>
+<li>
+<p>Program CP_PQ_WPTR_POLL_CNTL.EN = 0</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL.DOORBELL_EN = 0</p>
+</li>
+<li>
+<p>Program CP_MQD_BASE_ADDR/HI with the MQD base address</p>
+</li>
+<li>
+<p>Program CP_MQD_CONTROL.VMID = 0</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_BASE/HI with the ring buffer base address</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_RPTR_REPORT_ADDR/HI to the location where read pointer value needs to be written.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_CONTROL as</p>
+<div class="ulist">
+<ul>
+<li>
+<p>QUEUE_SIZE = log2(queue_size_in_dwords)</p>
+</li>
+<li>
+<p>UNORD_DISPATCH = 0</p>
+</li>
+<li>
+<p>KMD_QUEUE = 1</p>
+</li>
+<li>
+<p>PRIV_STATE = 1</p>
+</li>
+<li>
+<p>RPTR_BLOCK_SIZE = 5</p>
+</li>
+<li>
+<p>NO_UPDATE_RPTR = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PQ_WPTR_POLL_ADDR/HI with the memory location where copy of write pointer is written by SW each time it write the wptr to the doorbell offset.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL as follows:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DOORBELL_MODE = 0</p>
+</li>
+<li>
+<p>DOORBELL_OFFSET = offset</p>
+</li>
+<li>
+<p>DOORBELL_SOURCE = 0</p>
+</li>
+<li>
+<p>DOORBELL_EN = 1</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PERSISTENT_STATE.PRELOAD_SIZE=0x53(constant value provided by HW team). 0x53 indicates the amount of dwords loaded/saved from the MQD during queue switch.</p>
+</li>
+<li>
+<p>Program CP_HQD_ACTIVE.ACTIVE=1</p>
+</li>
+<li>
+<p>Program RLC_CP_SCHEDULERS.scheduler0.ACTIVE=1</p>
+</li>
+<li>
+<p>Program CP_PQ_STATUS.DOORBELL_ENABLE=1</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL=0</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note: The doorbell assigned to the MES queue must fall within the CP_MEC_DOORBELL_RANGE_UPPER/LOWER</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_api_queue_deinitialization_through_mmio"><a class="anchor" href="#_api_queue_deinitialization_through_mmio"></a>5.4. API Queue Deinitialization through MMIO</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=0, QUEUE_ID=0</p>
+</li>
+<li>
+<p>Check if CP_HQD_ACTIVE.ACTIVE bit is set. If set execute step 3-4</p>
+</li>
+<li>
+<p>Write CP_HQD_DEQUEUE_REQUEST.DEQUEUE_REQ=1</p>
+</li>
+<li>
+<p>Wait until CP_HQD_ACTIVE.ACTIVE bit is clear.</p>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL as following to clear doorbell hit bit.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DOORBELL_HIT = 1</p>
+</li>
+<li>
+<p>DOORBELL_EN = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program CP_HQD_PQ_DOORBELL_CONTROL=0</p>
+</li>
+<li>
+<p>Program CP_HQD_PPQ_WPTR_LO/HI=0</p>
+</li>
+<li>
+<p>Program CP_HQD_PPQ_RPTR_LO/HI=0</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_secure_message"><a class="anchor" href="#_secure_message"></a>6. Secure Message</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>There is a secure message channel allows different CP engines to communicate with each other. The registers for secure message are shown below.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>mmCP_SECURE_MESSAGE</p>
+</li>
+<li>
+<p>mmCP_SECURE_MESSAGE_PAYLOAD0</p>
+</li>
+<li>
+<p>mmCP_SECURE_MESSAGE_PAYLOAD1</p>
+</li>
+<li>
+<p>mmCP_SECURE_MESSAGE_PAYLOAD2</p>
+</li>
+<li>
+<p>mmCP_SECURE_MESSAGE_PAYLOAD3</p>
+</li>
+</ul>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_SECURE_MESSAGE · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc60c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP Secure Message request and response register.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MASTER</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current Master state of the secure Message.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SUBTYPE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11:4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General information regarding the message.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">QUEUE<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Queue which was granted the Master request.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ME<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">17:16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Me which was granted the Master request.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PIPE<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">19:18</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pipe which was granted the Master request.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TARGET_QUEUE<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">25:23</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Target Queue to receive message.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TARGET_ME<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">27:26</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Target Me to receive message.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TARGET_PIPE<br>
+<span class="red">(Access: R)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">29:28</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Target Pipe to receive message.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESPONSE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">30</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Write to one to signal Master that message has been received by the Target.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REQUEST</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Write to one to request Target client be sent a secure message.</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_SECURE_MESSAGE_PAYLOAD0 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc610</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP Secure Message Payload 0 register.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATA</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Secure Message Payload Data Dword0</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_SECURE_MESSAGE_PAYLOAD1 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc614</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP Secure Message Payload 1 register.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATA</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Secure Message Payload Data Dword1</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_SECURE_MESSAGE_PAYLOAD2 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc618</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP Secure Message Payload 2 register.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATA</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Secure Message Payload Data Dword2</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_SECURE_MESSAGE_PAYLOAD3 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc61c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP Secure Message Payload 3 register.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATA</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Secure Message Payload Data Dword3</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The message sender would write the MASTER bit of mmCP_SECURE_MESSAGE to gain the mutex to the secure message.</p>
+</div>
+<div class="paragraph">
+<p>If it reads the MASTER back as a 1, then it has the mutex and can write the payload registers and then follow with writing the target ME/PIPE/QUEUE along with the REQUEST bit. No bits can be written in the CP_SECURE_MESSAGE or payload registers unless the sender has the MASTER mutex. Only the master will read back a 1 for the MASTER bit,
+others will see a zero.</p>
+</div>
+<div class="paragraph">
+<p>The following communication protocols and programming sequences are designed for the communication between the MES KMD scheduler (Message sender) and MES Kiq (Message receiver). To use the secure message, the sender and receiver must follow the programming sequences.</p>
+</div>
+<div class="paragraph">
+<p>For other inter-CP communications, the programming sequences are similar, but the communication protocol could be different and must agreed mutually by the sender and receiver.</p>
+</div>
+<div class="sect2">
+<h3 id="_sender_programming_sequences_and_pseudo_code"><a class="anchor" href="#_sender_programming_sequences_and_pseudo_code"></a>6.1. Sender programming sequences and pseudo code</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>//Acquire mutex first<br>
+do {<br>
+ Writes mmCP_SECURE_MESSAGE with 0x1;<br>
+ Read back mmCP_SECURE_MESSAGE;<br>
+} while (mmCP_SECURE_MESSAGE.MASTER == 0x0)</p>
+</li>
+<li>
+<p>//Program the message and payloads</p>
+<div class="olist aribic">
+<ol class="aribic">
+<li>
+<p>Write mmCP_SECURE_MESSAGE_PAYLOAD0 with packet address Low;</p>
+</li>
+<li>
+<p>Write mmCP_SECURE_MESSAGE_PAYLOAD1 with packet address Hi;</p>
+</li>
+<li>
+<p>Write mmCP_SECURE_MESSAGE_PAYLOAD2 with packet header;</p>
+</li>
+<li>
+<p>uint32_t message = 0x1; //MASTER[0]<br>
+message = message | 0x10; //mmCP_SECURE_MESSAGE.SUBTYPE = 0x1, 0x1 means PM4 type3 packet.<br>
+//TARGET_QUEUE[25:23],TARGET_ME[27:26] TARGET_PIPE[29:28], KIQ is the target</p>
+</li>
+<li>
+<p>message = message|TARGET_QUEUE|TARGET_PIPE|TARGET_ME;</p>
+</li>
+<li>
+<p>message = message | (1&lt;&lt;0x1f); //REQUEST[31]</p>
+</li>
+<li>
+<p>Write mmCP_SECURE_MESSAGE with message;</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>//Wait for the acknowledgement<br>
+do {<br>
+ Read mmCP_SECURE_MESSAGE;<br>
+} while(mmCP_SECURE_MESSAGE.RESPONSE == 0x0)</p>
+</li>
+<li>
+<p>Write mmCP_SECURE_MESSAGE.REQUEST = 0x0 to clear the request.</p>
+</li>
+<li>
+<p>Writes mmCP_SECURE_MESSAGE with 0x0 to release the mutex.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_receiver_programming_sequences"><a class="anchor" href="#_receiver_programming_sequences"></a>6.2. Receiver programming sequences:</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Receiver get the message;</p>
+</li>
+<li>
+<p>Receiver read the mmCP_SECURE_MESSAGE and mmCP_SECURE_MESSAGE_PAYLOAD0/1/2 to get the packet memory location</p>
+</li>
+<li>
+<p>Receiver read the packets from the memory and process the packets.</p>
+</li>
+<li>
+<p>Receiver program the mmCP_SECURE_MESSAGE.RESPONSE with 0x1 to acknowledge the message.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note: when CP and KIQ programs the CP_SECURE* registers, it must enable secure sideband signal</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cp_rlcvrlcg_virtualization_handshake"><a class="anchor" href="#_cp_rlcvrlcg_virtualization_handshake"></a>7. CP-RLCV/RLCG Virtualization Handshake</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>With Virtualization feature enabled, RLCV/RLCG will send virtualization commands to CP, and CP will act upon receiving the commands. The following describes the RLCV/RLCG - CP handshake scheme and the RLCV/RLCG, CP actions with regard to Vitrualization and VDDGFX <span class="red">(same as with GFXOFF and CGPG; however, these features are not used on MI450).</span></p>
+</div>
+<div class="sect2">
+<h3 id="_kiqhiq_configuration"><a class="anchor" href="#_kiqhiq_configuration"></a>7.1. KIQ/HIQ Configuration</h3>
+<div class="paragraph">
+<p>On bootup, CP and/or driver is responsible to program the register mmRLC_CP_SCHEDULER with the KIQ and HIQ configuration information, including active, me_id, pipe_id, and queue_id. RLC will read this register on boot up.</p>
+</div>
+<div class="paragraph">
+<p>Please note that from GFX11 onwards, KIQ will be reside on MES engine and there are some specific programming sequences required to halt/unhalt the MES engine. HIQ is expected to be replaced by the KMD scheduler. Detailed programming sequences regarding MES KIQ and RLC are documented in the corresponding sections.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">RLC:RLC_CP_SCHEDULERS · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x3b2a8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>each scheduler is 8 bits which corresponds to: active [7], me_id[6:5], pipe_id[4:3], and queue_id[2:0]</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scheduler0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x40</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">associated with KIQ: default 8&#8217;b0100_0000</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scheduler1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x48</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">associated with HIQ: default 8&#8217;b0100_1000</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scheduler2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x50</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">associated with SDMA0: default 8&#8217;b0101_0000</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scheduler3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x58</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">associated with SDMA1: default 8&#8217;b0101_1000</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_virtualization_commands"><a class="anchor" href="#_virtualization_commands"></a>7.2. Virtualization Commands</h3>
+<div class="paragraph">
+<p>The following table listed the RLC commands with different configurations. Please note that in the case of VDDGFX), the commands sending from RLC to CP needs bit[5] set, so the commands would be the following.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33%;">
+<col style="width: 33%;">
+<col style="width: 34%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLC Operations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLCV command written to CP_HQD_HQ_CONTROL1 register lower 8 bits (Virtualization)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLCG command written to CP_HQD_HQ_CONTROL1 register lower 8 bits (VDDGFX)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0 = NO_CMD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x20</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1 = IDLE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x21</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0X2 = SAVE_STATE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x22</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3 = LOAD_STATE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x23</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x4 = RUN</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x24</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x5 = CLEANER SHADER</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The definition of mmCP_HQD_HQ_CONTROL1 register
+// [31] Disable Queue Manager
+// [18:16] QUEUE_TYPE
+// [10:8] QUEUE_ID
+// [4:0] COMMAND</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_HQD_HQ_CONTROL1 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc8b4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP HQD General Purpose Control Register 1 for the Virtualization Process.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CONTROL</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General purpose control register used for Virtualization handshaking between RLC and CP hardware, current bit functions: \n [31] Disable Queue Manager actions related to the VIRTUAL_COMMAND: Do not force queue switch, do not make the queue unavailable and send virtual message to processor regardless of queue state \n [18:16] Queue Type: 0: KIQ; 1: HIQ; 2:SDMA0; 3:SDMA1\n [10:8] Queue to receive Virtualization Command\n [4:0] Command: \n 0x0 == NO_CMD \n 0x1 == IDLE \n 0x2 == SAVE_STATE \n 0x3 == LOAD_STATE \n 0x4 == RUN \n 0x11 == HARD_IDLE (command unique to implementing FLR in CP)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The definition of mmCP_HQD_HQ_STATUS1 register. It is used for virtualization handshaking between RLC and CP hardware. Bit [31] Virtualization Command Complete Ack, set to 1 by CP when command complete. Once detecting this bit asserted, the RLC should clear the CP_HQD_HQ_CONTROL1.VIRTUAL_COMMAND[3:0] to 0x0</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_HQD_HQ_STATUS1 · [R] · 32 bits · Access: 32 · GpuF0MMReg:0xc8b0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP HQD General Purpose Status Register 1 for the Virtualization Process.</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">STATUS</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General purpose status register used for Virtualization handshaking between RLC and CP hardware, current bit functions: \n [31] Virtualization Command Complete Ack, set to 1 by CP when command complete.\n Upon detecting this bit is asserted, the RLC should clear the CP_HQD_HQ_CONTROL1.VIRTUAL_COMMAND[3:0] to 0x0 upon which the CP will then clear this bit\n [3:0] Will be written to the currently executing VIRTUAL_COMMAND by the CP ucode and cleared to 0x0 when the CP is finished executing the command.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_idle_command"><a class="anchor" href="#_idle_command"></a>7.3. IDLE Command</h3>
+<div class="paragraph">
+<p>When the conditions are met, RLCV/RLCG will send virtualization IDLE commands to CP by programming the register mmCP_HQD_HQ_CONTROL1 for KIQ. The command sequences are the following.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC reads RLC_CP_SCHEDULERs register to know KIQ engine ID and Pipe ID. If RLC_CP_SCHEDULER&#8217;s ME ID == 3, RLC first read the mmCP_MES_CNTL register and save its value into mmCP_MES_GP9_LO register.</p>
+</li>
+<li>
+<p>RLC writes mmCP_HQD_HQ_CONTROL1.CMD = IDLE (0x1 for RLCV, 0x21 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.</p>
+</li>
+<li>
+<p>When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.</p>
+</li>
+<li>
+<p>When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.</p>
+</li>
+<li>
+<p>CP KIQ would execute the IDLE commands.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>KIQ operations on IDLE command:</p>
+<div class="olist aribic">
+<ol class="aribic">
+<li>
+<p>KIQ write CP_HQD_DEQUEUE_REQUEST with 1 to dequeue MES Scheduler queues.</p>
+</li>
+<li>
+<p>KIQ polls CP_HQD_AVTIVE bit until all MES queues become inactive.</p>
+</li>
+<li>
+<p>KIQ dequeue all Compute queues</p>
+</li>
+<li>
+<p>KIQ writes CP_MES_INTERRUPT register to trigger Halt interrupts to the MES SCHD pipe</p>
+</li>
+<li>
+<p>KIQ polls CP_MES_CNTL register until the targeted MES SCHD pipe is idle</p>
+</li>
+<li>
+<p>Upon IDLE command completion, KIQ set the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000.</p>
+</li>
+<li>
+<p>KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>MES SCHD operations upon receiving DequeueMessage interrupt, MES SCHD would dequeue itself.</p>
+</li>
+<li>
+<p>MES SCHD operations upon receiving Halt Interrupt interrupt, MES SCHD will save relevant information to restore context and mark its own pipe as inactive.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_save_command"><a class="anchor" href="#_save_command"></a>7.4. SAVE Command</h3>
+<div class="paragraph">
+<p>When RLCV/RLCG receives the IDLE command completion, it would send SAVE command to CP.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC writes mmCP_HQD_HQ_CONTROL1.CMD = SAVE (0x2 for RLCV, 0x22 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.</p>
+</li>
+<li>
+<p>When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.</p>
+</li>
+<li>
+<p>When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.</p>
+</li>
+<li>
+<p>CP KIQ would execute the SAVE commands.</p>
+<div class="olist aribic">
+<ol class="aribic">
+<li>
+<p>KIQ enumerates all compute queues and set 0x7 (CGPG) or 0x6 (Virtualization/VDDGFX) to the register mmCP_HQD_DEQUEUE_REQUEST to initiate the Dequeue and MQD save process, and wait until the completion.</p>
+</li>
+<li>
+<p>KIQ save the compute/gfx MQD by writting CP_HQD_DEQUEUE_REQUEST = 0x6(PG/VIRT) or 0x7(CGPG)</p>
+</li>
+<li>
+<p>KIQ saves its own HQD registers value into MQD</p>
+</li>
+<li>
+<p>KIQ Clears DispatchActive = 0 on CP_HQD_PERSISTENT_STATE register</p>
+</li>
+<li>
+<p>KIQ writes CP_HQD_PQ_RPTR, CP_HQD_PQ_WPTR_LO/HI with 0</p>
+</li>
+<li>
+<p>KIQ write MQD&#8217;s CP_HQD_ACTIVE with 0</p>
+</li>
+<li>
+<p>KIQ will send the SaveInterrupt to Compute (refer to <a href="#KIQ-Sends-SaveInterrupt">KIQ Sends SaveInterrupt</a>).</p>
+</li>
+<li>
+<p>Upon SAVE command completion, KIQ set the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000.</p>
+</li>
+<li>
+<p>KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cleaner_shader"><a class="anchor" href="#_cleaner_shader"></a>7.5. CLEANER SHADER</h3>
+<div class="paragraph">
+<p>When RLCV receives the SAVE command completion, it would send CLEANER SHADER command to CP.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC writes mmCP_HQD_HQ_CONTROL1.CMD = CLEANER SHADER (0x5) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.</p>
+</li>
+<li>
+<p>When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.</p>
+</li>
+<li>
+<p>When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.</p>
+</li>
+<li>
+<p>CP KIQ would execute the CLEANER SHADER commands. Upon SAVE command completion, KIQ set the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000. KIQ polls mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_halt_mes_kiq_engine"><a class="anchor" href="#_halt_mes_kiq_engine"></a>7.6. Halt MES KIQ Engine</h3>
+<div class="paragraph">
+<p>After CP completes the CleanerShader Command, RLCV would halt MES engine. For RLCG, it would halt MES engine after CP completes the SAVE command. To halt MES engine, RLCV/RLCG need follow the steps below.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC polls on mmCP_HQD_HQ_STATUS1 register for VIRT/PG NO_CMD Command completion, then poll on CP_CPC_BUSY_STAT2.MES_PIPE1_BUSY until it becomes 0.</p>
+</li>
+<li>
+<p>RLC selects each active MES pipe, then writes CP_MES_INTERRUPT = 0x800 (bit[11]) to trigger a HALT interrupt. RLC need serialize the interrupt for one active MES pipe at a time, and do so for all active pipes.</p>
+</li>
+<li>
+<p>RLC polls CP_MES_CNTL until the all active MES pipes become inactive. Bit[26] pipe 0, bit[27] pipe1 value of 0 means pipe is inactive.</p>
+</li>
+<li>
+<p>MES operations upon receiving HaltInterrupt</p>
+<div class="olist aribic">
+<ol class="aribic">
+<li>
+<p>MES saves PG/VIRT flag into CP_MES_GP0_LO register.</p>
+</li>
+<li>
+<p>MES saves InterruptRetrunAddress into CP_MES_GP0_HI register.</p>
+</li>
+<li>
+<p>MES saves RdWrSelect into CP_MES_GP1_LO/HI register</p>
+</li>
+<li>
+<p>MES saves StackPointer into CP_MES_GP2_LO/HI register</p>
+</li>
+<li>
+<p>MES saves CP_PSP_SECURE_CMP_TMZ1 into CP_MES_GP6_LO register</p>
+</li>
+<li>
+<p>MES invalidate the MES L1 data cache</p>
+</li>
+<li>
+<p>MES de-activate current pipe</p>
+</li>
+<li>
+<p>MES clears interrupts.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>RLC writes CP_MES_CNTL with 0x4000_0000 to halt MES core. Write 1 to Bit[30] will halt the MES core.</p>
+</li>
+<li>
+<p>RLC saves CP_MES_GP9_LO register (already in RLC&#8217;s save/restore list).</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_unhalt_mes_kiq_engine"><a class="anchor" href="#_unhalt_mes_kiq_engine"></a>7.7. Unhalt MES KIQ Engine</h3>
+<div class="paragraph">
+<p>Before RLCV/RLCG sends LOAD command to CP, RLCV/RLCG would complete the following steps first to unhalt MES engine.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>If RLC_CP_SCHEDULER&#8217;s ME ID==3, RLC needs program CP_MES_CNTL with following bitfields to reset the MES pipe state.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MES_INVALIDATE_ICACHE = 1</p>
+</li>
+<li>
+<p>MES_PIPE0_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE1_RESET = 1</p>
+</li>
+<li>
+<p>MES_PIPE2_RESET = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_RESET = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE0_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE1_ACTIVE = 0</p>
+</li>
+<li>
+<p>MES_PIPE2_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_HALT = 1</p>
+</li>
+<li>
+<p>MES_STEP = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RLC programs CP_MES_IC_OP_CNTL as following to invalidate.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>INVALIDATE_CACHE = 1</p>
+</li>
+<li>
+<p>PRIME_ICACHE = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RLC programs CP_MES_IC_OP_CNTL.PRIME_ICACHE=1 to prime the ICACHE.</p>
+</li>
+<li>
+<p>RLC need read CP_MES_GP9_LO register first, then program CP_MES_CNTL to unhalt the MES pipe state with the specified pipes(0,1) matching the CP_MES_GP9 register.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MES_INVALIDATE_ICACHE = 0</p>
+</li>
+<li>
+<p>MES_PIPE0_RESET = 0</p>
+</li>
+<li>
+<p>MES_PIPE1_RESET = 0</p>
+</li>
+<li>
+<p>MES_PIPE2_RESET = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_RESET = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE0_ACTIVE = 1 (based on CP_MES_GP9 value)</p>
+</li>
+<li>
+<p>MES_PIPE1_ACTIVE = 1 (based on CP_MES_GP9 value)</p>
+</li>
+<li>
+<p>MES_PIPE2_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_PIPE3_ACTIVE = 0 // N/A for MI450</p>
+</li>
+<li>
+<p>MES_HALT = 0</p>
+</li>
+<li>
+<p>MES_STEP = 0</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RLC waits for CP handshake signal mmCP_MES_GP5_LO to be 1 on each pipe. After RLC seeing the handshake register value becomes 1 on warm boot, it need poll until CP_CPC_BUSY_STAT2.MES_PIPE1_BUSY = 0 (bit 11) , then poll CP_CPC_STAT.MES_INSTRUCTION_CACHE_BUSY=0 (bit 19) before issuing next commands.</p>
+</li>
+<li>
+<p>On receiving MES unhalt, MES will perform the operations below to resume from the VDDGFX state.</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>MES read CP_MES_GP0_LO register to determine the VIRT/PG state.</p>
+</li>
+<li>
+<p>if PG/VIRT, MES read InterruptRetrunAddress from CP_MES_GP0_HI register and set it.</p>
+</li>
+<li>
+<p>MES read RdWrSelect from CP_MES_GP1_LO/HI register and set it.</p>
+</li>
+<li>
+<p>MES read StackPointer from CP_MES_GP2_LO/HI register and set it.</p>
+</li>
+<li>
+<p>MES read CP_MES_GP6_LO register and write it to CP_PSP_SECURE_CMP_TMZ1 register.</p>
+</li>
+<li>
+<p>MES write CP_MES_GP5 with 1 for handshake.</p>
+</li>
+<li>
+<p>MES re-enable interrupt for current pipe.</p>
+</li>
+<li>
+<p>MES set mRet.</p>
+</li>
+</ol>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_load_command"><a class="anchor" href="#_load_command"></a>7.8. LOAD Command</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC writes mmCP_HQD_HQ_CONTROL1.CMD = LOAD (0x3 for RLCV, 0x32 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.</p>
+</li>
+<li>
+<p>When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.</p>
+</li>
+<li>
+<p>When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.</p>
+</li>
+<li>
+<p>CP KIQ would execute the LOAD commands.</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>KIQ read CP_MQD_BASE_LO/HI to get the KIQ MQD base address</p>
+</li>
+<li>
+<p>KIQ read MQD memory and restore its own HQD registers</p>
+</li>
+<li>
+<p>KIQ restores CP_HQD_PQ_DOORBELL_CONTROL register based on MQD value</p>
+</li>
+<li>
+<p>KIQ read SET_RESOURCES packet from the MQD and re-execute SET_RESOURCES packet</p>
+</li>
+<li>
+<p>Upon LOAD command completion, KIQ set the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000.</p>
+</li>
+<li>
+<p>KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_run_command"><a class="anchor" href="#_run_command"></a>7.9. RUN Command</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>RLC writes mmCP_HQD_HQ_CONTROL1.CMD = RUN (0x4 for RLCV, 0x34 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.</p>
+</li>
+<li>
+<p>When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.</p>
+</li>
+<li>
+<p>When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.</p>
+</li>
+<li>
+<p>CP KIQ would execute the RUN commands.</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>KIQ write CP_MES_MIE_LO with 0xffe to re-enable interrupt</p>
+</li>
+<li>
+<p>KIQ reads MAP_QUEUES packets from MQD for MES queues</p>
+</li>
+<li>
+<p>KIQ re-maps MES scheduler queues</p>
+</li>
+<li>
+<p>KIQ triggers aggregated doorbell</p>
+</li>
+<li>
+<p>KIQ read MAP_QUEUES packets from the MQD and re-maps them to MEC</p>
+</li>
+<li>
+<p>KIQ write 0x0 to CP_MES_GP5 register on both MES pipes to clear the handshake signal.</p>
+</li>
+<li>
+<p>Upon RUN command completion, KIQ set the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000.</p>
+</li>
+<li>
+<p>KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_kiqrs64_mec_virtualization_handshake"><a class="anchor" href="#_kiqrs64_mec_virtualization_handshake"></a>8. KIQ/RS64 MEC Virtualization Handshake</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_rs64_mec_coldboot_sequences"><a class="anchor" href="#_rs64_mec_coldboot_sequences"></a>8.1. RS64 MEC Coldboot Sequences</h3>
+<div class="paragraph">
+<p>When register CP_MEC_ISA_CNTL.ISA_MODE=1 (==RISCV ISA), the MEC will use the RS64 processors.</p>
+</div>
+<div class="paragraph">
+<p>To configure MEC to run the RS64 core, the following sequence of programming should be performed:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program CP_MEC_ISA_CNTL.ISA_MODE=1 (==RISCV ISA)</p>
+</li>
+<li>
+<p>Program CP_MEC_RS64_CNTL as following to reset the MEC pipe state</p>
+<div class="ulist">
+<ul>
+<li>
+<p>MEC_INVALIDATE_ICACHE = 1 //bit[4]</p>
+</li>
+<li>
+<p>MEC_PIPE0_RESET = 1 //bit[16]</p>
+</li>
+<li>
+<p>MEC_PIPE1_RESET = 1 //bit[17]</p>
+</li>
+<li>
+<p>MEC_PIPE0_ACTIVE = 0 //bit[26]</p>
+</li>
+<li>
+<p>MEC_PIPE1_ACTIVE = 0 //bit[27]</p>
+</li>
+<li>
+<p>MEC_HALT = 1 //bit[30]</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Setup mmCP_CPC_IC_BASE_CNTL as following</p>
+<div class="ulist">
+<ul>
+<li>
+<p>VMID = 0 //Refer to the program address space section</p>
+</li>
+<li>
+<p>EXE_DISABLE = 0</p>
+</li>
+<li>
+<p>Cache policy = 0 //LRU</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Copy the IH array(aRS64_MEC_P0_IRQCODE array defined in the RS64_MEC_P0_UCODE_DATA.H header) at the RS64_MEC_P0_IRQ_START_ADDR_LO (masked with program size) byte offset in the UCODE memory. The dword size of the ISR code is defined via RS64_MEC_P0_IRQ_SIZE.</p>
+</li>
+<li>
+<p>Copy the thread0 code array(aRS64_MEC_P0_UCODE array is defined in the RS64_MEC_P0_UCODE_DATA.H header) at the RS64_MEC_P0_UC_START_ADDR_LO (masked with program size) byte offset in the UCODE memory. The dword size of the thread0 array code is defined via RS64_MEC_P0_UC_SIZE.</p>
+</li>
+<li>
+<p>Copy the data segment array (aRS64_MEC_P0_DATA array is defined in the RS64_MEC_P0_UCODE_DATA.H header) to memory at the CP_MEC_MDBASE_LO/HI + 0 byte offset (offset is determined by linker script which apparently is zero) . The dword size of the data segment is defined via RS64_MEC_P0_DATA_SIZE.</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL with ME_ID=1, PIPE_ID=0,QUEUE_ID=0 to select first MEC pipe.</p>
+</li>
+<li>
+<p>Program the 48bit GPA data segment start address in mmCP_MEC_MDBASE_LO/HI (also known as CP_MEC_DC_BASE_LO/HI).</p>
+</li>
+<li>
+<p>Program CP_MEC_RS64_PRGRM_CNTR_START/HI to the { RS64_MEC_P0_UC_START_ADDR_HI, RS64_MEC_P0_UC_START_ADDR_LO}/4, i.e. dword offset of the start of the thread0 program (value is defined as I_SYSTEM &gt;&gt; 2 from the linker file i.e. RS6412.ld). In verification, TCoreWrapperWriteRegister(mmCP_MEC_RS64_PRGRM_- CNTR_START &lt;&lt; 2, (mecUcConfig.ucStartAddrHi &lt;&lt; 32) | mecUcConfig.ucStartAddrLo); TCoreWrapperWriteRegister(mmCP_MEC_RS64_PRGRM_- CNTR_START_HI &lt;&lt; 2, (mecUcConfig.ucStartAddrHi &gt;&gt; 2) );</p>
+</li>
+<li>
+<p>Program the 48bit GPA UCODE start address in mmCP_CPC_IC_BASE_LO/HI.</p>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL with ME_ID=1, PIPE_ID=1,QUEUE_ID=0 to select second MEC pipe.</p>
+</li>
+<li>
+<p>Repeat steps 6-10 for the second/third/fourth thread/pipe.</p>
+</li>
+<li>
+<p>Program CP_CPC_IC_OP_CNTL as following to invalidate.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>INVALIDATE_CACHE = 1,</p>
+</li>
+<li>
+<p>PRIME_ICACHE = 0,</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Program GRBM_GFX_CNTL to zero.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>This Start MEC sequence should be executed only if the UCODE upload has been finished. In case ucode is
+being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following
+programming sequence to start the MEC. TCoreWrapperWriteRegister(mmCP_MEC_RS64_CNTL &lt;&lt; 2, (reg_-
+value | (0x1 &lt;&lt; (16+i)))); // reset to take effect of mmCP_MEC_RS64_PRGRM_CNTR_START/HI. Here 'i' is the
+MEC pipe ID.</p>
+</div>
+<div class="paragraph">
+<p>Program CP_MEC_RS64_CNTL as following to start the MEC pipes</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MEC_INVALIDATE_ICACHE = 0</p>
+</li>
+<li>
+<p>MEC_PIPE0_RESET = 0</p>
+</li>
+<li>
+<p>MEC_PIPE1_RESET = 0</p>
+</li>
+<li>
+<p>MEC_PIPE0_ACTIVE = 1</p>
+</li>
+<li>
+<p>MEC_PIPE1_ACTIVE = 1</p>
+</li>
+<li>
+<p>MEC_HALT = 0</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>When register CP_MEC_ISA_CNTL.ISA_MODE=0 (==F32 ISA, default), the MEC will use the F32 processors. The F32 MEC controller programming sequences are same as before.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_MEC_ISA_CNTL · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x3240c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>CP.MEC ISA CNTL</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock">VF_ACCESS:* <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ISA_MODE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC Processor ISA MODE.<br>
+0 = F32 ISA (Default)<br>
+1 = RISC-V ISA</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="4">CP:CP_MEC_RS64_CNTL · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x32410</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>DESCRIPTION:</strong> <em>MEC.RS64 Control for Un-halting the RS64 RISC Cores</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" colspan="4"><p class="tableblock"><strong>VF_ACCESS:</strong> <em>PF_VF</em></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_INVALIDATE_ICACHE<br>
+<span class="red">(Access: W)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Writing this bit to '1' will generate a pulse to invalidate the L1 Instruction Cache in the CPC.MEC.RS64. The field is non-persistent and goes back to '0' on the following clock.<br>
+The engine must be idle to set this bit.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE0_RESET</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will reset the RS64 processor thread 0 for the given ME and Pipe.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE1_RESET</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">17</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will reset the RS64 processor thread 1 for the given ME and Pipe.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE2_RESET</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">18</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will reset the RS64 processor thread 2 for the given ME and Pipe.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE3_RESET</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">19</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will reset the RS64 processor thread 3 for the given ME and Pipe.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE0_ACTIVE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">26</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will make the RS64 processor thread 0 active.<br>
+The Active bit is connected to hard reset and resets to the 'in-active' state.<br>
+Default = 0.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE1_ACTIVE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">27</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will make the RS64 processor thread 1 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state.<br>
+Default = 0.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE2_ACTIVE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">28</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will make the RS64 processor thread 2 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state.<br>
+Default = 0.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_PIPE3_ACTIVE</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">29</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Setting this bit will make the RS64 processor thread 3 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state.<br>
+Default = 0.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_HALT</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">30</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">When set, the RS64&#8217;s Instruction Fetch Unit will be 'halted'.
+Initialization needs to clear this bit after loading the microcode to 'unhalt the CPC.
+The Halt bit is connected to both the hard and soft resets and resets to the 'halted' state. Therefore, it must be also be cleared after a soft reset to initiate the CP.<br>
+Default = 1.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MEC_STEP<br>
+<span class="red">(Access: W)</span></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Allows the CPC.MEC&#8217;s RS64 to 'step' 1 instruction at a time with each write to CP_MEC_CNTL.MEC_STEP.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_dequeue_message"><a class="anchor" href="#_dequeue_message"></a>8.2. Dequeue Message</h3>
+<div class="paragraph">
+<p>On receiving IDLE command from RLC, KIQ would program the CP_HQD_DEQUEUE_REQUEST register for all of active Compute queues.</p>
+</div>
+<div class="paragraph">
+<p>When the MEC receives the DeQueue Message, it should perform the dequeue operations on the selected queues and save the HQD register into MQD.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="KIQ-Sends-SaveInterrupt"><a class="anchor" href="#KIQ-Sends-SaveInterrupt"></a>8.3. KIQ Sends SaveInterrupt</h3>
+<div class="paragraph">
+<p>When KIQ Receives the SAVE command this should trigger a SaveInterrupt to all RS64 MEC pipes.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>KIQ Execute the SAVE command.</p>
+</li>
+<li>
+<p>For each MEC pipe(overall two pipes), KIQ Programs the CP_MEC_RS64_INTERRUPT = 0x100'0000 (bit[24]) to let the selected RS64 MEC pipe save its own state.</p>
+</li>
+<li>
+<p>KIQ polls the CP_MEC_GP6_LO/HI registers for each MEC pipe. Once the value of these registers become 0x1, KIQ would program the CP_MEC_RS64_CNTL bits[29:26] to disable MEC pipes. After this, KIQ sets the mmCP_HQD_HQ_STATUS1&#8217;s Command Complete Ack [31] = 0x8000_0000.</p>
+</li>
+<li>
+<p>KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD.</p>
+</li>
+<li>
+<p>RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD</p>
+</li>
+<li>
+<p>When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_rs64_mec_on_receiving_saveinterrupt"><a class="anchor" href="#_rs64_mec_on_receiving_saveinterrupt"></a>8.4. RS64 MEC on Receiving SaveInterrupt</h3>
+<div class="paragraph">
+<p>On receiving SaveInterrupt from MES KIQ, RS64 MEC must save any state to memory before the KIQ halts the processor, which may need to be saved even after the previous steps from the SAVE command, like the dequeue requests. The following steps describe the handshake between each processor and KIQ:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>MEC can write 0x1 to CP_MEC_GP0_LO/HI to indicate PG/VIRT SAVE state when resuming later, if needed.</p>
+</li>
+<li>
+<p>MEC must store any data required for resuming later.</p>
+</li>
+<li>
+<p>MEC to disable all interrupts. MEC writes 0x0 to CP_MEC_MIE_LO/HI.</p>
+</li>
+<li>
+<p>MEC to invalidate L1 data cache.</p>
+</li>
+<li>
+<p>MEC to clear the interrupt.</p>
+</li>
+<li>
+<p>MEC writes 0x1 to CP_MEC_GP6_LO/HI CP_indicating MEC pipes are ready to be disabled. KIQ would poll these registers, once the value of these registers become 0x1, KIQ would program  the CP_MEC_RS64_CNTL bits[29:26] to disable MEC pipes. After this, KIQ should clear the registers CP_MEC_GP6_LO/HI.</p>
+</li>
+<li>
+<p>MEC execute a WFI instruction to enter into an idle state, waiting for KIQ to halt the processor.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_rs64_mec_on_resume"><a class="anchor" href="#_rs64_mec_on_resume"></a>8.5. RS64 MEC on Resume</h3>
+<div class="paragraph">
+<p>When RS64 MEC executes the initialization code on engine unhalt, it can first check the CP_MEC_GP0_LO/HI registers. When its value is 1, the engine knows it is resuming from PG/VIRT SAVE STATE, and can perform any extra RESUME steps if needed. Otherwise it can execute fresh initialization sequences.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_kiq_scheduler_type_3_packets"><a class="anchor" href="#_kiq_scheduler_type_3_packets"></a>9. KIQ Scheduler Type-3 Packets</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>KIQ Scheduler supports the following Type-3 PM4 Packets. The packet spec could be found from the doc “MI400 PM4 Packet Specification”.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>COPY_DATA</p>
+</li>
+<li>
+<p>INVALIDATE_TLBS</p>
+</li>
+<li>
+<p>MAP_QUEUES</p>
+</li>
+<li>
+<p>NOP</p>
+</li>
+<li>
+<p>QUERY_STATUS</p>
+</li>
+<li>
+<p>SET_RESOURCES</p>
+</li>
+<li>
+<p>UNMAP_QUEUES</p>
+</li>
+<li>
+<p>WAIT_REG_MEM</p>
+</li>
+<li>
+<p>WRITE_DATA</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mes_rs64_general_purpose_register_usage"><a class="anchor" href="#_mes_rs64_general_purpose_register_usage"></a>10. MES RS64 General Purpose Register Usage</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>MES processor has the following general purpose registers, and the usage of each register is also listed.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Register Name</th>
+<th class="tableblock halign-left valign-top">Per Pipe or Per Processor</th>
+<th class="tableblock halign-left valign-top">Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP0_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PG/VIRT status and mret address</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP0_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PG/VIRT status and mret address</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP1_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RdWrSelect on Halt Interrupt</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP1_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RdWrSelect on Halt Interrupt</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP2_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Stack Pointer during Halt Interrupt</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP2_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Stack Pointer during Halt Interrupt</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP3_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">[31:24]-Feature Version, [23:12]-API Version, [11:0]KIQ Version, or SCHD version</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP3_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP4_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP4_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP5_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handshake signal for MES unhalt operation. RLC needs poll this register after unhalt MES engine, once its value becomes 1, it then would continue with the next operation.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP5_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per pipe</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP6_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP6_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP7_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handshake register between RLC and MES on warm boot</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP7_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP8_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP8_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP9_LO</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">backup of the CP_MES_CNTL register during Virtualization</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP_MES_GP9_HI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One instance per processor</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cooperative_scheduler"><a class="anchor" href="#_cooperative_scheduler"></a>11. Cooperative Scheduler</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_introduction"><a class="anchor" href="#_introduction"></a>11.1. Introduction</h3>
+<div class="paragraph">
+<p>There are 3 pieces of firmware in MI400 CP. They are HWS, KIQ and MEC. KMD team owns the former and PFO team owns the latter two. KIQ code and MEC code in MI400 come from GFX12 code base. Due to the architectural differences between MI300 CP FW and MI400 CP FW, the cooperative dispatch and the peripheral functionalities were redesigned. In addition, KMD team are scheduled to rollout Unified GPUSCH later in the program. This is expected have a big impact on the design on the cooperative dispatch.</p>
+</div>
+<div class="paragraph">
+<p>This section explains the background as well as the plan and the FW changes to enable support for cooperative dispatch in MI400.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_background"><a class="anchor" href="#_background"></a>11.2. Background</h3>
+<div class="sect3">
+<h4 id="_the_role_of_hws_and_kiq_in_mi300_cooperative_dispatch"><a class="anchor" href="#_the_role_of_hws_and_kiq_in_mi300_cooperative_dispatch"></a>11.2.1. The role of HWS and KIQ in MI300 Cooperative Dispatch</h4>
+<div class="paragraph">
+<p>In MI300, HWS and KIQ are owned by PFO. Both FW manage queues in MEC1. However, HWS handles AQL workload which can be cooperative depending on the partition configuration and KIQ handles KCQ workload which is always non-cooperative. Hence, all HWS in an XCP are designed to work together, but KIQ does not.</p>
+</div>
+<div class="paragraph">
+<p>For cooperative dispatch to work correctly in MEC1, the setting of CP_HQD_ACTIVE by HWS must be done at the same time across XCC in the XCP. Similarly, the clearing of CP_HQD_ACTIVE must also be synchronized. Sync counter was introduced to facilitate this synchronization.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gfx12_cp_fw_design"><a class="anchor" href="#_gfx12_cp_fw_design"></a>11.2.2. GFX12 CP FW design</h4>
+<div class="paragraph">
+<div class="title">Simplified Interactions between KMD, MES and KIQ</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image1.svg" alt="MI400 Control MES coop image1"></span></p>
+</div>
+<div class="paragraph">
+<p>The diagram above illustrates the simplified interaction between KMD, HWS and KIQ in GFX12. KMD submits command packet to HWS ring buffer. These command packets include, by not limited to, the following:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>SET_HW_RSRC</p>
+</li>
+<li>
+<p>SCHEDULE_CONFIG</p>
+</li>
+<li>
+<p>ADD_QUEUE</p>
+</li>
+<li>
+<p>REMOVE_QUEUE</p>
+</li>
+<li>
+<p>PERFORM_YIELD</p>
+</li>
+<li>
+<p>RESUME</p>
+</li>
+<li>
+<p>SUSPEND</p>
+</li>
+<li>
+<p>RESET</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>HWS will start scheduling and make scheduling decisions based on the command packet sent by the KMD. In turn, HWS will generate PM4 packets such as MAP_QUEUES and UNMAP_QUEUES in response to these scheduling decisions. KIQ reads these packets and handle the low-level programming accordingly. Packets KIQ handles include, but not limited to, the following:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>SET_RESOURCES</p>
+</li>
+<li>
+<p>MAP_QUEUES</p>
+</li>
+<li>
+<p>UNMAP_QUEUES</p>
+</li>
+<li>
+<p>QUEURY_STATUS</p>
+</li>
+<li>
+<p>WRITE_DATA</p>
+</li>
+<li>
+<p>COPY_DATA</p>
+</li>
+<li>
+<p>WAIT_REG_MEM</p>
+</li>
+<li>
+<p>INVALIDATE_TLBS</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>In GFX12, HWS which is owned by KMD team will run on MES (MEID = 3) pipe 0. KIQ which is owned by PFO team will run on MES pipe 1.</p>
+</div>
+<div class="paragraph">
+<p>The current code base of this architecture does not support cooperative dispatch.</p>
+</div>
+<div class="paragraph">
+<p>4.3	Unified GPUSCH
+Unified GPUSCH was created to simplify the architecture for better performance and debuggability. Details are outlined in the following links:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://confluence.amd.com/pages/viewpage.action?spaceKey=~dpartaps&amp;title=Unified+GPUSCH+FW">Unified GPUSCH FW - Partap Singh Rana, Dhirendra - Confluence</a></p>
+</li>
+<li>
+<p><a href="https://confluence.amd.com/pages/viewpage.action?spaceKey=SWKMD&amp;title=GPU+HWS+Design+Documents">GPU HWS Design Documents - AMD SW KMD Team - Confluence</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Please note that the design of Unified GPUSCH is still changing. The documentation above may not be the most up to date.</p>
+</div>
+<div class="paragraph">
+<p>The most important change of Unified GPUSCH related to cooperative dispatch is that there will not be any KIQ. Instead, most of the KIQ code will be converted to an API which HWS will call. For MI project, it means MES pipe 1 will be freed up.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_the_plan"><a class="anchor" href="#_the_plan"></a>11.3. The Plan</h3>
+<div class="paragraph">
+<p>Since Unified GPUSCH will come in later part of the program, it is necessary to design something in the interim so that GC/DV can test cooperative dispatch in MEC FW. This code would, preferrable, be reused by the Unified GPUSCH as an API.
+The plan is to split the development into 2 stages. Stage 1 is the interim design when Unified GPUSCH is not ready for MI400. Stage 2 is when Unified GPUSCH is functional and with cooperative dispatch support.</p>
+</div>
+<div class="sect3">
+<h4 id="MES-stage-1"><a class="anchor" href="#MES-stage-1"></a>11.3.1. Stage 1</h4>
+<div class="paragraph">
+<p>In this stage, we are following the architecture described in section 4.2. To add cooperative dispatch on top, KIQ would need to manage both cooperative workload and non-cooperative workload.</p>
+</div>
+<div class="paragraph">
+<div class="title">Cooperative workload handling in stage 1</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image2.svg" alt="MI400 Control MES coop image2"></span></p>
+</div>
+<div class="paragraph">
+<p>The figure above shows how the schedulers handle a cooperative workload. Each HWS in the XCP will generate the same PM4 packet and will submit it to its corresponding KIQ. SYNC_PROCESSING bit will be added to all the relevant PM4 packets to indicate if a KIQ must coordinate with the other KIQs in the XCP. KIQ must not modify the sync counter if SYNC_PROCESSINGis 0 to avoid putting it out-of-sync with the rest of the KIQs.</p>
+</div>
+<div class="sect4">
+<h5 id="_pm4_packet_modification"><a class="anchor" href="#_pm4_packet_modification"></a>PM4 Packet modification</h5>
+<div class="paragraph">
+<p>The following is a list of PM4 packet handler modifications to support cooperative dispatch</p>
+</div>
+<div class="sect5">
+<h6 id="_query_status"><a class="anchor" href="#_query_status"></a>QUERY_STATUS</h6>
+<div class="paragraph">
+<div class="title">Changes in QUERY_STATUS</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image3.svg" alt="MI400 Control MES coop image3"></span></p>
+</div>
+<div class="paragraph">
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image4.svg" alt="MI400 Control MES coop image4"></span></p>
+</div>
+<div class="paragraph">
+<p><em>Notes on QUERY_STATUS</em></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>All KIQs in the XCP must synchronize in the beginning of this packet.</p>
+</li>
+<li>
+<p>Only the primary XCC should process the packet.</p>
+</li>
+<li>
+<p>All secondary XCC should wait till the primary XCC finishes and discards the packet.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_set_resources"><a class="anchor" href="#_set_resources"></a>SET_RESOURCES</h6>
+<div class="paragraph">
+<div class="title">Changes in SET_RESOURCES</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image5.svg" alt="MI400 Control MES coop image5"></span></p>
+</div>
+<div class="paragraph">
+<p><em>Notes on SET_RESOURCES</em></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>All KIQs in the XCP must synchronize in the beginning of this packet</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_map_queues"><a class="anchor" href="#_map_queues"></a>MAP_QUEUES</h6>
+<div class="paragraph">
+<div class="title">Changes in MAP_QUEUES</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image6.svg" alt="MI400 Control MES coop image6"></span></p>
+</div>
+<div class="paragraph">
+<p><em>Notes on MAP_QUEUES</em></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>All KIQs in the XCP must synchronize in the beginning of this packet.</p>
+</li>
+<li>
+<p>Sync counters need to be restored from MQD.</p>
+</li>
+<li>
+<p>All KIQs in the XCP must synchronize before setting CP_HQD_ACTIVE.</p>
+</li>
+<li>
+<p>In cooperative dispatch, each user queue has NUM_XCC_IN_XCP number of MQD associated with it, one for each XCC in the XCP. These MQDs will be arranged in an array. The 0th element is the MQD for the XCC with VIRTUAL_XCC_ID = 0.</p>
+<div class="paragraph">
+<p>Each HWS in the XCP will submit the same MAP_QUEUES to its corresponding KIQ. Hence, the KIQ needs to calculate its MQD base address base on VIRTUAL_XCC_ID and the size of MQD, namely,<br></p>
+</div>
+<div class="paragraph">
+<p>b<sub>XCCx</sub>=b<sub>PM4</sub>+(v<sub>XCCx</sub>*s<sub>MQD</sub>),<br></p>
+</div>
+<div class="paragraph">
+<p>where,<br></p>
+</div>
+<div class="paragraph">
+<p>b<sub>XCCx</sub> is the MQD base address of XCCx,<br>
+b<sub>PM4</sub> is the MQD base address specified in the PM4 packet,<br>
+v<sub>XCCx</sub> is VIRTUAL_XCC_ID of XCCx, and<br>
+s<sub>MQD</sub> is the size of MQD.<br></p>
+</div>
+<div class="paragraph">
+<p>Note that b<sub>PM4</sub> is the MQD base address of the primary XCC.</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_unmap_queues"><a class="anchor" href="#_unmap_queues"></a>UNMAP_QUEUES</h6>
+<div class="paragraph">
+<div class="title">Changes in UNMAP_QUEUES</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image7.svg" alt="MI400 Control MES coop image7"></span></p>
+</div>
+<div class="paragraph">
+<p><em>Notes on UNMAP_QUEUES</em></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>All KIQs in the XCP must synchronize in the beginning of this packet.</p>
+</li>
+<li>
+<p>All dequeue handlers must synchronize before clearing CP_HQD_ACTIVE.</p>
+</li>
+<li>
+<p>Sync counters will need to be saved to MQD.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_stage_2"><a class="anchor" href="#_stage_2"></a>11.3.2. Stage 2</h4>
+<div class="paragraph">
+<p>In this stage, Unified GPUSCH will be ready and with cooperative dispatch support. There will be no more KIQ and its code will be refactored into API calls Unified GPUSCH can use. The APIs take a pointer to a struct of bitfields of the corresponding PM4 as an argument. Hence, the coop bit in the PM4 packet outlined in <a href="#MES-stage-1">Stage 1</a> must be kept in this stage. Unified GPUSCH will be instantiated on both pipe 0 and pipe 1 of MES. Pipe 0 will management cooperative workload, pipe 1, non-cooperative one. The figure below shows how cooperative and non-cooperative workload are handled in stage 2.</p>
+</div>
+<div class="paragraph">
+<div class="title">Cooperative and non-cooperative workload handling in stage 2</div>
+<p><span class="image"><img src="_images/MI400_Control_MES_coop_image7.svg" alt="MI400 Control MES coop image7"></span></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_references"><a class="anchor" href="#_references"></a>12. References</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Feature_11_174_RS64_Graphics_Processor.docx<br>
+//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Feature11.045_CPC_RS64.docx<br>
+//gfxip/gfx11/doc/block/cp/Mes/GFX11_MES_RS64_Delta.docx<br>
+//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Navi3 MES Programming Guide.docx<br>
+//gfxip/gfx12/doc/block/cp/Firmware/Navi4x MES Programming Guide.docx<br>
+//gfxip/mi400/doc/block/cp/packets/mi400/cp_packets_mi400.pdf<br>
+//gfxip/mi400/doc/block/cp/cooperative_scheduler/MI400_cooperative_scheduler_design.docx</p>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+:sectnums:
+
+== Control Subsystem Programming
+
+ifdef::STANDALONE[]
+
+=== Definitions / Glossary of Terms and Acronyms
+include::mi450-control-acronyms.adoc[]
+
+endif::STANDALONE[]
+
+include::mi450-control-cp.adoc[leveloffset=+2]
+include::mi450-control-mes.adoc[leveloffset=+2]

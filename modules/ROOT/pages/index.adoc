@@ -1,0 +1,30 @@
+= MI450 (Internal) GPU Programming Guide
+:author: Copyright (C) 2024-2025, Advanced Micro Devices, Inc., All Rights Reserved
+:classification: AMD Confidential -- Official Use Only
+:revdate: 07/29/2025
+:revnumber: 0.02
+:doctype: book
+:shareddir: shared
+:INTERNAL:
+:spec:
+:toc: macro
+
+//include::config/legal.adoc[]
+
+toc::[]
+
+//:imagesdir: modules/images
+
+== Preface
+
+The intended audience for the information provided here, include......
+
+**Release History**
+[%header, cols="20%, 10%, 70%"]
+|===
+|*Date*         |*Revision*     |*Description*
+| 7/21/2025  |0.01           |PRELIMINARY release - not ready for SW consumption or review
+| 7/29/2025  |0.02           |Clean up and add Control MES section
+|===
+
+:sectnums:

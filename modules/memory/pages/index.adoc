@@ -1,0 +1,11 @@
+== Graphics Memory Programming
+
+ifndef::imagesdir[]
+:imagesdir: ./images
+endif::[]
+
+include::mi450-gpuvm-prog.adoc[]
+
+// include::mi450-aql-prog.adoc[]
+
+

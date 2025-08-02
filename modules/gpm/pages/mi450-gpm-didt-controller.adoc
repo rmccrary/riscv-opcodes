@@ -1,0 +1,360 @@
+=== PSM Based DIDT Controller Programming Sequence
+
+The following document describes GFX13 PSM based DIDT Controller programming sequence. PSM based DIDT controller is located in bpm_sqc of gc_sq_sqc_t in each WGP, in which there is an AVFS/PSM instance.
+
+==== DIDT Controller Programming Sequence
+
+In DIDT controller hardware, some control registers are static setting which will not change on the fly, such as DIDT throttle pattern registers. While some registers setting are linked with VDDGFX setting, so these registers need to be dynamically updated as long as VDDGFX setting changed, such as DIDT static_threshold. The programing sequence includes two parts, the first part is setup static registers in the initialization phase, and 2^nd^ part is firmware to dynamically update some registers for V/F up/down switch.
+
+===== DIDT Controller Registers
+
+DIDT control hardware mainly consists of PSM based DIDT droop detection and SQ/SP/TD/TCP throttle response logic.
+
+DIDT Throttle Patterns
+
+GFX PSM Based DIDT Droop Detection
+
+The DIDT config/status registers are accessed through BPM RLC_SE SERDES cmd.
+
+Below listed BPM registers for distributed DIDT Controller.
+
+Accessing BPM SERDES registers will not wake up CGCG. To make sure DIDT settings can be accessed and programmed correctly, need access/program DIDT settings under RLC safe mode.
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL0 . [RW] . Address : 5'h20* | | |
+|Field |Bits |Default |Description
+|sw_rst |0 |0 a|
+software reset, high valid (need first assert/de-assert sw_rst before dynamically changing DIDT settings)
+
+Note: HW supports dynamically updating psm_counter_static_threshold, psm_counter_dyn_threshold and didt_stall_pattern_*. So if FW need to update these registers dynamically, no need to assert/de-assert sw_rst.
+
+For other DIDT settings, if need to update them dynamically, better to first assert/de-assert sw_rst and then change settings.
+
+Sw_rst only reset DIDT controller internal logic, it doesn’t reset WGPDIDT_CNTL* registers.
+
+Sw_rst assert/de-assert sequence:
+
+* Write WGPDIDT_CNTL0 to 1
+* Write WGPDIDT_CNTL0 to 0
+
+|wgp_didt_en |1 |0 |droop detection enable bit (set to 1)
+|cg_override |2 |0 |clock gating override bit, override all clock gating inside DIDT controller(can set to 1 in tuning stage to avoid potential issue caused by clock gating in DIDT controller)
+|legacy_didt_mode |3 |0 |chicken bit, override to legacy PSM based didt logic to select static droop detection only (set to 0)
+|psm_avgdiv |7:4 |0 a|
+psm average window +
+4'b0000 : 2^0 = 1 +
+4'b0001 : 2^1 = 2 +
+4'b0010 : 2^2 = 4 +
+4'b0011 : 2^3 = 8 +
+… +
+4'b1111 : 2^15 = 32768
+
+(This register has no relation with avgdiv setting in AVFS. We prefer to set AVFS avgdiv to 0 or set AvgEn to 1 and AvgDiv to 0, so the input of DIDT controller will use CurPSM. Meanwhile DIDT controller will calculate the moving average of input CurPSM. The average window in DIDT controller is defined by this register field. The input CurPSM and calculated moving average value will be used for dynamic droop detection. This register has no impact on static droop detection)
+
+|psm_counter_dyn_threshold |15:8 |0 |PSM counter dynamic threshold (need tune this register for dynamic droop detection, set to 0xff will actually disable dynamic detection. Suggest to first disable dynamic detection by setting this register to max value and first focus on static detection. Dynamic detection can be second priority)
+|psm_counter_static_threshold |29:16 |0 |PSM counter static threshold (need tune this register. It should be between minPsm and AvgPsm. Suggest to first disable DPM switch and fix voltage and fine tune static_threshold)
+|didt_dd_force_stall |30 |0x0 |software force stall, reuse stall pattern 1 (debug feature, set to 0)
+|dbg_en |31 |0 |debug bus enable bit (debug feature, set to 0)
+|===
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL1 . [RW] . Address : 5'h21* | | |
+|Field |Bits |Default |Description
+|static_droop_level_index |3:0 |0x0 a|
+in legacy didt mode, this field specify which 3 bits are extracted to generate throttle level
+
+(This field determines which 3 bits of static_droop will be used to generate static_droop_level. Suggest to set static_throttle_mode to 0x1, then no need to program static_droop_level_index.
+
+_static_droop_level_legacy = (didt_static_droop > 0) ? didt_static_droop[index+2 : index] + 1 : 3’b0; (with saturation)_
+
+In above code, index means static_droop_level_index)
+
+|dyn_droop_level_index |5:4 |0x0 a|
+this field specify which 3 bits are extracted to generate dynamical throttle level
+
+(This field determines which 3 bits of dyn_droop_delta will be used to generate dyn_droop_level. Suggest to set dyn_throttle_mode to 0x1, then no need to program dyn_droop_level_index.
+
+_dyn_droop_level_legacy = (didt_dyn_droop_delta > 0) ? didt_dyn_droop_delta[index+2 : index] + 1 : 3’b0; (with saturation)_
+
+In above code, index means dyn_droop_level_index)
+
+|psm_clkdiv |7:6 |0x0 |psm clock divider setting, need to set same value as psm.clkdiv in AVFS (suggest to set clkdiv as 0)
+|static_throttle_mode |8 |0x0 a|
+0: generate static droop level based on static droop value.
+
+1: if psm_counter is lower than static_threshold, force static droop_level to “didt_static_level_prog”
+
+(suggest to set to 1, then didt_static_level_prog will be used when static droop is detected)
+
+|dyn_throttle_mode |9 |0x0 a|
+0: generate dynamic droop level based on dynamic droop value.
+
+1: if dynamic droop is detected, force dyn_droop_level to “didt_dyn_level_prog”
+
+(suggest to set to 1, then didt_dyn_level_prog will be used when dynamic droop is detected)
+
+|didt_static_level_prog |12:10 |0x0 a|
+The value to override static_droop_level if static_throttle_mode is set to 1
+
+(If static_throttle_mode is set and static droop is detected, FSM will directly use this value as static_droop_level
+
+Suggest to try this register value as 0x4/0x6/0x7)
+
+|didt_dyn_level_prog |15:13 |0x0 a|
+The value to override dyn_droop_level if dyn_throttle_mode is set to 1
+
+(If dyn_throttle_mode is set and static droop is detected, FSM will directly use this value as dyn_droop_level
+
+Suggest to try this register value as 0x4/0x6/0x7)
+
+|didt_release_timer |31:16 |0x0 a|
+Timer on AVFSCLK domain to control DIDT release ramping rate
+
+(if setting 1us release timer, which means setting it to ‘d1600 based on 1.6G AVFSCLK)
+
+|===
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL2. [RW] . Address : 5'h22* | | |
+|Field |Bits |Default |Description
+|didt_sq_stall_en |0 |0x0 |SQ stall enable bit (set to 1 to enable SQ and SP stall, SQ will forward stall signal to SP directly)
+|didt_td_stall_en |1 |0x0 |TD stall enable bit (Can have a quick try to check whether TD stall can help improve Fmax. If not, can just enable didt_sq_stall_en)
+|didt_tcp_stall_en |2 |0x0 |TCP stall enable bit (Can have a quick try to check whether TCP stall can help improve Fmax. If not, can just enable didt_sq_stall_en)
+|didt_droop_stretch_en |3 |0x0 |Enable bit to trigger SE_GDFLL clock stretch if DIDT droop is detected (Not available for Navi4m, as no SE_GDFLL in Navi4m)
+|didt_perf_counter_en |4 |0x0 |Perf counter enable bit (set to 1 for WGPDIDT_STAT0 check)
+|didt_pattern_extend_en |5 |0x0 |Enable extend pattern. 0x0: not extend pattern, compatible with previous generations. 0x1: extend pattern (set to 0)
+|didt_pattern_extend_mode |8:6 |0x0 |0x0: extend pattern by repeating each original bit N times, N = 2. 0x1: extend pattern by repeating each original bit 4 times. 0x2: extend pattern by repeating each original bit 8 times. 0x3: extend pattern by repeating each original bit 16 times. 0x4: extend pattern by repeating each original bit 32 times. 0x5: extend pattern by repeating each original bit 64 times. 0x6: barrel shift pattern by a period of N times, N = 4. (set to 0)
+|didt_stall_pattern_bit_nums |12:9 |0x0 |stall pattern length, 0xe means stall pattern length is 15bits, and max length is 15bits (set to 0xe to use 15-bit stall pattern)
+|didt_max_hysteresis |23:16 |0x0 |Controls the Hysteresis level for the DIDT droop signal to GDFLL(for chiplet design with multi-GDFLLs). Hysteresis counter max value, set to 0 to disable DIDT droop stretch signal to GDFLL (only planed for multi-GDFLLs design), set to 1 to get raw DIDT droop stretch signal (set to 0 for Navi44/48)
+|didt_stall_clamp_en |24 |0x0 a|
+0: directly merge legacy power throttle stall from SE_CAC and local throttle stall from WGP level DIDT controller
+
+1: force clamp one cycle stall to zero if continuous throttle stall (64 cycles) is detected, to avoid potential 100% throttle. (set to 0x1 to avoid 100% stall which may cause GFX hang)
+
+|didt_throttle_timer |31:25 |0x0 |Timer on AVFSCLK domain to control DIDT throttle ramping interval. (can set to 0x0 to get quick response)
+|===
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL3. [RW] . Address : 5'h23* | | |
+|Field |Bits |Default |Description
+|didt_stall_pattern_1 |14:0 |0x0 |DIDT stall pattern for droop_level 1 (From 7 didt stall patterns, two sets of suggested settings are listed at the end of register table)
+|didt_stall_pattern_2 |30:16 |0x0 |DIDT stall pattern for droop_level 2
+|===
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL4. [RW] . Address : 5'h24* | | |
+|Field |Bits |Default |Description
+|didt_stall_pattern_3 |14:0 |0x0 |DIDT stall pattern for droop_level 3
+|didt_stall_pattern_4 |30:16 |0x0 |DIDT stall pattern for droop_level 4
+|===
+
+[width="100%",cols="27%,9%,8%,56%",options="header",]
+|===
+|*WGPDIDT_CNTL5. [RW] . Address : 5'h25* | | |
+|Field |Bits |Default |Description
+|didt_stall_pattern_5 |14:0 |0x0 |DIDT stall pattern for droop_level 5
+|didt_stall_pattern_6 |30:16 |0x0 |DIDT stall pattern for droop_level 6
+|===
+
+[width="100%",cols="27%,8%,7%,58%",options="header",]
+|===
+|*WGPDIDT_CNTL6. [RW] . Address : 5'h26* | | |
+|Field |Bits |Default |Description
+|didt_stall_pattern_7 |14:0 |0x0 |DIDT stall pattern for droop_level 7
+|===
+
+[width="100%",cols="27%,8%,7%,58%",options="header",]
+|===
+|*WGPDIDT_STAT0. [RO] . Address : 5'h27* | | |
+|Field |Bits |Default |Description
+|didt_perf_counter |31:0 |0x0 |Perf counter for didt throttle, read clear
+|===
+
+[width="100%",cols="27%,8%,8%,57%",options="header",]
+|===
+|*WGPDIDT_STAT1. [RO] . Address : 5'h28* | | |
+|Field |Bits |Default |Description
+|static_throttle |0 |0x0 |Indicate whether static throttle is triggered
+|dyn_throttle |1 |0x0 |Indicate whether dynamic throttle is triggered
+|didt_throttle_level |4:2 |0x0 |Final didt throttle level
+|reserved |5 |0x0 |Reserved
+|didt_droop_status |6 |0x0 |Didt droop stretch signal to GDFLL (not available for Navi4m)
+|didt_ser_stall |7 |0x0 |Didt throttle signal
+|didt_hysteresis_cnt |15:8 |0x0 |Didt droop hysteresis cnt
+|===
+
+Below listed 2 suggested settings for didt_stall_pattern1-7. Value -1 is the most suggested setting. 
+
+[width="100%",cols="33%,33%,34%",options="header",]
+|===
+|Stall Pattern |Value -1 |Value -2
+|didt_stall_pattern_1 |0x0011 |0x1111
+|didt_stall_pattern_2 |0x1111 |0x3131
+|didt_stall_pattern_3 |0x1313 |0x5555
+|didt_stall_pattern_4 |0x3333 |0x3377
+|didt_stall_pattern_5 |0x3737 |0x7777
+|didt_stall_pattern_6 |0x7777 |0x77ff
+|didt_stall_pattern_7 |0x3fff |0x3fff
+|===
+
+===== DIDT Controller Initialization
+
+Following sequence will setup DIDT controller settings, and finally set enable bit to trigger all logics, which means DIDT controller starts working.
+
+====== Enable AVFS PSM settings
+
+The inputs of DIDT controller is psm_counter from each WGP. So before programming DIDT settings, need to first set AVFS PSM settings. GFX AVFS PSM registers should be programmed through BPM SERDES registers.
+
+To get fast response of DIDT controller, we prefer to use CurPsm for DIDT detection. Below listed two settings to set CurPsm.
+
+During Navi48 bringup stage, it was found that PSM value based on option 2 is unstable, and CurPsm value based on option 1 is normal. So for Navi4x we need to use option 1 to set AvgEn to 0 to get CurPsm.
+
+[arabic]
+. AvgEn = 0
+. AvgEn = 1 and AvgDiv = 0
+
+====== Enable GFX Broadcast Write feature
+
+set GRBM_GFX_INDEX[31:29] = 3’b111
+
+====== Enter RLC safe mode before programming DIDT registers (for BPM register write, not a must step to enter RLC safe mode.)
+
+set RLC_SAFE_MODE[1:0] = 2’b11
+
+====== Program DIDT controller static registers
+
+Normally use bpm broadcast write to program all DIDT instances in different WGPs.
+
+Please refer to link:GFX12_WGP_Level_DIDT_Controller_Programming_Guide.docx#How to broadcast write DIDT registers in all BPM instances[bpm_broadcast_wr] for detailed sequence of BPM broadcast write.
+
+[arabic]
+. Set WGPDIDT_CNTL1
+
+  WGPDIDT_CNTL1.static_droop_level_index = 4’h0
+  WGPDIDT_CNTL1.dyn_droop_level_index = 2’h0
+  WGPDIDT_CNTL1.psm_clkdiv = 1’b0
+  WGPDIDT_CNTL1.static_throttle_mode = 1’b1
+  WGPDIDT_CNTL1.dyn_throttle_mode = 1’b1
+  WGPDIDT_CNTL1.didt_static_level_prog = 3’h7
+  WGPDIDT_CNTL1.didt_dyn_throttle_mode = 3’h7
+  WGPDIDT_CNTL1.didt_release_timer = 16’h100 //Control DIDT throttle ramping down, count on 1.6G AVFSCLK
+
+  Two reference values for didt_release_timer is listed as below
+  didt_release_timer = 16’h10 //10ns based on 1.6G AVFSCLK frequency
+  didt_release_timer = 16’h20 //20ns based on 1.6G AVFSCLK frequency
+  bpm_broadcast_wr WGPDIDT_CNTL1.
+
+[arabic, start=2]
+. Set WGPDIDT_CNTL2
+
+  WGPDIDT_CNTL2.sq_stall_en = 1’b1 //enable SQ and SP throttling
+  WGPDIDT_CNTL2.td_stall_en = 1’b0 //not enable TD throttling
+  WGPDIDT_CNTL2.tcp_stall_en = 1’b0 //not enable TCP throttling
+  WGPDIDT_CNTL2.didt_stall_pattern_bit_nums = 4’he //0xe means that stall pattern length is 14+1=15
+  WGPDIDT_CNTL2.didt_stall_clamp_en = 1’b1
+  bpm_broadcast_wr WGPDIDT_CNTL2
+
+[arabic, start=3]
+. Set WGPDIDT_CNTL3
+
+  WGPDIDT_CNTL3.didt_stall_pattern_1 = 15’h0011
+  WGPDIDT_CNTL3.didt_stall_pattern_2 = 15’h1111
+  bpm_broadcast_wr WGPDIDT_CNTL3
+
+[arabic, start=4]
+. Set WGPDIDT_CNTL4
+
+  WGPDIDT_CNTL4.didt_stall_pattern_3 = 15’h1313
+  WGPDIDT_CNTL4.didt_stall_pattern_4 = 15’h3333
+  bpm_broadcast_wr WGPDIDT_CNTL4
+
+[arabic, start=5]
+. Set WGPDIDT_CNTL5
+
+  WGPDIDT_CNTL5.didt_stall_pattern_5 = 15’h3737
+  WGPDIDT_CNTL5.didt_stall_pattern_6 = 15’h7777
+  bpm_broadcast_wr WGPDIDT_CNTL5
+
+[arabic, start=6]
+. Set WGPDIDT_CNTL6
+
+  WGPDIDT_CNTL6.didt_stall_pattern_7 = 15’h3fff
+  bpm_broadcast_wr WGPDIDT_CNTL6
+
+====== Enable DIDT controller
+
+In this step, DIDT controller enable bit and static/dynamic psm_threshold are set. Please refer to link:GFX12_WGP_Level_DIDT_Controller_Programming_Guide.docx#Dynamically update DIDT psm_counter_static_threshold register when V/F changes[2.3] for psm_threshold calculation and update.
+
+  Set WGPDIDT_CNTL0
+  WGPDIDT_CNTL0. wgp_didt_en = 1’b1
+  WGPDIDT_CNTL0.psm_counter_dyn_threshold = dynamic_threshold
+  WGPDIDT_CNTL0.psm_counter_static_threshold = static_threshold
+  bpm_broadcast_wr WGPDIDT_CNTL0
+
+====== Exit RLC safe mode after DIDT registers programming done 
+
+exit RLC_Safe_Mode
+
+===== Dynamically update DIDT psm_counter_static_threshold register when V/F changes
+
+For psm_counter_static_threshold value, it should be lower than AvgPSM (otherwise, throttle will be triggered frequently and will cause significant perf drop), higher than MinPSM (otherwise, no droop detected). In silicon tuning stage, need fine tune psm_counter_static_threshold to get proper setting, which can control DIDT issue with little perf impact. Every time when VDDGFX setting changes, need FW to calculate new static_threshold and program it. HW supports updating psm_threshold on the fly.
+
+For psm_counter_dyn_threshold[7:0], when set to big value, the chance of detecting dynamic droop will be small. Setting to max value 0xff will actually disable dynamic droop detection. Need fine tune this value in real silicon test.
+
+Please be note that need first set RLC safe mode when updating DIDT settings.
+
+===== VDDGFX/GFXOFF feature re-programming.
+
+Re-programming DIDT controller registers by FW after exiting from VDDGFX OFF.
+
+===== Disable DIDT controller during CGCG for Navi4x, RTL fixed in GFX13.
+
+During Navi48 DIDT feature bring up, there is one issue found that if psm static_threshold is set to too high value to trigger droop detected during CGCG, there is no throttling triggered in this case. To avoid this issue during feature tuning, we need FW workaround to disable DIDT controller before entering CGCG and re-enable DIDT controller after exiting from CGCG.
+
+Test scenarios
+
+[arabic]
+. Failed case (not real use case)
+
+* If psm static_threhsold is programmed with too high value (bigger than idle psm), psm droop will be detected even during CGCG and never be released. For this case, the “droop_detected” trigger signal during CGCG will not be handled. Then no throttling is generated. This is not a normal use case, as we only expect droop detected when GFX is in non-CGCG and running high workload.
+
+[arabic, start=2]
+. Passed case(Mission mode Scenario)
+
+* For normal use case, we expect psm droop to be only detected during non-CGCG by programming proper psm threshold. No droop is expected during CGCG. NV48 silicon data shows that if programming psm static_threshold to be below idle psm, so that no droop detected during CGCG, DIDT controller can work correctly.
+
+FW workaround
+
+* We tried test RLC FW on NV48 silicon to disable DIDT controller before entering CGCG and re-enable DIDT controller after exiting CGCG, no throttling issue can be avoided for case 1#.  During feature tuning stage, we need to shmoo psm threshold to find proper setting. To avoid any unproper threshold setting causing issue during silicon tuning, it’s better to do feature tuning based on this RLC FW workaround.
+
+RTL fix
+
+* We will do RTL fix for GFX13 projects, either moving PSM DIDT logic out of CGCG control or updating RTL to handle droop detected during CGCG.
+
+==== Appendix
+
+===== How to broadcast write DIDT registers in all BPM instances
+
+Below code shows how to broadcast write BPM SERDES registers in all WGP instances
+
+  void bpm_broadcast_wr(uint32 nRegAddress, uint32 nValue) \{
+  GRBM_GFX_INDEX GRBM_GFX_INDEX;
+  // program all bpm
+  RLC_SE_SERDES_MASK RLC_SE_SERDES_MASK;
+  RLC_SE_SERDES_MASK.u32All= 0xFFFFFFFF;
+  for (uint32 Se = 0; Se < GC__NUM_SE; Se++)\{
+    GRBM_GFX_INDEX.u32All = 0;
+    GRBM_GFX_INDEX.bits.SE_INDEX = Se;
+    REG_WRITE32 (mmGRBM_GFX_INDEX,GRBM_GFX_INDEX.u32All);
+    REG_WRITE32 (mmRLC_SE_SERDES_MASK,RLC_SE_SERDES_MASK.u32All);
+    GCCG_PramBPM(0x1FFF,nRegAddress,nValue,0x1,1,Se); //broadcast to all bpm PSM_DIDT CTRL reg
+    GCCG_Wait_SE_SERDES_Idle(Se);
+    // clear all mask with broadcast
+    GCCG_Clear_SE_SERDESChainMask(Se);
+    }
+  }

@@ -1,0 +1,132 @@
+== Introduction
+:notitle:
+
+This document provides high-level programming guidelines for the MI450 (MI400 series) architecture.
+
+include::mi450-acronyms.adoc[leveloffset=+1]
+
+=== Goals
+
+* Describe the programming model which is how software programs the HW.
+** Describe expected usage of hardware to accomplish certain tasks (e.g. copies).
+** Complement the HW specs to support driver, compiler, and firmware development.
+* Describe SW visible changes in HW at high level.
+** High level description along with links for where real information is in specs and guide.
+** Describe deprecated HW features.
+** Backward compatibility issues.
+* Describe programming expectations for HW.
+** Describe high level flows of expected algorithms (work graphs).
+** Describe theory of how a block works.
+** Describe how to observe it with counters. 
+*** How to use the observability framework of the hardware to read counters.
+** Describe references to documentation for debug and performance where relevant.
+* Need same level of consistency on the specs.
+* Searchable across sections.
+
+=== _Non-goals_
+
+* Describing how the hardware works. These are the HW specs.
+** Assumption is that reader has access to both programming guide and HW specs.
+* Performance and Debug guides are separate documents and not including in programming guide
+** How do you get meaningful information out.
+*** What counters should be described? There are 1000s of counters. Start with counters that driver should be exposing.
+*** What is intent? Performance debug? Functional Debug?
+**** Does programming guide discuss performance or is there a separate performance guide?
+*** What are executive stats and executive counters?
+**** Describe with flow chart the pieces of information needed to get at information.
+
+#TODO: Find location of system level spec#
+
+Please refer to the System Specification which can be found here (#TBD#).
+
+=== Organization of This Document
+
+This guide is divided into major architectural and software features programmed by the PSP, KMD, and UMD software components. This includes but is not limited to boot up, power management, GPU memory management, control of compute queues & state management, and scheduling.
+
+=== Architectural Overview
+
+#TODO: Add an architectural overview#
+
+ifdef::TODO[]
+
+RDNA5 is an architecture designed to scale from a low power one WGP design to a high-performance design with multiple Shader Engines (SE) and up to 10 WGPs/SE.
+Particular focus has been placed on improving ray tracing performance enough to enable path tracing and on improving Machine Learning (ML) performance.  
+Achieving the path tracing goal required the creation of a Ray Tracing Subsystem (RTS) with a Streaming Wave Coalescer (SWC) to reorder work within a SIMD.  Reordering work, sometimes referred to as Shader Execution Reordering (SER) improves VALU efficiency when there is divergence within a wavefront.
+
+WMMA rates for ML have doubled from GFX12.
+
+Other highlights are:
+
+* 1024 VGPRs/SIMD compared to the 1536 present in some prior architectures
+* No MALL. It’s been replaced by a larger GL2.
+* GL2 SRAM density and routing are improved
+* The texture cache (TCP) and Local Data Store (LDS) have combined to become a load/store Vector Cache (VC)
+** The VC is 256 KB
+** The VC is visible to the entire WGP
+
+endif::TODO[]
+
+=== Key Features
+
+The list below highlights some of the key features in MI450. 
+
+#TODO: Add list of Key Features#
+
+ifdef::TODO[]
+
+* New Ray Tracing Subsystem (RTS) 
+* New and larger 256KB Vector Cache (V$). Replaces the TCP/LDS 
+* VC is write-back with Discard and Last-use policies 
+* Out of order VMEM return support 
+* New Streaming Wave Coalescer (SWC) 
+* Increased WMMA rates
+* New support for AI/ML instructions and cooperative execution 
+* GOG: Group of (work) groups for CSG 
+* RS64 Based Command Processor (CP) 
+* Work Graphs 
+* New Distributed Compression scheme with support for Fast Clears  
+* Off-chip Parameter Cache (PC) 
+* Off-chip PA/SC Crossbar (PH Memory Queues) 
+* Opaque Random Export Order (OREO) 
+* Software controlled shader dependency 
+* Single clock issue of many instructions for wave64 and for wave32 with co-issue 
+* GL1 is a buffer, it is no longer a read-only cache
+* Early VGPR deallocation
+* Ping-pong CS grid walk order 
+* Write combining within a shader clause 
+* Asymmetric harvesting support
+
+endif::TODO[]
+
+ifdef::INTERNAL[]
+
+=== Independent/External Programming Guides
+
+Features requiring substantial programming are detailed in independent programming guides.
+
+* Memory Mapped Register Specification
+** All variants: "Online register specs" https://adcweb05.amd.com/index.html
+* PM4 Packet Specifications
+** //gfxip/mi400/doc/block/cp/packets/mi400/cp_packets_mi400.pdf
+* AQL Packet Specifications
+** Heterogenous System Architecture (HSA): https://hsafoundation.com/standards/
+** //gfxip/mi400/doc/block/cp/packets/mi400/cp_aql_packets_mi400.pdf
+* Shader Programming Guide
+** //gfxip/mi400/doc/architecture/subsystem/SH/MI400_Shader_Programming.pdf
+* RS64 RISC-V Instruction Set Architecture
+** //gfxip/mi400/doc/architecture/subsystem/RV/RISCV_Core_Feature_Delta_Spec.pdf #TODO: Find full spec#
+
+endif::INTERNAL[]
+
+ifndef::INTERNAL[]
+
+=== Independent/External Programming Guides
+
+Features requiring substantial programming are detailed in independent programming guides.
+
+* Memory Mapped Register Specification
+* PM4 Packet Specification
+* Shader Programming Guide
+* RS64 RISC-V Instruction Set Architecture
+
+endif::INTERNAL[]

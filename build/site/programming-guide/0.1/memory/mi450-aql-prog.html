@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/memory/pages/mi450-aql-prog.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="sect2">
+<h3 id="_architected_queueing_language"><a class="anchor" href="#_architected_queueing_language"></a>Architected Queueing Language</h3>
+<div class="sect3">
+<h4 id="_micro_engine_compute_aql_packets"><a class="anchor" href="#_micro_engine_compute_aql_packets"></a>Micro-Engine Compute AQL Packets</h4>
+<div class="paragraph">
+<p>Heterogeneous System Architecture (HSA) Compute Queue supports Micro-Engine Compute (MEC) packets described in this section. The Architected Queueing Language (AQL) packet types supported by the Command Processor (CP) engine are described in this document. The AQL packet API is used to execute new user queue compute packets. The software component does not write directly to the GPU registers to carry out compute work. Instead, it prepares data in the format of AQL packets in memory and submits the packets to the GPU packet processor. A command packet consists of a packet header DW followed by fifteen more DWs for a total of sixteen DWs for all packets.</p>
+</div>
+<div class="paragraph">
+<p>An HSA-compliant system shall provide a command interface for the dispatch of agent commands. This command interface is provided by the AQL specification.</p>
+</div>
+<div class="paragraph">
+<p>AQL allows agents to build and enqueue their own command packets, enabling fast, low-power dispatch. AQL also provides support for kernel agent queue submissions: the kernel agent kernel can write commands in AQL format.</p>
+</div>
+<div class="paragraph">
+<p>AQL defines several different packet types, of which these are supported:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Vendor_Specific packet</strong>: Packet format for vendor-specific packets is vendor defined apart from the format field. The behavior of the packet processor for a vendor-specific packet is implementation specific, but must not cause a privilege escalation or break out of the process context.</p>
+</li>
+<li>
+<p><strong>Invalid packet</strong>: Packet format is set to invalid when the queue is initialized or the read_index is incremented, making the packet slot available to the agents.</p>
+</li>
+<li>
+<p><strong>Kernel_Dispatch packet</strong>: Kernel dispatch packets contain jobs for the kernel agent and are created by agents. The queue features field indicates whether a queue supports kernel dispatch packets.</p>
+</li>
+<li>
+<p><strong>Barrier-AND packet</strong>: Barrier-AND packets can be inserted by agents to delay processing subsequent packets. All queues support barrier-AND packets.</p>
+</li>
+<li>
+<p><strong>Barrier-OR packet</strong>: Barrier-OR packets can be inserted by agents to delay processing subsequent packets. All queues support barrier-OR packets.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The packet type is determined by the format field in the AQL packet header.</p>
+</div>
+<div class="paragraph">
+<p>AQL Packets are either specified by the HSA Foundation (See <strong><em>“HSA Platform System Architecture Specification”</em></strong> online) or designed by AMD as Vendor Specific for their use.</p>
+</div>
+<div class="paragraph">
+<p><strong>AQL Packet Format HSA Foundation</strong></p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 7%;">
+<col style="width: 8%;">
+<col style="width: 32%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">DW</th>
+<th class="tableblock halign-center valign-top">Bits</th>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="6"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packet Format. Formats 6-255 are reserved.</p>
+<p class="tableblock">    0=vendor_specific. Not used for HSA Foundation packets.<br>
+    1=invalid.<br>
+    2=kernel_dispatch.<br>
+    3=barrier_and.<br>
+    4=reserved.<br>
+    5=barrier_or.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BARRIER</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If set then processing of packet only begins when all preceding packets are complete.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACQUIRE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied before the packet enters the active phase. Must be 0 for Barrier Packets.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12:11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RELEASE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_31TO16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_63TO32</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_127TO64</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_191TO128</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_255TO192</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_319TO256</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_383TO320</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">COMPLETION_SIGNAL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="_programming_considerations"><a class="anchor" href="#_programming_considerations"></a>Programming Considerations</h5>
+<div class="paragraph">
+<p>This section includes programming information that the user should follow.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Zeros must be written to reserved bits.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>AQL Packet Format (AMD) Vendor Specific</strong></p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 7%;">
+<col style="width: 8%;">
+<col style="width: 32%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">DW</th>
+<th class="tableblock halign-center valign-top">Bits</th>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="7"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packet Format. Formats 1-255 are reserved.</p>
+<p class="tableblock">    0=vendor_specific.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BARRIER</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If set then processing of packet only begins when all preceding packets are complete.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACQUIRE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied before the packet enters the active phase.</p>
+<p class="tableblock">        Must be 0 for Barrier Packets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12:11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RELEASE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD_FORMAT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vendor is AMD. Formats 3-255 are reserved.</p>
+<p class="tableblock">        0=reserved.<br>
+        1=escape_to_ib.<br>
+        2=barrier_value.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_63TO32</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_127TO64</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_191TO128</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_255TO192</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_319TO256</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PACKET_SPECIFIC_383TO320</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">see packet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">COMPLETION_SIGNAL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Programming note:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Zeros must be written to reserved bits.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_escape_to_ib"><a class="anchor" href="#_escape_to_ib"></a>ESCAPE_TO_IB</h4>
+<div class="paragraph">
+<p>The Vendor Specific ESCAPE_TO_IB packet allows the command queue to switch from processing AQL packets in the queue to AMD PM4 packets located in an indirect buffer. After execution of the PM4 packets in the indirect buffer the system returns back to the AQL queue ready to process more AQL packets.</p>
+</div>
+<div class="paragraph">
+<p><strong>ESCAPE_TO_IB Packet Format</strong></p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 7%;">
+<col style="width: 8%;">
+<col style="width: 32%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">DW</th>
+<th class="tableblock halign-center valign-top">Bits</th>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="7"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packet Format. Formats 1-255 are reserved.</p>
+<p class="tableblock">    0=vendor_specific.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BARRIER</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If set then processing of packet only begins when all preceding packets are complete.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACQUIRE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied before the packet enters the active phase.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12:11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RELEASE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD_FORMAT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vendor is AMD. Format is ESCAPE_TO_IB.</p>
+<p class="tableblock">        1=escape_to_ib.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IB_PACKET_HDR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INDIRECT_BUFFER packet header per PM4 spec.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IB_PACKET_DW2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INDIRECT_BUFFER DW 2 per PM4 spec.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IB_PACKET_DW3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INDIRECT_BUFFER DW 3 per PM4 spec.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IB_PACKET_DW4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INDIRECT_BUFFER DW 4 per PM4 spec. Note, since this is a user queue, the VMID and CACHE_POLICY fields are ignored.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REMAINING_DWS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Count of DWs remaining in this packet slot after this DW.</p>
+<p class="tableblock">    10=0xa. This is the only valid value.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">COMPLETION_SIGNAL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="_programming_considerations_2"><a class="anchor" href="#_programming_considerations_2"></a>Programming Considerations</h5>
+<div class="paragraph">
+<p>The 16-bit AQL packet header is processed normally, waiting for preceding packets to complete if the barrier bit is set then acquiring the memory fence as specified. The IB_PACKET_HEADER DWord is is validated to be in proper format. If not proper the AQL Queue will enter an error state. The queue offloads to free up the pipe and also prevent the queue from running again. If the IB_PACKET_HEADER DWord is proper the pipe will change modes to process the PM4 packets normally. Upon return from the IB, the pipe completes processing the ESCAPE_TO_IB packet by changing back to AQL mode, dispensing with the reserved DWords and handling the release fence as specified before processing more packets in the AQL queue.</p>
+</div>
+<div class="paragraph">
+<p>Programming Note:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Zeros must be written to reserved bits.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_barrier_value"><a class="anchor" href="#_barrier_value"></a>BARRIER_VALUE</h4>
+<div class="paragraph">
+<p>The Vendor Specific BARRIER_VALUE packets can be inserted by agents to delay processing subsequent packets. All queues support BARRIER_VALUE packets.</p>
+</div>
+<div class="paragraph">
+<p>The BARRIER_VALUE packet acquire fences are processed first in the completion phase of the packet, after the barrier condition has been met. The BARRIER_VALUE packet remains in the active phase until its condition is met. Additionally no further packets are processed by the packet processor until the BARRIER_VALUE packet has completed both its active and completion phase.</p>
+</div>
+<div class="paragraph">
+<p>Similar to the AQL barrier-AND and barrier-OR packets, an acquire memory fence is applied as the first step of the Vendor Specific BARRIER_VALUE packet process flow.</p>
+</div>
+<div class="paragraph">
+<p><strong>BARRIER_VALUE Packet Format</strong></p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 7%;">
+<col style="width: 8%;">
+<col style="width: 32%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">DW</th>
+<th class="tableblock halign-center valign-top">Bits</th>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="7"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packet Format. Formats 1-255 are reserved.</p>
+<p class="tableblock">    0=vendor_specific.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BARRIER</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If set then processing of packet only begins when all preceding packets are complete.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACQUIRE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied before the packet enters the active phase.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12:11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RELEASE_FENCE_SCOPE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Determines the scope and type of the memory fence operation applied after kernel completion, but before the packet is completed.</p>
+<p class="tableblock">        0=no_fence.<br>
+        1=agent_scope.<br>
+        2=agent_and_system_scope.<br>
+        3=reserved.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15:13</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">23:16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD_FORMAT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vendor is AMD. Format is BARRIER_VALUE.</p>
+<p class="tableblock">        2=barrier_value.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DEP_SIGNAL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Signaling object handle which will be waited for.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WAIT_VALUE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RHS of the comparison expression.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MASK</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mask to be applied to the value of DEP_SIGNAL prior to comparison with WAIT_VALUE</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">COND</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Comparison operation.</p>
+<p class="tableblock">    0=equal.<br>
+    1=not_equal.<br>
+    2=less_than.<br>
+    3=greater_than_or_equal.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">31:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RESERVED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reserved, program to zero.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">63:0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">COMPLETION_SIGNAL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Signaling object handle used to indicate completion of the job. The minimum alignment granule is 64-bytes.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="_programming_considerations_3"><a class="anchor" href="#_programming_considerations_3"></a>Programming Considerations</h5>
+<div class="paragraph">
+<p>The BARRIER_VALUE packet defines dependencies for the packet processor to monitor. The packet processor will not launch any further packets until the BARRIER_VALUE packet is complete. A dependent signal is compared using a mask and value specified within the BARRIER_VALUE packet.</p>
+</div>
+<div class="paragraph">
+<p>The equation of the comparison operation is as follows:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>( [DEP_SIGNAL+8] &amp; MASK ) COND WAIT_VALUE</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>For clarity [DEP_SIGNAL+8] in the expression above is the 64 bit value stored in memory at the address DEP_SIGNAL+8 (ie the same location that barrier-OR and barrier-AND examine and that is decremented during completion signal processing, generically the signal’s present value).</p>
+</div>
+<div class="paragraph">
+<p>If the dependent signaling pointer has the value NULL the packet will exit the execution phase as though the comparison operation were satisfied.</p>
+</div>
+<div class="paragraph">
+<p>The execution phase for the BARRIER_VALUE packet is allowed to complete once the comparison operation is satisfied. The completion_signal will be signaled with an atomic decrementing operation in the completion phase. The packet processor must guarantee individual forward progress for BARRIER_VALUE packets that are at the front of an AQL queue.</p>
+</div>
+<div class="paragraph">
+<p>Programming Note:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Zeros must be written to reserved bits.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

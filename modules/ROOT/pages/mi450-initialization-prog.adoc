@@ -1,0 +1,9 @@
+:imagesdir: ./init/images
+
+== Initialization Programming
+
+ifndef::imagesdir[]
+:imagesdir: ./images
+endif::[]
+
+=== Section 1

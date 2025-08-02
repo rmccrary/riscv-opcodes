@@ -1,0 +1,47 @@
+root_level: 0
+component_versions: '*'
+asciidoc:
+  attributes:
+    #source-highlighter: rouge
+    #pdf-themesdir: ./assets
+    #pdf-theme: spec-theme.yml
+    #pdf-fontsdir: include/fonts
+    #stem: latexmath
+    mathematical:
+      format: svg
+    failure:
+      level: ERROR
+    copyright: 2025 Advanced Micro Devices
+    #pdf-page-size: Letter
+    hyphenate:
+    hyphens: en_us
+    chapter-signifier:
+    #WaveDromEditorApp: app/wavedrom-editor.app
+    imagesoutdir: images
+    imagesdir: images
+    table-stripes: odd
+    #:source-highlighter: pygments.rb
+    doctype: book
+    toc: macro
+    ##toclevels: 3
+    mathematical-format: svg
+    failure-level: ERROR
+    #source-highlighter: rouge
+    #pdf-themesdir: ./assets
+    pdf-theme: include/themes/spec-theme.yml
+    ## FIX  pdf-fontsdir: include/fonts;GEM_FONTS_DIR
+    stem: asciimath
+  
+
+# Example antora-assembler.yml
+#component_versions:
+#  names: [ 'my-component' ]
+#  assembly:
+#    section_merge_strategy: fuse
+#build:
+#  keep_source: true
+
+build:
+  dir: build/assembler
+  #command:  bundle exec asciidoctor-pdf --trace --sourcemap 
+  command: asciidoctor-pdf  -a outlinelevel=5 -a toc=macro   --attribute mathematical-format=svg --failure-level=ERROR --require=asciidoctor-diagram --require=text-hyphen --require=asciidoctor-diagram/wavedrom --require=asciimath --require=mathematical --require=asciidoctor-mathematical 

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/control/pages/mi450-control-acronyms.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<table class="tableblock frame-all grid-all fit-content">
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Acronym</th>
+<th class="tableblock halign-left valign-top">Name of structure, block, or component</th>
+<th class="tableblock halign-left valign-top">Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ACE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Asynchronous Compute Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Up to 8 of them in CPC</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ADC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Asynchronous Dispatch Controller</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hardware block that unrolls dispatches</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Back Compatible</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compatibility of GPU generations</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CAM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Content-Addressable Memory</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A very-high-speed machine that delivers output from a programable memory based an address look-up</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Color Buffer or Blender</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel Color blender and output</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Constant Engine Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Internal RISC microprocessor in AMD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CH</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Central Hub</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics core central fabric hub</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common unit for CPG, CPF and CPC</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPAXI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command Processor AXI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Doorbell support module for the CP and other blocks</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compute Command Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compute support containing ACE units</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fetch Command Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Data Fetch support</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Command Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics support</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compute Shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">API legacy shader Dx12/OpenCL/HSA</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CSG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compute Shader/Graphics Engine = GCS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">D3D Graphics/Compute shader Engine</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compute Unit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An organization of compute resources that share a memory allocation in LDS for access by all the work items in a work group</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">D$</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalar Data Cache</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Data cache for scalar unit access</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Depth-Stencil Buffer block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel Depth-stencil test and output</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dispatch Controller</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unrolls and spawns workgroups of a kernel dispatch</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DDID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Draw Dispatch ID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Refers to logic that tracks the location of the draw or dispatch in an indirect buffer</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Direct Memory Access</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common IT acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Double Word</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IT acronym (32-bit in x86 CPU, and AMD GPUs)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">EOI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">End Of Instance</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sync token</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ES</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Export Shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD shader stage used for GS processing</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">F32</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RISC Processor Core for CP and other blocks</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD HW &amp; Firmware</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Core</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD corporate acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GCR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Cache Rinse</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX module that handles invalidations of caches</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GCS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics/Compute Shader = GCS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">D3D Graphics/Computer shader Engine</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GDS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Global Data Share memory unit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU memory module</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geometry Engine (replaces WD, IA and VGT)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Combines geometry fixed function support</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics in AMD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corporate acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GL</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenGL API format</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compatibility format</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GL1, GL2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Data Caches L1 and L2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU L1/L2 Data Caches in memory hierarchy</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General purpose registers (Shader)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">vGPR and sGPR versions</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Processing Unit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GRBM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Graphics Register Bus Manager</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD GFX hardware</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geometry shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common API geometry shader stage</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SOG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">State Object Group</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PM4 packet for indirect state data load</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">HP3D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">High Performance 3D engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dual graphics pipeline CP frontend</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">HS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hull shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common API surface shader stage</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">I$</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Instruction Cache</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader Instruction Cache</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Input Assembler</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Assembling vertex/primitive data</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Instruction Buffer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Buffer to stage Instruction consumption (SQ, CP)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Instruction Store</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Instruction prefetch buffer</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ISA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Instruction Set Architecture</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPU or GPU</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">KMD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kernel Mode Driver</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU support</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">LDS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Local data Share memory unit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inside each CU</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ME</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Micro Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Internal RISC microprocessor in AMD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NGDI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Next Generation Draw Indirect</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Optimized indirect draw architecture</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NGG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Next Generation Geometry</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corporate acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">NGGP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Next Generation Geometry Pipeline</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corporate acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Primitive Assembler</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For rasterization</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PARAM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader export type</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Export operation that will write data to fixed function parameter cache storage</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PBB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Primitive Batch Binner</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pre-Scan converter unit that traverses primitives multiple times in bin order</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PC*</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parameter Cache* (in GPU pipeline)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Dedicated memory unit or part of L2 cache</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Program Counter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Physical Function</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SR-IOV Physical Function</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PFB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Packet Filtering Block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Discards redundant state updates and registers</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PFP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PreFetch Parser</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CP first packet parser</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PM4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD GPU Packet</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Proprietary AMD packet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">POPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Primitive ordered Pixel Shading</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A rendering method that allows shader access to Unordered Access Views (UAV)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">POS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Position export type</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Export operation that will write data to fixed function position buffer storage</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel Pipe</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel processing hardware</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common API shader to process pixels</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PSR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel Staging registers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pre shader launch storage of data to be loaded into pixel vGPRs.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource Arbiter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Responsible for checking and selecting launching wavefronts resources</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Render Backend block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU depth and color processing blocks</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RGBA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Red, Green, Blue, Alpha</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel color components</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Runtime Low-Power Controller</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provides power and hypervisor controls of the GFX pipeline</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RMI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RB Memory Interface</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consolidation of CB and DB connection to GFX data fabric</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RS64</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RISC-V 64-bit Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD HW &amp; Firmware</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader Array</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A collection of WGP that share a GL1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SALU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalar ALU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Operates in parallel with VALU</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scan Converter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geometry to pixel conversion block</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SCF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scan Converter Frontend</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geometry to pixel conversion - rasterizer</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SCB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scan Converter Backend</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pixel unit that controls depth processing and packing of surviving quads for pixel waves</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDMA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System Direct Memory Access block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Standalone system DMA units for data movement</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalable Data Fabric for SoC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SOC15 component for on-chip communications</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SDP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalable Data Port</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SOC15 component for SDF interface</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Complex of one or two Shader Arrays</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SIMD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Single Instruction Multiple Data</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SGPR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalar GPR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">General purpose registers</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SMEM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalar memory operation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scalar Unit memory access instructions</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SoC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System on Chip</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SPI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader Pipe Input block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shader system input and tracking unit</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQ</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sequencer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Main unit for instruction scheduling in shader system</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sequencer Caches (I$ +D$)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contains both instruction $ and data $</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQG</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sequencer Global Unit</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unit in SPI to execute thread trace and messages from the SQ in the SE</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tessellation Factors</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Patch tessellation factors</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Thread Trace tool</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD debugging tool</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">UHD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ultra-High Definition</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Display technology acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">UTC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unified Translation Cache L0/L1/L2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Supports both CPU and GPU allocated pages</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VALU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector ALU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ALU in SIMD unit</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Virtual Function</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SR-IOV virtual function</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VGPR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector General Purpose Registers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector register file</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VGT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vertex Grouper and Tessellator</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AMD GFX hardware block</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VMEM</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vector Memory operations</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ISA for Load/Store operations</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VMID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Virtual Memory ID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Container identifier for page table identification for process running on the GPU</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Virtual Reality</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Commonly used visualization acronym</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Vertex Shader</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Common API vertex shader stage</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WD</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Work Distributor (replaced by GE functions)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Executes draw or dispatch commands from a graphics ring</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WGP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Work Group Processor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A collection of resources of multiple CUs to execute a work group of work items with a shared memory allocation</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WGS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Work Graph Scheduler</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A processor and associated dispatch controller placed on the SED</p></td>
+</tr>
+</tbody>
+</table>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MI400 AIGC EDC Controller Programming Guide :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../index.html">Programming Guide</a></li>
+    <li><a href="MI400_AIGC_EDC_Controller_Programming_Guide.html">MI400 AIGC EDC Controller Programming Guide</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/MI400_AIGC_EDC_Controller_Programming_Guide.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">MI400 AIGC EDC Controller Programming Guide</h1>
+<div class="sect1">
+<h2 id="_introduction"><a class="anchor" href="#_introduction"></a>1. Introduction</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The following document describes EDC Controller programming sequence.</p>
+</div>
+<div class="paragraph">
+<p>CAC based EDC controller is an intelligent hardware which allows short periods of maximum activity, but can reduce current through throttling (reduced activity) to keep the sustained current below the EDC spec. The hardware must correct the current on a timescale much faster than the VRM response frequency, e.g. &lt;1us or &lt;~500 clock cycles.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_edc_controller_programming_sequence"><a class="anchor" href="#_edc_controller_programming_sequence"></a>2. EDC Controller Programming Sequence</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In EDC controller hardware, some control registers are static setting which will not change on the fly, such as CAC weight registers. While some registers settings are linked with V/F setting, so these registers need to be dynamically updated if V/F setting changes. Generally constant time parameter which is counted by GFX clock need to be dynamically updated when GFX clock frequency changed. The programming sequence includes two parts, the first part is setup static registers in the initialization phase, and 2<sup>nd</sup> part is dynamically update some registers for DPM state(V/F) up/down switch.</p>
+</div>
+<div class="sect2">
+<h3 id="_initialization"><a class="anchor" href="#_initialization"></a>2.1. Initialization</h3>
+<div class="paragraph">
+<p>EDC control hardware mainly consists of CAC based power estimation, EDC detection algorithm and stall/FCS stretch response logic, following sequence will setup this logic one by one, and finally set enable bit to trigger all logics, which means EDC controller starts working.</p>
+</div>
+<div class="imageblock unresolved">
+<div class="content">
+<img src="MI400_CAC_ECD_Flow_Chart.svg" alt="MI400 CAC ECD Flow Chart">
+</div>
+</div>
+<div class="sect3">
+<h4 id="_normally_enable_gl2cc_broadcast_write_feature"><a class="anchor" href="#_normally_enable_gl2cc_broadcast_write_feature"></a>2.1.1. <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-how-to-program-aigc_cac-weight-registers">Normally Enable GL2CC Broadcast Write feature</a></h4>
+<div class="paragraph">
+<p>Since we don&#8217;t have registers (rbiu file) in GL2CC_CAC, and the AIGC_CAC controls all the control signals locally present in GL2CC_CACs, we don&#8217;t need this feature.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_program_power_estimation_logic"><a class="anchor" href="#_program_power_estimation_logic"></a>2.1.2. Program Power Estimation Logic</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set CAC signals' weight</p>
+<div class="paragraph">
+<p>All weight register fields are listed in Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-weight-register-fields-lists-tbd">Weight Register Fields Lists (TBD)</a>. In MI400, all CAC weight registers are direct registers.</p>
+</div>
+</li>
+<li>
+<p>Set CAC_WINDOW and TDP_WINDOW for AIGC_CAC, need to program AIGC_CAC_CTRL_1 to same value.</p>
+<div class="paragraph">
+<p><strong>Minimum CAC_WINDOW = roundup(4*T_gfxclk/T_refclk) //T_gfxclk and T_refclk mean GFXCLK and REFCLK period separately. Here 4 is the CAC adder pipeline cycles.</strong></p>
+</div>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_1.CAC_WINDOW = 0x8 //Counts in REFCLK, 100MHz for dGPU/MI400. For 25Mhz REFCLK project, HW support min CAC_WINDOW as 2.</p>
+</div>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_1.TDP_WINDOW = 0x1 //Multiple of CAC_WINDOW</p>
+</div>
+</li>
+<li>
+<p>Set AIGC_CAC register to enable aggregator counter for AIGC EDC detection. //Can skip this step, as by default AIGC aggregator counters are enabled for AIGC EDC detection.</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_2.AIGC_AGGR_ACC_EN = 0x1</p>
+</div>
+</li>
+<li>
+<p>Enable local_cac logic</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_2. AIGC_LCAC_ENABLE = 0x1 // AIGC level global enable bits for all LCAC instances</p>
+</div>
+</li>
+<li>
+<p>Enable AIGC_CAC accumulator logic</p>
+<div class="paragraph">
+<p>Set AIGC_CAC_CTRL_2.AIGC_CAC_ENABLE = 0x1</p>
+</div>
+</li>
+<li>
+<p>Select which EDC throttle algorithm to pick</p>
+<div class="paragraph">
+<p>Set AIGC_THROTTLE_CTRL2.EDC_POWER_DELTA_ALGO2_EN = 0x0. Enable legacy EDC algorithm.</p>
+</div>
+<div class="paragraph">
+<p>Set AIGC_THROTTLE_CTRL2.EDC_POWER_DELTA_ALGO2_EN = 0x1, this will enable the new algorithm to calculate throttle levels and FCS stretch explained in section 5.2.3.2 of //gpu/doc/soc_arch/spec/feature/PwrMgt/MI400/XCAC/MI450_XCAC_Functional_Spec.docx</p>
+</div>
+<div class="paragraph">
+<p>Run mode A and mode B (defined below) with both possible values.</p>
+</div>
+</li>
+<li>
+<p>Enable/disable 16-bit CAC_Scale multiplier</p>
+<div class="paragraph">
+<p>Set AIGC_EDC_WEIGHTED_DATA_MULTIPLIER.CAC_SCALING_EN = 0x0: CAC Scaling disable; 0x1: CAC Scaling Enable</p>
+</div>
+<div class="paragraph">
+<p>Run mode A and mode B (defined below) with both possible values.</p>
+</div>
+<div class="paragraph">
+<p>Note, in case a CAC signal need to be excluded when estimating power, can set its weight to zero.</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, power estimation logic is ready, although, it won&#8217;t start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1 or DIDT_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_program_edc_detection_logic"><a class="anchor" href="#_program_edc_detection_logic"></a>2.1.3. Program EDC Detection Logic</h4>
+<div class="paragraph">
+<p>Which programming sequence to follow is up to which detection algorithm to run and which response mechanism to apply.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 31%;">
+<col style="width: 28%;">
+<col style="width: 41%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Detection Algorithm</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Response Mechanism</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Programming Sequence</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><div class="content"><div class="paragraph">
+<p>Mode A<br>
+calculating rolling power delta to detect EDC issue</p>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC EDC Stall GFX Engine (Programmable Patterns)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-programmable-patterns">Mode A + Stall GFX (Programmable Patterns) Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC EDC Stall GFX Engine (Fixed Patterns)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-fixed-patterns">Mode A + Stall GFX (Fixed Patterns) Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Static Stretch GFX Clock</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stretch-clock">Mode A + Stretch Clock Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="3"><div class="content"><div class="paragraph">
+<p>Mode B<br>
+calculating AIGC average CAC to detect EDC issue</p>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC EDC Stall GFX Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-programmable-patterns">Mode B + Stall GFX (Programmable Patterns) Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC EDC Stall GFX Engine (Fixed Patterns)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-fixed-patterns">Mode B + Stall GFX (Fixed Patterns) Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Static Stretch GFX Clock</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stretch-clock">Mode B + Stretch Clock Sequence</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>In MI400, prefer to use Mode B + Static Stretch GFX Clock approach, if not enough to control EDC current, would use Mode B + Static Stretch GFX Clock approach + AIGC EDC stall GFX engine.</p>
+</div>
+<div class="paragraph">
+<p>Run Mode A with AIGC_EDC_STRETCH_CTRL.ROLLING_POWER_MODE as 0x0 and 0x1.</p>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-programmable-patterns"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-programmable-patterns"></a>Mode A + Stall GFX (Programmable Patterns)</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode A</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0 // by default, legacy mode</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums">EDC_CREDIT_SHIFT_BIT_NUMS</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, like GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set AIGC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI</p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from rolling power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.</p>
+</div>
+</li>
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option 5.1 with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option 5.1</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option 5.2</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+<div class="paragraph">
+<p><strong>//Note for stall GFX mechanism, currently HW supports below two options when releasing EDC stall. If you want to use legacy option, you don&#8217;t need to set below settings from step 6 to 10</strong><br>
+<strong>Legacy Option: Immediately release EDC stall when EDC issue is gone.</strong><br>
+<strong>New Option: Gradually release EDC stall when EDC issue is gone.</strong></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="6">
+<li>
+<p>Set new option 2 to gradually release EDC stall when EDC issue is gone</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option</p>
+</div>
+</li>
+<li>
+<p>Set programmable pattern mode</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode</p>
+</div>
+<div class="paragraph">
+<p>//Note, PATTERN_MODE setting is reused by PCC, PWRBRK and EDC controller. Normally PCC and PWRBRK will use pattern_mode = 0x1. Before setting PATTERN_MODE, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change PATTERN_MODE to avoid impacting PCC or PWRBRK feature. So, if PCC/PWRBRK is enabled, please follow same PATTERN_MODE selection for EDC controller. That means if PATTERN_MODE is set to 0x1, please use legacy programmable option from step 1 to step 5 or follow "<a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-fixed-patterns">Mode A + Stall GFX (Fixed Patterns)</a>" part for EDC fixed pattern mode programming.</p>
+</div>
+</li>
+<li>
+<p>Set release timer in AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK.</p>
+<div class="paragraph">
+<p>Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)</p>
+</div>
+</li>
+<li>
+<p>Set release start step. For new option, when EDC issue is gone, it will gradually release stall pattern.</p>
+<div class="paragraph">
+<p>Release pattern is different with stall pattern. There are 19 fixed patterns defined in design with throttle rate from 5% to 95%. For fix pattern N (N from 1 to 19), it&#8217;s throttle rate is N * 5%. There are 7 programmable stall patterns (EDC_STALL_PATTERN_1~7). For each stall pattern, need to set proper release start step. If skip this step, there will no release control which means when EDC issue is gone, it will directly switch to no stall status.</p>
+</div>
+<div class="paragraph">
+<p>START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_1 = roundup(Throttle_rate(EDC_STALL_PATTERN_1)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_2 = roundup(Throttle_rate(EDC_STALL_PATTERN_2)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_3 = roundup(Throttle_rate(EDC_STALL_PATTERN_3)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_4 = roundup(Throttle_rate(EDC_STALL_PATTERN_4)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_5 = roundup(Throttle_rate(EDC_STALL_PATTERN_5)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_6 = roundup(Throttle_rate(EDC_STALL_PATTERN_6)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_7 = roundup(Throttle_rate(EDC_STALL_PATTERN_7)/5%) - 1</p>
+</div>
+</li>
+<li>
+<p>Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_PERF_COUNTER_EN = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-fixed-patterns"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stall-gfx-fixed-patterns"></a>Mode A + Stall GFX (Fixed Patterns)</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode A</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0 // by default, legacy mode</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums">EDC_CREDIT_SHIFT_BIT_NUMS</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set AIGC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-max_hysteresis">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI<br></p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from rolling power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.</p>
+</div>
+</li>
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option 5.1 with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option 5.1</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option 5.2</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.</p>
+</div>
+</li>
+<li>
+<p>Selection new GFX stall option with release control</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option</p>
+</div>
+</li>
+<li>
+<p>Set fixed pattern mode</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode</p>
+</div>
+</li>
+<li>
+<p>Set EDC fixed pattern mode setting</p>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_STEP_INTERVAL //EDC_STEP_INTERVAL is defined on REFCLK domain, it determines the interval that FSM switches to next pattern with higher throttle rate.</p>
+</div>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_BEGIN_STEP = roundup(min_throttle_rate/5%) //This register defines the initial min throttle rate that EDC issue is engaged.</p>
+</div>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_END_STEP = roundup(max_throttle_rate/5%) //This register defines the max throttle rate that EDC controller can apply. Please note that EDC_END_STEP should not be programmed to 20 which stands for 100% throttle rate (5% * 20).</p>
+</div>
+</li>
+<li>
+<p>Set release timer in AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)</p>
+</div>
+</li>
+<li>
+<p>Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_PERF_COUNTER_EN = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stretch-clock"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-a-stretch-clock"></a>Mode A + Stretch Clock</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode A</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums">EDC_CREDIT_SHIFT_BIT_NUMS</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI<br></p>
+</div>
+</li>
+<li>
+<p>Set hysteresis to assure stretch request signal assertion longer than at least one Ref clock cycle, regarding how to calculate max_hysteresis, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-max_hysteresis">MAX_HYSTERESIS</a></p>
+<div class="paragraph">
+<p>EDC_HYSTERESIS_CNTL.MAX_HYSTERESIS = 0x1</p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from rolling power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.</p>
+</div>
+</li>
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option a with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option a</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option b</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-programmable-patterns"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-programmable-patterns"></a>Mode B + Stall GFX (Programmable Patterns)</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode B</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums">EDC_CREDIT_SHIFT_BIT_NUMS</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set average time window, regarding how to calculate average window, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window">CAC Average Window</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_AVGDIV</p>
+</div>
+</li>
+<li>
+<p>Set AIGC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI</p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from average power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+<div class="olist aribic">
+<ol class="aribic" start="6">
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option 5.1 with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option 5.1</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option 5.2</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.</p>
+</div>
+<div class="paragraph">
+<p><strong>//Note for stall GFX mechanism, currently HW supports below two options when releasing EDC stall. If you want to use legacy option, you don&#8217;t need to set below settings from step 7 to 11</strong><br>
+<strong>Legacy Option: Immediately release EDC stall when EDC issue is gone.</strong><br>
+<strong>New Option: Gradually release EDC stall when EDC issue is gone.</strong></p>
+</div>
+</li>
+<li>
+<p>Set new option 2 to gradually release EDC stall when EDC issue is gone</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option</p>
+</div>
+</li>
+<li>
+<p>Set programmable pattern mode</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode</p>
+</div>
+<div class="paragraph">
+<p>//Note,] PATTERN_MODE setting is reused by PCC, PWRBRK and EDC controller. Normally PCC and PWRBRK will use pattern_mode = 0x1. Before setting PATTERN_MODE, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change PATTERN_MODE to avoid impacting PCC or PWRBRK feature. So, if PCC/PWRBRK is enabled, please follow same PATTERN_MODE selection for EDC controller. That means if PATTERN_MODE is set to 0x1, please use legacy programmable option from step 1 to step 5 or follow "<a href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-fixed-patterns">Mode B + Stall GFX (Fixed Patterns)</a>" part for EDC fixed pattern mode programming.</p>
+</div>
+</li>
+<li>
+<p>Set release timer in AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)</p>
+</div>
+</li>
+<li>
+<p>Set release start step. For new option, when EDC issue is gone, it will gradually release stall pattern. Release pattern is different with stall pattern. There are 19 fixed patterns defined in design with throttle rate from 5% to 95%. For fix pattern N (N from 1 to 19), it&#8217;s throttle rate is N * 5%. There are 7 programmable stall patterns (EDC_STALL_PATTERN_1~7). For each stall pattern, need to set proper release start step. If skip this step, there will no release control which means when EDC issue is gone, it will directly switch to no stall status.</p>
+<div class="paragraph">
+<p>START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_1 = roundup(Throttle_rate(EDC_STALL_PATTERN_1)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_2 = roundup(Throttle_rate(EDC_STALL_PATTERN_2)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_3 = roundup(Throttle_rate(EDC_STALL_PATTERN_3)/5%) - 1<br>
+START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_4 = roundup(Throttle_rate(EDC_STALL_PATTERN_4)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_5 = roundup(Throttle_rate(EDC_STALL_PATTERN_5)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_6 = roundup(Throttle_rate(EDC_STALL_PATTERN_6)/5%) - 1<br>
+START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_7 = roundup(Throttle_rate(EDC_STALL_PATTERN_7)/5%) - 1</p>
+</div>
+</li>
+<li>
+<p>Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_PERF_COUNTER_EN = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-fixed-patterns"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stall-gfx-fixed-patterns"></a>Mode B + Stall GFX (Fixed Patterns)</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode B</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums">EDC_CREDIT_SHIFT_BIT_NUMS</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set average time window, regarding how to calculate average window, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window">CAC Average Window</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_AVGDIV</p>
+</div>
+</li>
+<li>
+<p>Set AIGC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI<br></p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from average power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value</p>
+</div>
+</li>
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option 5.1 with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option 5.1</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option 5.2</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.</p>
+</div>
+</li>
+<li>
+<p>Selection new GFX stall option with release control</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option</p>
+</div>
+</li>
+<li>
+<p>Set fixed pattern mode</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode</p>
+</div>
+</li>
+<li>
+<p>Set EDC fixed pattern mode setting</p>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_STEP_INTERVAL //EDC_STEP_INTERVAL is defined on REFCLK domain, it determines the interval that FSM switches to next pattern with higher throttle rate.</p>
+</div>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_BEGIN_STEP = roundup(min_throttle_rate/5%) //This register defines the initial min throttle rate that EDC issue is engaged.</p>
+</div>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_CTRL. EDC_END_STEP = roundup(max_throttle_rate/5%) //This register defines the max throttle rate that EDC controller can apply. Please note that EDC_END_STEP should not be programmed to 20 which stands for 100% throttle rate (5% * 20).</p>
+</div>
+</li>
+<li>
+<p>Set release timer in AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of AIGC_THROTTLE_CTRL.PCC_STALL_EN and AIGC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON&#8217;T change AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)</p>
+</div>
+</li>
+<li>
+<p>Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_PERF_COUNTER_EN = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stretch-clock"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-mode-b-stretch-clock"></a>Mode B + Stretch Clock</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set AIGC EDC detection mode B</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1</p>
+</div>
+</li>
+<li>
+<p>Set power aggregator right shift bit nums to avoid overflow</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0</p>
+</div>
+<div class="paragraph">
+<p>//NOTE: This register field is used for right shifting the aggregated acc counters in AIGC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only AIGC_EDC_THRESHOLD_LO is programmed. In MI400, we extend internal EDC accumulation counter and THRESHOLD to 64 bits. So, if both AIGC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use AIGC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.</p>
+</div>
+</li>
+<li>
+<p>Set average time window, regarding how to calculate average window, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window">CAC Average Window</a></p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL. EDC_AVGDIV</p>
+</div>
+</li>
+<li>
+<p>Set AIGC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation">AIGC EDC CAC Threshold</a></p>
+<div class="paragraph">
+<p>//NOTE: AIGC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by AIGC_EDC_STRETCH_THRESHOLD. But in HW we keep AIGC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use AIGC_EDC_STRETCH_THRESHOLD. Need to program same value for AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_THRESHOLD_HI<br>
+AIGC_EDC_STRETCH_THRESHOLD_LO //Set same value as AIGC_EDC_THRESHOLD_LO<br>
+AIGC_EDC_STRETCH_THRESHOLD_HI //Set same value as AIGC_EDC_THRESHOLD_HI<br></p>
+</div>
+</li>
+<li>
+<p>Set which 3 bits are extracted from average power delta to generate throttle_level</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value</p>
+</div>
+</li>
+<li>
+<p>Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest using Option 5.1 with simple setting.</p>
+<div class="paragraph">
+<p><span class="underline">Option 5.1</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1</p>
+</div>
+<div class="paragraph">
+<p><span class="underline">Option 5.2</span><br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0<br>
+EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU.<br></p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC detection logic is ready while not start working until AIGC EDC controller enable bit is set (AIGC_EDC_CTRL.EDC_EN = 0x1)</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_program_edc_response_logic"><a class="anchor" href="#_program_edc_response_logic"></a>2.1.4. Program EDC Response Logic</h4>
+<div class="paragraph">
+<p>Hardware provides two response mechanism to mitigate EDC issue, one is stall GFX engine, another is static stretch GFX clock frequency. Which programming sequence to follow is up to which response mechanism is applied.</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 75%;">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Response Mechanism</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Programming Sequence</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIGC EDC Stall GFX Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-aigc-edc-stall-gfx-for-mode-a-and-mode-b">AIGC EDC Stall GFX Sequence</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Static Stretch GFX Clock</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#MI400_AIGC_EDC_Controller_Programming_Guide-stretch-gfx-clock">Stretch GFX Clock Sequence</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Basically, suggest using Static Stretch GFX Clock approach, if not enough to control EDC current, would add AIGC EDC to stall GFX engine.</p>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-aigc-edc-stall-gfx-for-mode-a-and-mode-b"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-aigc-edc-stall-gfx-for-mode-a-and-mode-b"></a>AIGC EDC Stall GFX //For Mode A and Mode B</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set stall patterns value, regarding which pattern settings are good, need to estimate max stall rate and fine tune on silicon to <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-how-to-estimate-and-fine-tune-stall-pattern">get appropriate stall pattern settings</a>. AIGC EDC stall pattern registers are defined in AIGC_CAC side.</p>
+<div class="paragraph">
+<p>EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_1<br>
+EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_2<br>
+EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_3<br>
+EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_4<br>
+EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_5<br>
+EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_6<br>
+EDC_STALL_PATTERN_7.EDC_STALL_PATTERN_7</p>
+</div>
+</li>
+<li>
+<p>Set stall pattern length, need to fine tune silicon to get appropriate stall pattern settings.</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_THROTTLE_PATTERN_BIT_NUMS</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, AIGC EDC stall response logic is started.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="MI400_AIGC_EDC_Controller_Programming_Guide-stretch-gfx-clock"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-stretch-gfx-clock"></a>Stretch GFX Clock</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Enable EDC controller output stretch clock request.</p>
+<div class="paragraph">
+<p>AIGC_EDC_STRETCH_CTRL.EDC_STRETCH_EN = 0x1</p>
+</div>
+</li>
+<li>
+<p>Please refer to GDFLL/DFLL MAS for static clock stretch setting.</p>
+<div class="paragraph">
+<p>//gfxip/MI400/doc/block/gdfll/MI400_GDFLL_MAS.docx</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, stretch clock response logic is started.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_enable_edc_controller"><a class="anchor" href="#_enable_edc_controller"></a>2.1.5. Enable EDC Controller</h4>
+<div class="sect4">
+<h5 id="_enable_aigc_edc_controller_for_mode_a_b"><a class="anchor" href="#_enable_aigc_edc_controller_for_mode_a_b"></a>Enable AIGC EDC Controller //for Mode A, B</h5>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Issue software reset to AIGC EDC controller</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_SW_RST = 0x1<br>
+Wait at least 10 GFX clock cycles<br>
+AIGC_EDC_CTRL.EDC_SW_RST = 0x0</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note, each time need re-enable AIGC EDC controller, prior to set enable bit, require issue software reset to AIGC EDC controller.</p>
+</div>
+<div class="olist aribic">
+<ol class="aribic" start="2">
+<li>
+<p>Enable new option for GFX stall which will gradually release stall pattern when EDC issue is gone. If you&#8217;re using legacy option, please skip this step</p>
+<div class="paragraph">
+<p>AIGC_THROTTLE_CTRL.AIGC_EDC_STALL_EN = 0x1</p>
+</div>
+</li>
+<li>
+<p>Enable AIGC EDC controller</p>
+<div class="paragraph">
+<p>AIGC_EDC_CTRL.EDC_EN = 0x1</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Right now, entire AIGC EDC controller is started.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_dynamically_update_register_setting_per_dpm_state"><a class="anchor" href="#_dynamically_update_register_setting_per_dpm_state"></a>2.2. Dynamically update register setting per DPM state</h3>
+<div class="paragraph">
+<p>When P-state is switching upwards or downwards, need appropriate sequence to ensure the EDC issue is mitigated. But have to pay potential more perf hurt during P-state switching.</p>
+</div>
+<div class="paragraph">
+<p>For AIGC level EDC controller (Mode A, B), it is based on CAC aggregated counters during one CAC_WINDOW (defined in REFCLK). So AIGC level EDC threshold is not related to GFXCLK frequency. No need to program below registers.</p>
+</div>
+<div class="paragraph">
+<p>For AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD, they are not related to GFXCLK frequency. But if there is different EDC limitation for different DPM states, need to update AIGC_EDC_THRESHOLD and AIGC_EDC_STRETCH_THRESHOLD to match EDC limitation requirement at different DPM.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>AIGC_EDC_CLK_MONITOR_CTRL</p>
+</li>
+<li>
+<p>AIGC_EDC_STRETCH_CTRL.EDC_STRETCH_DELAY</p>
+</li>
+<li>
+<p>AIGC_EDC_STRETCH_CTRL.EDC_UNSTRETCH_DELAY</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><span class="red">Below Sections <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-strict-sequence">Strict sequence</a> and <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-optimized-sequence-for-mi400">Optimized sequence for MI400</a> will be followed when CAC EDC controller works on per GFX clock CAC counter which requires adjustment for EDC threshold if GFX clock changes, whereas AIGC EDC is based on aggregated value under a fixed window known as CAC_WINDOW.</span></p>
+</div>
+<div class="sect3">
+<h4 id="MI400_AIGC_EDC_Controller_Programming_Guide-strict-sequence"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-strict-sequence"></a>2.2.1. Strict sequence</h4>
+<div class="sect4">
+<h5 id="_p_state_up"><a class="anchor" href="#_p_state_up"></a>P-state up</h5>
+<div class="paragraph">
+<p>P-state up means switching to higher voltage and frequency, would get higher current. Software should first calculate/check if EDC is risk in next P-state. In case no EDC risk, do nothing, else to secure EDC issue, follow below steps.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Before up V/F, update below registers to match with new P-state (for Mode C only)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DIDT_EDC_CTRL. EDC_AVGDIV</p>
+</li>
+<li>
+<p>DIDT_EDC_THRESHOLD</p>
+</li>
+<li>
+<p>DIDT_EDC_STRETCH_THRESHOLD</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_p_state_down"><a class="anchor" href="#_p_state_down"></a>P-state down</h5>
+<div class="paragraph">
+<p>P-state down means switching to lower voltage and frequency, would get lower current. Software should first calculate/check if EDC is risk in next P-state. In case no EDC risk, disable EDC controller to save power and return, else to secure EDC issue, follow below steps.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>After down V/F, update below registers to match with new P-state (for Mode C only)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>DIDT_EDC_CTRL. EDC_AVGDIV</p>
+</li>
+<li>
+<p>DIDT_EDC_THRESHOLD</p>
+</li>
+<li>
+<p>DIDT_EDC_STRETCH_THRESHOLD</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="MI400_AIGC_EDC_Controller_Programming_Guide-optimized-sequence-for-mi400"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-optimized-sequence-for-mi400"></a>2.2.2. Optimized sequence for MI400</h4>
+<div class="paragraph">
+<p>We can simplify the sequence, the reason is only 2 highest P-states could get EDC issue, and the frequency of two P-state is close. Taking GFX10.3 projects for example, one is around 1.675Ghz and another is 1.4Ghz, so some time relevant parameter setting is same by applying 1.675Ghz or 1.4Ghz frequency. So only need to dynamically update EDC CAC threshold, all other registers as static setting is still fine for EDC control.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Move DIDT_EDC_CTRL. EDC_AVGDIV to static setting, basically use 1.4Ghz or 1.675Ghz to calculate AVGDIV get same value (for Mode C only)</p>
+<div class="paragraph">
+<p>e.g. 1us AVG_WINDOW, follow <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window">AVGDIV formula</a>,<br>
+Fset = 1.675Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(1000ns/(1/1.675Ghz))) = 10<br>
+Fset = 1.4Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(1000ns/(1/1.4Ghz))) = 10</p>
+</div>
+<div class="paragraph">
+<p>e.g. 0.5us AVG_WINDOW, follow <a href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window">AVGDIV formula</a>,<br>
+Fset = 1.675Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(500ns/(1/1.675Ghz))) = 9<br>
+Fset = 1.4Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(500ns/(1/1.4Ghz))) = 9</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="sect4">
+<h5 id="_p_state_up_2"><a class="anchor" href="#_p_state_up_2"></a>P-state up</h5>
+<div class="paragraph">
+<p>Before up V/F, update below registers to match with new P-state.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>DIDT_EDC_THRESHOLD</p>
+</li>
+<li>
+<p>DIDT_EDC_STRETCH_THRESHOLD</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_p_state_down_2"><a class="anchor" href="#_p_state_down_2"></a>P-state down</h5>
+<div class="paragraph">
+<p>After down V/F, update below registers to match with new P-state.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>DIDT_EDC_THRESHOLD</p>
+</li>
+<li>
+<p>DIDT_EDC_STRETCH_THRESHOLD</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_vddgfxgfxoff_feature_re_programming"><a class="anchor" href="#_vddgfxgfxoff_feature_re_programming"></a>2.3. VDDGFX/GFXOFF feature re-programming.</h3>
+<div class="paragraph">
+<p>MI400 AIGC_CAC doesn&#8217;t support VDDGFX/GFXOFF.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_debug_feature_soft_snap_for_cac_counter_alignment_between_hw_and_fw_reading"><a class="anchor" href="#_debug_feature_soft_snap_for_cac_counter_alignment_between_hw_and_fw_reading"></a>2.4. Debug feature (soft snap) for CAC counter alignment between HW and FW reading.</h3>
+<div class="paragraph">
+<p>To use CAC soft snap feature to trigger CAC_AGGR snap, need to program below registers.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Program SOFT_CTRL_ENABLE bit for AIGC_CAC</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Reg_write AIGC_CAC_CTRL_2.CAC_SOFT_CTRL_ENABLE 0x1</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>For each time that FW wants to read out AIGC_CAC_ACC counters from HW, it needs to program SOFT_SNAP bit in AIGC_CAC. Write SOFT_SNAP to 1 will generate a pulse which will trigger CAC_ACC snap in HW.</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Reg_write AIGC_CAC_SOFT_CTRL.CAC_SOFT_SNAP 0x1</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_appendix"><a class="anchor" href="#_appendix"></a>3. Appendix</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-how-to-program-aigc_cac-weight-registers"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-how-to-program-aigc_cac-weight-registers"></a>3.1. How to program AIGC_CAC weight registers</h3>
+<div class="paragraph">
+<p>CAC weights are direct registers which can be accessed through GRBM bus.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cac_weight_unit_and_weight_register_scaling"><a class="anchor" href="#_cac_weight_unit_and_weight_register_scaling"></a>3.2. CAC weight unit and weight register scaling</h3>
+<div class="paragraph">
+<p>Physically CAC unit is pF, here CAC counterweight unit is nF*nS, i.e. nanosecond * nanofarad.</p>
+</div>
+<div class="paragraph">
+<p>The CAC weight register width is 16bits, to translate CAC weight to digital data, define scaling factor CACWEIGHTSF, to get highest digital precision, the CACWIGHTSF is calculated by below steps.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Get max weight from all CAC signals weight.</p>
+<div class="paragraph">
+<p><strong>max_weight = max value in all CAC weight</strong></p>
+</div>
+</li>
+<li>
+<p>Get CACWEIGHTSF</p>
+<div class="paragraph">
+<p><strong>CACWEIGHTSF = RoundDown( (2^16-1)/ max_weight)</strong></p>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>After get weight scaling factor, apply it to each CAC weight to get individual weight register value, i.e. 16bits digital data.</p>
+</div>
+<div class="paragraph">
+<p>Need do pre-silicon PTPX power estimation or post silicon CAC/power correlation to find proper weights setting. Currently we mainly rely on post silicon weights tunning.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-weight-register-fields-lists-tbd"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-weight-register-fields-lists-tbd"></a>3.3. Weight Register Fields Lists (TBD)</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 44%;">
+<col style="width: 33%;">
+<col style="width: 10%;">
+<col style="width: 13%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>AIGC_CAC Register Name</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Field Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Width</strong></th>
+<th class="tableblock halign-center valign-top"><strong>Value</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top" rowspan="2"><p class="tableblock">AIGC_CAC_WEIGHT_GL2CC_5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WEIGHT_GL2CC_SIG11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">TBD</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_equivalent_voltage_and_frequency"><a class="anchor" href="#_equivalent_voltage_and_frequency"></a>3.4. Equivalent Voltage and Frequency</h3>
+<div class="paragraph">
+<p>Please refer to below draw, the voltage on the silicon is variable along with workload. And with DFLL feature enabled, the frequency is also adaptively stretched along with voltage droop amount. When running high workload application, the large current draw through Load line will cause DC droop, thus cause clock stretch. To reflect DC droop and clock stretch, here define scale factor to calculate equivalent voltage and frequency on silicon device for most stressful workload. Note not take care fast AC droop here.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>SF_vol for GFX voltage scaling</p>
+</li>
+<li>
+<p>So GFX equivalent voltage V_equiv = V_set * SF_vol // SF_vol &#8656; 1</p>
+</li>
+<li>
+<p>SF_freq for GFX clock frequency scaling</p>
+</li>
+<li>
+<p>So GFX equivalent frequency Freq_equiv = F_set * SF_freq // approximatively SF_freq = SF_vol</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Can polling PSM average counter to calculate SF_vol by running most stressful workload.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/MI400_AIGC_EDC_Controller_Programming_Guide_image1.svg" alt="MI400 AIGC EDC Controller Programming Guide image1" width="559" height="201">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-cac-average-window"></a>3.5. CAC Average Window</h3>
+<div class="paragraph">
+<p>For AIGC level EDC controller, it is based on CAC counters during one CAC_WINDOW. AIGC_EDC_CTRL.EDC_AVGDIV can be set to 0.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-credit-shift-bit-nums"></a>3.6. EDC_CREDIT_SHIFT_BIT_NUMS</h3>
+<div class="paragraph">
+<p>Please follow below formula to check whether there is overflow risk for aggregated CAC counters based on current CAC_WINDOW setting. If there is overflow risk, need to set proper EDC_CREDIT_SHIFT_BIT_NUMS.</p>
+</div>
+<div class="paragraph">
+<p>If only using 32-bit EDC_THRESHOLD_LO:</p>
+</div>
+<div class="paragraph">
+<p><strong>EDC_CREDIT_SHIFT_BIT_NUMS =</strong><br>
+<strong>Roundup {LOG2[(Sum (AIGC_CAC_WEIGHT)) * CAC_WINDOW</strong>(T_refclk/T_gfxclk)/2^32]}*</p>
+</div>
+<div class="paragraph">
+<p>If using 64-bit EDC_THRESHOLD_LO/HI:</p>
+</div>
+<div class="paragraph">
+<p><strong>EDC_CREDIT_SHIFT_BIT_NUMS =</strong><br>
+<strong>Roundup {LOG2[(Sum (AIGC_CAC_WEIGHT)) * CAC_WINDOW</strong>(T_refclk/T_gfxclk)/2^64]}*</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-edc-cac-threshold-calculation"></a>3.7. EDC CAC THRESHOLD CALCULATION</h3>
+<div class="paragraph">
+<p>CAC aggregated counters during TDP_WINDOW are tracked in below registers. Need to first get accurate correlation between CAC counters and silicon power/current, then get proper EDC_THRESHOLD setting. Normally during post silicon bring up, will shmoo EDC_THRESHOLD to get proper setting.</p>
+</div>
+<div class="paragraph">
+<p>AIGC_CAC_AGGR_LOWER //CAC counters for AIGC blocks<br>
+AIGC_CAC_AGGR_UPPER //CAC counters for AIGC blocks</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-max_hysteresis"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-max_hysteresis"></a>3.8. MAX_HYSTERESIS</h3>
+<div class="paragraph">
+<p>EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain, once EDC_stretch signal is asserted, it will last for at least 1 CAC_WINDOW. Setting MAX_HYSTERESIS to get raw EDC_stretch. Setting it to 0 will disable EDC_stretch.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="MI400_AIGC_EDC_Controller_Programming_Guide-how-to-estimate-and-fine-tune-stall-pattern"><a class="anchor" href="#MI400_AIGC_EDC_Controller_Programming_Guide-how-to-estimate-and-fine-tune-stall-pattern"></a>3.9. How to Estimate and Fine Tune Stall Pattern</h3>
+<div class="paragraph">
+<p>Firstly, estimate max_throttle_rate,</p>
+</div>
+<div class="paragraph">
+<p><strong>max_throttle_rate = (Calc_EDC_GFX_DIDD - OPN_EDC_DIDD_limit)/ OPN_EDC_DIDD_limit * 100%</strong></p>
+</div>
+<div class="paragraph">
+<p>Basically, need to set highest pattern 7 throttle rate as max_throttle_rate, then from pattern 6 to pattern 1, reduce max_throttle_rate/7 one by one. E.g. assume max_throttle_rate = 70%, then max_throttle_rate/7 = 10%, so set pattern 6 throttle rate as 60%, 50% throttle rate for pattern 5, … 10% throttle rate for pattern 1.</p>
+</div>
+<div class="paragraph">
+<p>Then fine tune stall patterns on silicon, the basic principle is to mitigate EDC issue with as small as possible perf degradation.</p>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

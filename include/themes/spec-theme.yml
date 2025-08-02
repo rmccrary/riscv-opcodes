@@ -1,0 +1,168 @@
+extends: default
+
+base:
+  font-size: 8
+  line-height: 1.3
+  font-family: Helvetica
+
+page:
+  size: letter
+  margin: [1in, 1in, 1in, 1in] # top right bottom left
+  numbering:
+    startafter: toc
+  
+title-page:
+  align: center
+  title:
+    margin-top: -2in
+    font-color: 800000
+
+  subtitle:
+    margin-top: 0.2in
+    font-color: 404040
+
+outline-list:
+  item-spacing: 4pt
+
+table:
+  cell-padding: [1, 1, 1, 3]
+  margin: 0
+
+running-content:
+  start-after: title
+
+header:
+  border-width: 1
+  vertical-align: bottom
+  height: $base-line-height-length * 4
+  line-height: 0.8
+  padding: [$base-line-height-length / 2, 0, 5, 1]
+  font-color: 606060
+  border-color: 808080
+  recto:
+    right-content: image:images/amd-logo.png[width=80, align="right"]
+    left-content: '{document-title}: {document-subtitle}'
+    #start-after: title
+  verso:
+    right-content: $header-recto-right-content
+    left-content:  $header-recto-left-content
+    #start-after: title
+
+footer:
+  font-size: $base-font-size-small
+  border-width: 1
+  border-color: 808080
+  vertical-align: top
+  height: $base-line-height-length * 3
+  line-height: 0.8
+  padding: [$base-line-height-length / 2, 0, 5, 1]
+  image-vertical-align: center
+  font-color: 606060
+  recto:
+    left-content: 'Ver. {revnumber} '
+    right-content: '{page-number} of {page-count}'
+    center-content:  '{classification}'
+  verso:
+    left-content: $footer-recto-left-content
+    right-content: $footer-recto-right-content
+    center-content: $footer-recto-center-content
+
+
+code:
+  font-family: $literal-font-family
+  font-size: ceil($base-font-size)
+  padding: $code-font-size
+  line-height: 1.25
+  background-color: f8f8f8
+  border-color: 000080
+  border-width: 1
+
+# Brian's custom "roles" to create colored or larger/smaller text
+# Note: roles are case-sensitive and may not have dashes or underscores in the name
+role:
+  instname:
+    font-color: dd0330
+    font_size: $base_font_size * 1.00
+    font_style: bold
+  largetext:
+    font_size: $base_font_size * 1.30
+  smalltext:
+    font_size: $base_font_size * 0.90
+  verysmalltext:
+    font_size: $base_font_size * 0.70
+  redWhiteBg:          # red with a white solid background (for footer "confidential" text)
+    font-color: dd0330
+    background_color: $page_background_color
+  black:
+    font-color: #000000
+  gray:
+    font-color: #888888
+  white:
+    font-color: #BBBBBB
+  red:
+    font-color: #BB0000
+  red-highlight:
+    background-color: #FF0000
+  green:
+    font-color: #008800
+  blue:
+    font-color: #0000BB
+  yellow:
+    font-color: #BBBB00
+  cyan:
+    font-color: #00CCCC
+  magenta:
+    font-color: #CC00CC
+  aqua:
+    font-color: #00AAAA
+  purple:
+    font-color: #AA00AA
+  orange:
+    font-color: #ED7D31 
+  green-tan-background:
+    background-color: #FFF2CC
+    font-color: #008800
+  tan-background:
+    background-color: #FFF2CC
+    font-color: #000000
+  orange-background:
+    background-color: #FFC000
+    font-color: #000000
+
+# Text Colors for certain internal-only callouts
+  amdonly:  # AMD internal-only content so I can spot it in documents
+    font-color: 0320a0
+  bug:
+    font-color: ff0000
+  changed:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedgfx13:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedgfx13_1:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedmi500:
+    font-color: 402020
+    background-color: ffff00  # changedmi500 should not occur in gfx13 docs - highlight as yellow
+  changeBar:                  # doesn't actually draw a changeBar, but is used for changes from previous doc version
+    font-color: ff0000
+    background-color: ccecff  # in case you want a light-yellow highlight
+  fixme:
+    font-color: ff0040
+    background-color: f8e0e0  # in case you want a light-yellow highlight
+  caution:
+    font-color: c03030
+  externalDocRef:
+    font-color: ffa500
+  hardwareNote:
+    font-color: a0a0a0
+    font_size: $base_font_size * 0.90
+  NotaBene:    # "please note"
+    font-color: d08030
+  # Definition for smaller text used for legal page
+  LegalText:
+    font_family: $base_font_family
+    font-color: 222222
+    font-size: 7.7

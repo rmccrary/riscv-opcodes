@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/scheduler/pages/index.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="sect1">
+<h2 id="_micro_engine_scheduler_specification"><a class="anchor" href="#_micro_engine_scheduler_specification"></a>Micro Engine Scheduler Specification</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_scheduling_requirements"><a class="anchor" href="#_scheduling_requirements"></a>Scheduling requirements</h3>
+<div class="paragraph">
+<p>At a high-level, the scheduling requirements can be summarized as:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Fair and efficient scheduling of the application’s work on the GPU</p>
+</li>
+<li>
+<p>Implementation of multiple priority levels for a variety of user scenarios</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>These high-level requirements can also be described from a user scenario perspective:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Applications with the same priority level should get the equal amount of the GPU execution time</p>
+</li>
+<li>
+<p>Applications with the user focus (for e.g. compositor) should receive larger GPU time, but not infinitely starve the Normal priority level</p>
+</li>
+<li>
+<p>Real time work such VR, Super-Wet ink or True audio should run immediately and can infinitely starve work in the lower priority levels</p>
+</li>
+<li>
+<p>Low-priority work such as OneDrive, photo enhancement, compression or Folding@home should only run when all higher priority levels are idle</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Scheduler implements the above stated requirements via 4 levels of queue prioritization.</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 99%;">
+<colgroup>
+<col style="width: 15%;">
+<col style="width: 40%;">
+<col style="width: 45%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Level</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Scheduling expectation</strong></th>
+<th class="tableblock halign-left valign-top"><strong>What runs here</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Real time</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lowest possible launch latency.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VR compositor, Super wet ink, True audio next.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Focus</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provides no forward progress guarantee for the lower levels.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Desktop compositor, Video post processing, foreground app’s work.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Normal</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gets majority of GPU execution time in the absence of Real time work.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Typical work from the application that does not have the user focus</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Low</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ensures forward progress for the Normal level work.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All background work with no strict deadline requirements for e.g. file compression, encryption etc.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>This scheduling behavior mirrors Microsoft specifications for GPU scheduling. The requirements are captured in the Microsoft GPU scheduling specification and are not explained further.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_hw_architecture_overview"><a class="anchor" href="#_hw_architecture_overview"></a>HW architecture overview</h3>
+<div class="paragraph">
+<p>The scheduler firmware’s main role is to map the scheduling requirement on to the HW architecture. Therefore, it is required to understand the HW architecture to understand how scheduling firmware achieves the scheduling requirements on the AMD GPUs.</p>
+</div>
+<div class="paragraph">
+<p>The following diagram describes the high-level HW architecture and execution flow to schedule/run an application queue.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/scheduler-image3.png" alt="scheduler image3" width="617" height="442">
+</div>
+<div class="title">Figure 1. Hardware Scheduler Programming Interface</div>
+</div>
+<div class="paragraph">
+<p>Key highlights of HW architecture can be summarized as follows.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The GPU frontend has three micro-processors meant to execute scheduling, compute and gfx firmware</p>
+</li>
+<li>
+<p>There are multiple GFX and Compute pipes where each pipe contains a queue mgr that arbitrates a certain number of HW queues attached to that pipe</p>
+</li>
+<li>
+<p>There are two levels of scheduling:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>First level of scheduling is at firmware, where firmware decides the applications queues that should be mapped onto the available hardware queues on various pipes</p>
+</li>
+<li>
+<p>Second level of scheduling is in the Queue Manager HW where it selects one of the ready hardware queue and runs it on the shader complex. Although the second level of scheduling is done by Queue manager hardware, scheduler FW is able to influence the Queue manager’s hardware queue selection and execution via various knobs such as hardware queue priority, quantum etc.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Queue manager’s arbitration logic selects a HW queue and runs it on the shader complex. The mapped hardware queue selected for execution is called a “connected queue”</p>
+</li>
+<li>
+<p>Each pipe provides an independent path to launch a queue’s work inside 3D/CS complex. So potentially there could be #pipes worth of “connected queues” running in parallel</p>
+</li>
+<li>
+<p>There is a shared pool of ALUs for GFX and compute work</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scheduler_fw_architecture"><a class="anchor" href="#_scheduler_fw_architecture"></a>Scheduler FW architecture</h3>
+<div class="paragraph">
+<p>The scheduler firmware architecture can be decomposed into following key components:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Scheduler APIs</strong> These are the commands sent by the driver to inform scheduler of the events such as queue creation, destruction, suspension, or any changes to its priority. Each API is described later under APIs section.</p>
+</li>
+<li>
+<p><strong>Scheduler context</strong>
+Data structures where scheduler maintains application, queue state or any other scheduling state or configuration.</p>
+<div class="paragraph">
+<p>Scheduler context is the state that API processor and Core scheduler thread works on. The scheduler context consists of:</p>
+</div>
+<div class="paragraph">
+<p><em>HW resource state</em></p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>HQD State - Current Queue mapped, queue type, scheduled time.</p>
+</li>
+<li>
+<p>VMID State - Current process mapped</p>
+</li>
+<li>
+<p>GDS State - Current process using the GDS partition.</p>
+<div class="paragraph">
+<p><em>Process scheduling state</em></p>
+</div>
+</li>
+<li>
+<p>Scheduling level state - process list, grace period, normalband percentage, has_ready_queues</p>
+</li>
+<li>
+<p>Process state - Gang list for each context priority(-7/+7), processquantum, running time carryover</p>
+</li>
+<li>
+<p>Per Gang state - Queuelist, running time carryover, gang quantum.</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p><strong>API processor</strong>
+Processes the APIs submitted by the driver and modifies the scheduler state if required.</p>
+</li>
+<li>
+<p><strong>Core Scheduler</strong>
+Looks at the scheduler state, decide next set of scheduling actions and applies them.
+For example, mapping a queue when it is created, or suspending as required. The scheduling algorithm is described in a dedicated section later in this document.</p>
+</li>
+<li>
+<p><strong>Interrupt Handler</strong>
+Handles interrupts from various internal HW blocks.
+For example, interrupt handlers reads the API data from the fetcher or collects the busy, idle state of various hardware queues.</p>
+<div class="paragraph">
+<p>These are the main types of interrupts that RS64 processor will receive:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 48%;">
+<col style="width: 52%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Interrupt source</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ME0 Pipe0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gfx pipe</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ME1 Pipe0/1/2/3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">First 4 compute pipes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ME2 Pipe0/1/2/3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Other 4 compute pipes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MES packet fifo</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Indicates new data in the MES queues</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hardware queue Message interrupt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">QueueManager interrupts</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Software interrupt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Caused by MES fw itself</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Timer interrupt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Used for Timer expiration</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unprivileged access</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unprivileged access of MES registers</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">External interrupt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">From Non-gfx blocks</p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scheduling_algorithm"><a class="anchor" href="#_scheduling_algorithm"></a>Scheduling algorithm</h3>
+<div class="paragraph">
+<p>Here are queue terminologies with descriptions to assist in understanding the queue state transitions, before describing the scheduling algorithm.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>User queue</strong></p>
+<div class="paragraph">
+<p>Represents a linear command stream of draws or dispatches from an application. It would be analogous to a thread in the CPU world. There we few memory resources allocated for user queue such as ring buffer where cmd packets are submitted by the application and a memory to save the HW execution state of the queue when it is preempted. A user queue does not execute on its own. It needs to be mapped onto a HW queue for it to execute.</p>
+</div>
+</li>
+<li>
+<p><strong>Hardware queue</strong></p>
+<div class="paragraph">
+<p>A hardware descriptor that holds the user queue state(for e.g. ring buffer address, read, write pointers etc). A hardware queue could be in a mapped or unmapped state. And a mapped queue could be in a connected or a disconnected state.</p>
+</div>
+</li>
+<li>
+<p><strong>Queue mapping/un-mapping</strong></p>
+<div class="paragraph">
+<p>Mapping is an act of loading a user queue state onto a hardware queue. And un mapping is an act of moving the queue state from a hardware queue descriptor to memory. A hardware queue can only be unmapped after preemption.</p>
+</div>
+</li>
+<li>
+<p><strong>Connected queue</strong></p>
+<div class="paragraph">
+<p>Hardware queue that is selected by queue manager to run on the 3d/CS complex.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="sect3">
+<h4 id="_queue_state_transitions"><a class="anchor" href="#_queue_state_transitions"></a>Queue State Transitions</h4>
+<div class="paragraph">
+<p>This diagram describes the possible queue states and triggers for the transitions.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/scheduler-image4.png" alt="scheduler image4" width="569" height="432">
+</div>
+<div class="title">Figure 2. Queue State Transitions</div>
+</div>
+<div class="paragraph">
+<p>Based on this illustration, a queue could be in one of the following states:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Unmapped</strong></p>
+<div class="paragraph">
+<p>The user queue has not been initialized into a hardware queue and it solely exists in memory.</p>
+</div>
+</li>
+<li>
+<p><strong>Mapped &amp; disconnected</strong></p>
+<div class="paragraph">
+<p>The user queue has been initialized into a hardware queue but is currently not connected to the shader subsystem so is not able to execute.</p>
+</div>
+</li>
+<li>
+<p><strong>Mapped and connected</strong></p>
+<div class="paragraph">
+<p>The user queue has been initialized into a hardware queue and is connected to the shader subsystem. Only connected queues are able to request and launch their work on the shader resources. Only queues with pending work are allowed to connect.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The GPUSCH implementation can be explained in two steps where first we go into the round robin scheduling and secondly we look at how different levels of queue priority are implemented.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_round_robin_scheduling"><a class="anchor" href="#_round_robin_scheduling"></a>Round robin scheduling</h4>
+<div class="paragraph">
+<p>Round robin scheduling refers to the vanilla round robin scheduling where queues from all applications have the same priority, and the scheduler is expected to provide an equal amount of gpu time to each application.</p>
+</div>
+<div class="paragraph">
+<p>Schedules achieves this by:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>maintaining a database of queues from all applications</p>
+</li>
+<li>
+<p>mapping them on to available hardware queues based on their scheduling turn. The database referred above is the scheduling context that contains queue list for each unique pair of queue type(GFX, Compute, DMA) and priority level.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>There are 12 queue lists in total maintained inside the scheduler context.</p>
+</div>
+<div class="paragraph">
+<p>Scheduler context also contains queue or process specific information such as MQD pointers, VMIDs or any special resources allocated to the queue or the process. Various APIs from the driver result in queue and process information to be updated inside the scheduler context.</p>
+</div>
+<div class="paragraph">
+<p>Any updates to the scheduler context are then acted upon by the scheduler by performing certain scheduling actions such as queue map or unmap.</p>
+</div>
+<div class="paragraph">
+<p>AMD GPU has certain number of pipes, and each pipe has a fixed set of hardware queues. The user queues must be mapped onto the hardware queues to execute their work. Since there are limited number of hardware queues, the scheduler will attempt to map as many user queues on the hardware queues as possible.</p>
+</div>
+<div class="paragraph">
+<p>When a user queue is mapped on the hardware queue, the scheduler configures a quantum that the queue must run. Once the quantum has expired, the queue manager will connect the next hardware queue on the same pipe.</p>
+</div>
+<div class="paragraph">
+<p>When the hardware queues are not over-subscribed (#user queues &#8656; #hardware queues), the scheduler will map all user queues on the hardware queues and configure equal quantum for all queues.</p>
+</div>
+<div class="paragraph">
+<p>This allows the queue manager to “connect” each hardware queue for an equal amount of configure time. It is possible that a “connected queue” may go idle before its quantum has expired, in which case the queue manager will connect the next hardware queue that has ready work to execute.</p>
+</div>
+<div class="paragraph">
+<p>When the hardware queues are over-subscribed (#user queues &#8656; #hardware queues), the scheduler will map as many queues possible on the available HW queues and will unmap them gradually upon quantum expiry or when they go idle to map the queues from the next process.</p>
+</div>
+<div class="paragraph">
+<p>To ensure that the limited number of hardware queues are used in best way possible, the scheduler only maps user queues with outstanding work to execute. This requires the scheduler to be informed when an unmapped queue has new work.</p>
+</div>
+<div class="paragraph">
+<p>This is achieved using aggregated doorbells. Aggregated doorbells are special doorbells that are written by SW when it submits work to an unmapped queue. The writes to aggregated doorbells informs the scheduler of new work to an unmapped queue via an interrupt. The scheduler uses this notification to map the queue as soon as possible, based on the queue’s priority relative to the other work.</p>
+</div>
+<div class="paragraph">
+<p>This flowchart shows the event driven scheduling design and how scheduler handles these events to implement a basic round robin scheduling of the user queues.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/scheduler-image5.png" alt="scheduler image5" width="632" height="487">
+</div>
+<div class="title">Figure 3. A diagram of a software development process Description automatically generated</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_queue_prioritization"><a class="anchor" href="#_queue_prioritization"></a>Queue prioritization</h4>
+<div class="paragraph">
+<p>The scheduler maps as many user queues as possible to the available HW queues. Once the HW queues are over-subscribed, the scheduler starts to round robin the user queues onto the available HW queues.</p>
+</div>
+<div class="paragraph">
+<p>This basic round robin scheme falls short when it comes to executing work of varying priority levels. The scheduler uses a combination of various hardware prioritization features to implement the desired scheduling behavior for each priority level.</p>
+</div>
+<div class="paragraph">
+<p>Before discussing the scheduler’s usage of these prioritization features, it’s useful to discuss the various hardware prioritization features available for scheduler’s use:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Mid cmd buffer preemption</strong></p>
+<div class="paragraph">
+<p>Queue preemption is the most fundamental feature that is employed in various prioritization scenarios to achieve the desired quality of service. Preemption can be issued at several different work boundaries that affects the latency and the amount of state that gets saved or restored. For example, compute work can be preempted at a submission, dispatch, thread group or at a shader instruction boundary. The preemption latency and amount of saved or restored states will vary based on the preemption granularity.</p>
+</div>
+</li>
+<li>
+<p><strong>Wave limiting</strong></p>
+<div class="paragraph">
+<p>This method reduces the workload from other queues by limiting the number of waves that can be issued. “Wave” represents a group of shader threads.</p>
+</div>
+</li>
+<li>
+<p><strong>Pipe priority</strong></p>
+<div class="paragraph">
+<p>Connected queues on each pipe asserts a pipe priority to the shader HW. The shader HW uses this priority to select and launch upcoming work based on pipe priority.</p>
+</div>
+</li>
+<li>
+<p><strong>Dispatch tunneling</strong></p>
+<div class="paragraph">
+<p>The method allows immediately disables the launch of work from other queues when a dispatch from a high-priority queue is executed. The ability to tunnel dispatches is configured as a queue-property.</p>
+</div>
+</li>
+<li>
+<p><strong>Queue quantum</strong></p>
+<div class="paragraph">
+<p>Quantum is implemented by both queue manager hardware and scheduler firmware. The queue manager connects and disconnects queues based on the quantum configured in the hardware queue by the scheduler firmware.
+During queue oversubscription, the scheduler firmware unmaps the queue once its quantum has expired to allow mapping of other unmapped user queues on the hardware queues.</p>
+</div>
+</li>
+<li>
+<p><strong>Queue connection priority</strong></p>
+<div class="paragraph">
+<p>The queue connection priority is specified for each hardware queue, and is used by the queue manager hardware to select the next hardware queue that will be connected to the pipe.</p>
+</div>
+</li>
+<li>
+<p><strong>Compute unit reservation</strong></p>
+<div class="paragraph">
+<p>This method allows a certain number of compute units to be carved out and only made available for a particular queue. This method is used in scenarios where the machine utilization launch latency is critical.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The scheduler uses a combination of the described methods to achieve the desired prioritization in the presence of workload from queues with different priorities.</p>
+</div>
+<div class="paragraph">
+<p>The following table lists how various methods are employed in different scenarios:</p>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 99%;">
+<colgroup>
+<col style="width: 11%;">
+<col style="width: 36%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Ready work to run</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Expected scheduling behavior</strong></th>
+<th class="tableblock halign-left valign-top"><strong>How scheduler achieves it</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Real time compute queue</p>
+</li>
+<li>
+<p>Focus gfx queue</p>
+</li>
+<li>
+<p>Normal priority compute queues</p>
+</li>
+<li>
+<p>Idle Compute queue</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><em>Real time</em> priority queue runs without any delays</p>
+</li>
+<li>
+<p>Once <em>Real time</em> queue is idle, <em>Focus</em> queue will start to execute.</p>
+</li>
+<li>
+<p>Once <em>Focus</em> queue has executed for a configured amount of time, the Normal queue will execute for a certain period of time.</p>
+</li>
+<li>
+<p>Once all <em>Real time</em>, <em>Focus</em> and <em>Normal</em> queues have nothing else to execute, only then the Idle queue will execute</p>
+</li>
+</ol>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p><strong>Real time prioritization</strong></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Real time queue once created stays mapped on the hardware queue</p>
+</li>
+<li>
+<p>A certain # of Compute units are reserved for the Real time queue. Certain Real time queues will use Wave limiting instead of Compute unit reservation to quickly get their work to execute.</p>
+</li>
+<li>
+<p>Highest queue connection priority</p>
+</li>
+<li>
+<p>Highest shader type priority</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><strong>Focus and Normal prioritization</strong></p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Focus queue is mapped as the same connection priority as Normal queue.</p>
+</li>
+<li>
+<p>Focus queue has a larger quantum relative to the Normal queue.</p>
+</li>
+<li>
+<p>Focus queues have higher pipe priority.</p>
+</li>
+<li>
+<p>Scheduler firmware may also unmap Normal queues on other pipes when they have long running shaders that prevent the Focus work from being able to launch on the compute units.</p>
+</li>
+<li>
+<p>Normal queues get preempted with a higher level of preemption than the Focus queues.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><strong>Idle prioritization</strong></p>
+</div>
+<div class="paragraph">
+<p>Executes when all queue in the higher priority levels have been idle for some time.</p>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_mes_api"><a class="anchor" href="#_mes_api"></a>MES API</h3>
+<div class="paragraph">
+<p>This section describes MES API usage. The kernel mode driver (KMD) communicates with the Micro Engine Scheduler (MES) firmware by submitting API commands to the MES queue ring buffer.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Some APIs are specific to Windows features, for example, GPU Hardware Scheduling. These APIs have <strong>Windows Only</strong> in their descriptions</p>
+</li>
+<li>
+<p>Some APIs’ fields are OS specific. These fields have <strong>Windows Only</strong> or <strong>Linux Only</strong> in their descriptions correspondingly</p>
+</li>
+<li>
+<p>Some API’s fields are for debug purposes which are not enabled by default. These fields have <strong>Debug Only</strong> in their descriptions</p>
+</li>
+</ul>
+</div>
+<div class="sect3">
+<h4 id="_mes_api_format"><a class="anchor" href="#_mes_api_format"></a>MES API format</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>MES scheduler APIs are defined in mes_api_def.h</p>
+</li>
+<li>
+<p>Each API has length 64 DWORDS as defined in <em>enum {API_FRAME_SIZE_IN_DWORDS = 64}</em></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The following format is applicable to all APIs:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__APINAME
+{
+    struct
+    {
+        union MES_API_HEADER        header;
+        //API specific info
+        struct MES_API_STATUS       api_status;
+        uint64_t                    timestamp;
+    };
+
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Each API contains its specific information and three common fields: header, timestamp and api_status:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MES_API_HEADER
+{
+    struct
+    {
+        uint32_t type     : 4; /* 0 - Invalid; 1 - Scheduling; 2 - TBD */
+        uint32_t opcode   : 8; /* API command defined in MES_SCH_API_OPCODE enum */
+        uint32_t dwsize   : 8; /* Size in DWORD of the API command including header */
+        uint32_t reserved : 12;
+    };
+
+    uint32_t u32All;
+
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Opcode defines all supported MES APIs:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">enum MES_SCH_API_OPCODE
+{
+    MES_SCH_API_SET_HW_RSRC = 0,
+    MES_SCH_API_SET_SCHEDULING_CONFIG = 1,
+    MES_SCH_API_ADD_QUEUE = 2,
+    MES_SCH_API_REMOVE_QUEUE = 3,
+    MES_SCH_API_PERFORM_YIELD = 4,
+    MES_SCH_API_SET_GANG_PRIORITY_LEVEL = 5,
+    MES_SCH_API_SUSPEND = 6,
+    MES_SCH_API_RESUME = 7,
+    MES_SCH_API_RESET = 8,
+    MES_SCH_API_SET_LOG_BUFFER = 9,
+    MES_SCH_API_CHANGE_GANG_PRORITY = 10,
+    MES_SCH_API_QUERY_SCHEDULER_STATUS = 11,
+    MES_SCH_API_PROGRAM_GDS = 12,
+    MES_SCH_API_SET_DEBUG_VMID = 13,
+    MES_SCH_API_MISC = 14,
+    MES_SCH_API_UPDATE_ROOT_PAGE_TABLE = 15,
+    MES_SCH_API_AMD_LOG = 16,
+    MES_SCH_API_SET_SE_MODE = 17,
+    MES_SCH_API_SET_GANG_SUBMIT = 18,
+    MES_SCH_API_MAX = 0xFF
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The api_status in each API command contains fence address and fence value that the KMD inserts. MES firmware writes the fence value to the given address to notify the KMD that the API has been processed by scheduler.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_API_STATUS
+{
+    uint64_t api_completion_fence_addr;
+    uint64_t api_completion_fence_value;
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The API timestamp is the CPU time when the KMD submits the API to MES.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_hw_rsrc"><a class="anchor" href="#_mes_sch_api_set_hw_rsrc"></a>MES_SCH_API_SET_HW_RSRC</h4>
+<div class="paragraph">
+<p>This is the first API that KMD submits to MES during initialization.</p>
+</div>
+<div class="paragraph">
+<p>It provides list of hardware resources (hardware queues, virtual memory ID (VMID), etc.) to be managed by the scheduler and configuration flags (OS dependent features, workaround, etc.).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI_SET_HW_RESOURCES
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint32_t vmid_mask_mmhub;
+        uint32_t vmid_mask_gfxhub;
+        uint32_t gds_size;
+        uint32_t paging_vmid;
+        uint32_t compute_hqd_mask[MAX_COMPUTE_PIPES];
+        uint32_t gfx_hqd_mask[MAX_GFX_PIPES];
+        uint32_t sdma_hqd_mask[MAX_SDMA_PIPES];
+        uint32_t aggregated_doorbells[AMD_PRIORITY_NUM_LEVELS];
+        uint64_t g_sch_ctx_gpu_mc_ptr;
+        uint64_t query_status_fence_gpu_mc_ptr;
+        uint32_t gc_base[MES_MAX_HWIP_SEGMENT];
+        uint32_t mmhub_base[MES_MAX_HWIP_SEGMENT];
+        uint32_t osssys_base[MES_MAX_HWIP_SEGMENT];
+        struct MES_API_STATUS api_status;
+        union
+        {
+            struct
+            {
+                uint32_t disable_reset : 1;
+                uint32_t use_different_vmid_compute : 1;
+                uint32_t disable_mes_log : 1;
+                uint32_t apply_mmhub_pgvm_invalidate_ack_loss_wa : 1;
+                uint32_t apply_grbm_remote_register_dummy_read_wa : 1;
+                uint32_t second_gfx_pipe_enabled : 1;
+                uint32_t enable_level_process_quantum_check : 1;
+                uint32_t legacy_sch_mode : 1;
+                uint32_t disable_add_queue_wptr_mc_addr : 1;
+                uint32_t enable_mes_event_int_logging : 1;
+                uint32_t enable_reg_active_poll : 1;
+                uint32_t use_disable_queue_in_legacy_uq_preemption : 1;
+                uint32_t send_write_data : 1;
+                uint32_t os_tdr_timeout_override : 1;
+                uint32_t use_rs64mem_for_proc_gang_ctx : 1;
+                uint32_t use_add_queue_unmap_flag_addr : 1;
+                uint32_t enable_mes_sch_stb_log : 1;
+                uint32_t reserved : 15;
+            };
+            uint32_t uint32_all;
+        };
+        uint32_t oversubscription_timer;
+        uint64_t doorbell_info;
+        uint64_t event_intr_history_gpu_mc_ptr;
+        uint64_t timestamp;
+        uint32_t os_tdr_timeout_in_sec;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>vmid_mask_gfxhub – Bit mask of VMIDs in GC hub that are available for scheduler to manage. Each bit position indicates the availability of the corresponding VMID, e.g., 0x6 means VMID 1 and 2 are available</p>
+</li>
+<li>
+<p>vmid_mask_mmhub – Obsolete</p>
+</li>
+<li>
+<p>gds_size – Size of the global data storage (GDS) on the chip</p>
+</li>
+<li>
+<p>paging_vmid – VMID that driver assigns to paging process (excluded from vmid_mask_gfxhub)</p>
+</li>
+<li>
+<p>compute_hqd_mask – Per pipe bit mask of compute hardware queue descriptors (HQD) that are managed by scheduler. Each bit position indicates the availability of corresponding compute HQD on the particular pipe, e.g., 0x3 means compute HQD 0 and 1 of the pipe are available</p>
+</li>
+<li>
+<p>gfx_hqd_mask - Per pipe bit mask of graphics (GFX) HQDs that are managed by scheduler. Each bit position indicates the availability of corresponding GFX HQD on the particular pipe, e.g., 0x3 means GFX queue 0 and 1 of the pipe are available</p>
+</li>
+<li>
+<p>sdma_hqd_mask – Per pipe bit mask of SDMA HQDs that are managed by scheduler. Each bit position indicates the availability of corresponding SDMA HQD on the particular pipe, e.g., 0x3 means SDMA queue 0 and 1 of the pipe are available</p>
+</li>
+<li>
+<p>agreegated_doorbells – Windows only. Offsets of aggregated doorbells. Value of 0XFFFFFFFF indicates invalid offset</p>
+</li>
+<li>
+<p>g_sch_ctx_gpu_mc_ptr – Obsolete</p>
+</li>
+<li>
+<p>query_status_fence_gpu_mc_ptr – MC address of query_status packet fence memory.</p>
+</li>
+<li>
+<p>gc_base – HWIP base for GC block</p>
+</li>
+<li>
+<p>mmhub_base – HWIP base for MM block</p>
+</li>
+<li>
+<p>ossys_base – HWIP base for OSSYS block</p>
+</li>
+<li>
+<p>oversubscription_timer – Linux only. Duration in micro-second of timer when oversubscription happens. Scheduler wakes up to check if any unmapped queue has new work when timer is up</p>
+</li>
+<li>
+<p>doorbell_info – Debug only. Memory to hold aggregated doorbell counter</p>
+</li>
+<li>
+<p>event_intr_history_gpu_mc_ptr – Debug only. MC address to hold MES event/interrupt/API history log</p>
+</li>
+<li>
+<p>os_tdr_timeout_in_sec – Unmap timeout value in seconds. The driver is able to use this to overwrite the default unmap time out value of 2 seconds. Only valid when os_tdr_timeout_override is set</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags"><a class="anchor" href="#_flags"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>disable_reset – Disable MES automatic hang detection</p>
+</li>
+<li>
+<p>use_different_vmid_compute – Scheduler assigns different VMIDs for GFX and compute of the same process</p>
+</li>
+<li>
+<p>disable_mes_log– Windows only. Disables MSFT GPU hardware scheduling log</p>
+</li>
+<li>
+<p>apply_mmhub_pgvm_invalidate_ack_loss_wa – Obsolete</p>
+</li>
+<li>
+<p>apply_grbm_remote_register_dummy_read_wa – Obsolete</p>
+</li>
+<li>
+<p>second_gfx_pipe_enabled – Enables 2nd GFX pipe</p>
+</li>
+<li>
+<p>enable_level_process_quantum_check – Enable an optimization that jumps out of the scheduling loop to handle an API event</p>
+</li>
+<li>
+<p>legacy_sch_mode – Windows only. Set to 1 for user queue support without MSFT GPU hardware scheduling</p>
+</li>
+<li>
+<p>disable_add_queue_wptr_mc_addr – If set to 1, the scheduler uses part of memory queue descriptor (MQD) memory for wptr poll memory. Otherwise, scheduler use the address passed in ADD_QUEUE API (see MES_SCH_API_ADD_QUEUE for details)</p>
+</li>
+<li>
+<p>enable_mes_event_int_logging – Debug only. Enables MES internal event/interrupt/API logging</p>
+</li>
+<li>
+<p>enable_reg_active_poll – Controls how the scheduler polls queue&#8217;s active bit. 1: poll HQD register; 0: poll MQD memory</p>
+</li>
+<li>
+<p>use_disable_queue_in_legacy_uq_preemption – Windows only. Set to 1 to allow the scheduler to use disable_queue bit in MQD for OS preemption</p>
+</li>
+<li>
+<p>send_write_data – Set to 1 for the scheduler to send a write_date packet to write a fence following each KIQ packet</p>
+</li>
+<li>
+<p>os_tdr_timeout_override – Enables unmap timeout overwrite</p>
+</li>
+<li>
+<p>use_rs64mem_for_proc_gang_ctx – Enables scheduler optimization that puts the process context and gang context into the MES scheduler local memory</p>
+</li>
+<li>
+<p>use_add_queue_unmap_flag_addr – If set to 1, the scheduler uses MC address passed in MES_SCH_API_ADD_QUEUE for queue unmap status. Else, scheduler will use the MQD memory</p>
+</li>
+<li>
+<p>enable_mes_sch_stb_log – Enables MES to log into Smart Trace Buffer</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_add_queue"><a class="anchor" href="#_mes_sch_api_add_queue"></a>MES_SCH_API_ADD_QUEUE</h4>
+<div class="paragraph">
+<p>The KMD uses this API to add a use queue into the scheduler&#8217;s internal structure to schedule it on GPU hardware.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__ADD_QUEUE
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint32_t process_id;
+        uint64_t page_table_base_addr;
+        uint64_t process_va_start;
+        uint64_t process_va_end;
+        uint64_t process_quantum;
+        uint64_t process_context_addr;
+        uint64_t gang_quantum;
+        uint64_t gang_context_addr;
+        uint32_t inprocess_gang_priority;
+        enum MES_AMD_PRIORITY_LEVEL gang_global_priority_level;
+        uint32_t doorbell_offset;
+        uint64_t mqd_addr;
+        uint64_t wptr_addr; //From MES_API_VERSION 2, mc addr is expected for wptr_addr
+        uint64_t h_context;
+        uint64_t h_queue;
+        enum MES_QUEUE_TYPE queue_type;
+        uint32_t gds_base;
+        uint32_t gds_size;
+        uint32_t gws_base;
+        uint32_t gws_size;
+        uint32_t oa_mask;
+        uint64_t trap_handler_addr;
+        uint32_t vm_context_cntl;
+        struct
+        {
+            uint32_t paging : 1;
+            uint32_t debug_vmid : 4;
+            uint32_t program_gds : 1;
+            uint32_t is_gang_suspended : 1;
+            uint32_t is_tmz_queue : 1;
+            uint32_t map_kiq_utility_queue : 1;
+            uint32_t is_kfd_process : 1;
+            uint32_t trap_en : 1;
+            uint32_t is_aql_queue : 1;
+            uint32_t skip_process_ctx_clear : 1;
+            uint32_t map_legacy_kq : 1;
+            uint32_t exclusively_scheduled : 1;
+            uint32_t is_long_running : 1;
+            uint32_t is_dwm_queue : 1;
+            uint32_t is_video_blit_queue : 1;
+            uint32_t reserved : 14;
+        };
+        struct MES_API_STATUS api_status;
+        uint64_t tma_addr;
+        uint32_t sch_id;
+        uint64_t timestamp;
+        uint32_t process_context_array_index;
+        uint32_t gang_context_array_index;
+        uint32_t pipe_id; //used for mapping legacy kernel queue
+        uint32_t queue_id;
+        uint32_t alignment_mode_setting;
+        uint64_t unmap_flag_addr; //Used for letting driver know queue is unmapped, mc addr is xpected
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>process_id – Process ID that appears in the IH Cookie as pasid. The KMD assigns unique process ID to each process</p>
+</li>
+<li>
+<p>page_table_base_addr – Page table base address of the process, and is programmed in VM_CONTEXTx_PAGE_TABLE_BASE_LO/HI registers</p>
+</li>
+<li>
+<p>process_va_start – Starting VA that’s covered by the process’s page table. Programmed in VM_CONTEXTx_PAGE_TABLE_START_LO/HI</p>
+</li>
+<li>
+<p>process_va_end – End VA that’s covered by the process’s page table. Programmed in VM_CONTEXTx_PAGE_TABLE_END_LO/HI</p>
+</li>
+<li>
+<p>process_quantum – Measured in 100ns units. Indicates the minimum time a process is allowed to run on the GPU</p>
+</li>
+<li>
+<p>process_context_addr – The memory where process specific information is saved. The scheduler owns the format of content saved in this memory. The size of the process context is defined in mes_api_def.h</p>
+</li>
+<li>
+<p>gang_quantum – Measured in 100ns units. Indicates the minimum amount of time a gang runs on the GPU</p>
+</li>
+<li>
+<p>gang_context_addr – memory where gang specific information is saved. Scheduler owns the format of content saved in this memory. The size of this memory is defined in the mes_api_def.h</p>
+</li>
+<li>
+<p>inprocess_gang_priority – Windows only. The priority number assigned to the gang relative to other gangs within the same process</p>
+</li>
+<li>
+<p>gang_global_priority_level – The global priority level assigned to the gang. All queues within a gang share this priority level</p>
+</li>
+<li>
+<p>doorbell_offset – The doorbell offset (DWORD offset, i.e bits[27:2]) assigned to the queue</p>
+</li>
+<li>
+<p>mqd_addr – The MC address of queue&#8217;s MQD memory</p>
+</li>
+<li>
+<p>wptr_addr – If MES_SCH_API_SET_HW_RSRC.disable_add_queue_wptr_mc_addr is set, GPUVA of wptr poll memory. Else, it’s the MC address of wptr poll memory</p>
+</li>
+<li>
+<p>h_context – Windows only, OS handle of the context</p>
+</li>
+<li>
+<p>h_queue – Windows only, OS handle of the queue</p>
+</li>
+<li>
+<p>queue_type – GFX/compute/SDMA</p>
+</li>
+<li>
+<p>gds_base/size – GDS base/size</p>
+</li>
+<li>
+<p>gws_base/size – GWS base/size</p>
+</li>
+<li>
+<p>oa_mask – OA mask</p>
+</li>
+<li>
+<p>trap_handler_addr – CWSR trap handler GPU VA</p>
+</li>
+<li>
+<p>tma_addr – CWSR TMA GPU VA</p>
+</li>
+<li>
+<p>vm_context_cntl – Programmed in VM_CONTEXTx_CNTL</p>
+</li>
+<li>
+<p>sch_id – Windows only, the scheduler ID of the engine node belonging to the queue</p>
+</li>
+<li>
+<p>process_context_array_index – The index of the process context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is <strong>True</strong></p>
+</li>
+<li>
+<p>gang_context_array_index – The index of the gang context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is <strong>True</strong></p>
+</li>
+<li>
+<p>pipe_id – Used to map a kernel queue; the Pipe ID of the kernel queue</p>
+</li>
+<li>
+<p>queue_id – Used to map a kernel queue; the Queue ID of the kernel queue</p>
+</li>
+<li>
+<p>alignment_mode_setting – The shader alignment mode to be programmed in SH_MEM_CONFIG</p>
+</li>
+<li>
+<p>unmap_flag_addr – The MC address for queue unmap status memory. Only valid when MES_SCH_API_SET_HW_RSRC. use_add_queue_unmap_flag_addr is set</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags_2"><a class="anchor" href="#_flags_2"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>paging – The queue belonging to the paging process</p>
+</li>
+<li>
+<p>debug_vmid – Process requires the debug vmid (used by RGP (Radeon GFX Profiling) tool</p>
+</li>
+<li>
+<p>program_gds – Process uses GDS</p>
+</li>
+<li>
+<p>is_gang_suspended – A queue&#8217;s context in suspended state to prevent scheduling of a queue</p>
+</li>
+<li>
+<p>is_tmz_queue – Obsolete</p>
+</li>
+<li>
+<p>map_kiq_utility_queue – Obsolete</p>
+</li>
+<li>
+<p>is_kfd_process – Linux only. Queue belonging to the KFD process</p>
+</li>
+<li>
+<p>trap_en – Linux only, enables trap for shader debugger</p>
+</li>
+<li>
+<p>is_aql_queue – Linux only, the AQL queue</p>
+</li>
+<li>
+<p>map_legacy_kq – The kernel queue</p>
+</li>
+<li>
+<p>exclusively_scheduled – Linux only, supports cooperative launch</p>
+</li>
+<li>
+<p>is_long_running – Windows only, indicates that the queue has a long running compute job</p>
+</li>
+<li>
+<p>is_dwm_queue – Windows only, indicates that the queue belongs to the DWM process</p>
+</li>
+<li>
+<p>is_video_blit_queue – Windows only, indicates the queue is a video blit queue</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_amd_log"><a class="anchor" href="#_mes_sch_api_amd_log"></a>MES_SCH_API_AMD_LOG</h4>
+<div class="paragraph">
+<p>Windows only, copy MES_SCH_CONTEXT to AMGLOG specified memory location for TDR analysis.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI_AMD_LOG
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint64_t p_buffer_memory;
+        uint64_t p_buffer_size_used;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>p_buffer_memory - Pointer to amdlog buffer</p>
+</li>
+<li>
+<p>p_buffer_size_used - Not used, buffer size is equal to sizeof(struct MES_SCH_CONTEXT)</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_remove_queue"><a class="anchor" href="#_mes_sch_api_remove_queue"></a>MES_SCH_API_REMOVE_QUEUE</h4>
+<div class="paragraph">
+<p>The KMD uses this API to remove a user queue from the scheduler&#8217;s internal structure.</p>
+</div>
+<div class="paragraph">
+<p>If the queue being removed is the last queue in the gang, all information related to the gang is removed from the scheduler context.</p>
+</div>
+<div class="paragraph">
+<p>If the removed gang is the last in the process, the process information is removed from the scheduler context.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__REMOVE_QUEUE
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint32_t doorbell_offset;
+        uint64_t gang_context_addr;
+        struct
+        {
+            uint32_t reserved01 : 1;
+            uint32_t unmap_kiq_utility_queue : 1;
+            uint32_t preempt_legacy_gfx_queue : 1;
+            uint32_t unmap_legacy_queue : 1;
+            uint32_t reserved : 28;
+        };
+        struct MES_API_STATUS api_status;
+        uint32_t pipe_id;
+        uint32_t queue_id;
+        uint64_t tf_addr;
+        uint32_t tf_data;
+        enum MES_QUEUE_TYPE queue_type;
+        uint64_t timestamp;
+        uint32_t gang_context_array_index;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>doorbell_offset – Doorbell offset [DWORD offset, bits [27:2]] of the queue to be removed</p>
+</li>
+<li>
+<p>gang_context_addr – The gang’s context address that maintains the info of all queues belonging to that gang</p>
+</li>
+<li>
+<p>pipe/queue_id – Used to remove a kernel queue (i.e., queues are managed by KMD); pipe ID/queue ID of the kernel queue being removed</p>
+</li>
+<li>
+<p>tf_addr/data – Windows Only, trailing fence address and value for OS preemption</p>
+</li>
+<li>
+<p>queue_type – Gfx/compute/SDMA</p>
+</li>
+<li>
+<p>gang_context_array_index – Index of the gang context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is true</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags_3"><a class="anchor" href="#_flags_3"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>unmap_kiq_utility_queue – Obsolete</p>
+</li>
+<li>
+<p>preempt_legacy_gfx_queue – Windows Only, indicates that this is for OS preemption</p>
+</li>
+<li>
+<p>unmap_legacy_queue – Indicates that this is for kernel queue</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_scheduling_config"><a class="anchor" href="#_mes_sch_api_set_scheduling_config"></a>MES_SCH_API_SET_SCHEDULING_CONFIG</h4>
+<div class="paragraph">
+<p>Windows Only, and corresponds to Windows DDI DxgkDdiSetProrityBands.</p>
+</div>
+<div class="paragraph">
+<p>Sets up process quantum and other related information during bootup for each priority band. The MES scheduler uses this information for scheduling decisions.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__SET_SCHEDULING_CONFIG
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint64_t grace_period_other_levels[AMD_PRIORITY_NUM_LEVELS];
+        /* Default quantum for scheduling across processes within a priority band. */
+        uint64_t process_quantum_for_level[AMD_PRIORITY_NUM_LEVELS];
+
+        /* Default grace period for processes that preempt each other within a priority band.*/
+        uint64_t process_grace_period_same_level[AMD_PRIORITY_NUM_LEVELS];
+
+        /* For normal level this field specifies the target GPU percentage in situations when it's starved by the high level.
+        Valid values are between 0 and 50, with the default being 10.*/
+        uint32_t normal_yield_percent;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>grace_period_other_levels - Grace period when preempting another priority band for this priority band. The value for idle priority band is ignored, as it never preempts other bands</p>
+</li>
+<li>
+<p>process_quantum_for_level - Default quantum for scheduling across processes within a priority band</p>
+</li>
+<li>
+<p>process_grace_period_same_level - Default grace period for processes that preempt each other within a priority band</p>
+</li>
+<li>
+<p>normal_yield_percent - For normal level this field specifies the target GPU percentage in situations when it&#8217;s starved by the high level. Valid values are between 0 and 50, with the default being 10</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>Note</strong>: In current fw, only relevant quantum is process_quantum_for_level, other fields are not used in scheduling/</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_perform_yield"><a class="anchor" href="#_mes_sch_api_perform_yield"></a>MES_SCH_API_PERFORM_YIELD</h4>
+<div class="paragraph">
+<p>This API is not currently supported.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_gang_priority_level"><a class="anchor" href="#_mes_sch_api_set_gang_priority_level"></a>MES_SCH_API_SET_GANG_PRIORITY_LEVEL</h4>
+<div class="paragraph">
+<p>This API is not currently supported.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_suspend"><a class="anchor" href="#_mes_sch_api_suspend"></a>MES_SCH_API_SUSPEND</h4>
+<div class="paragraph">
+<p>When MES_SCH_API_SET_HW_RSRC.legacy_sch_mode is set, the KMD uses this API to suspend a single queue to prevent it from being scheduled for a single engine in Windows OS preemption (Windows Only).</p>
+</div>
+<div class="paragraph">
+<p>(Used in the following DDIs in Windows: DxgkDdiSuspendContext, DxgkDdiPreemptCommand.)</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__SUSPEND
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        /* false - suspend all gangs; true - specific gang */
+        struct
+        {
+            uint32_t suspend_all_gangs : 1;
+            uint32_t reserved : 31;
+        };
+        /* gang_context_addr is valid only if suspend_all = false */
+        uint64_t gang_context_addr;
+        uint64_t suspend_fence_addr;
+        uint32_t suspend_fence_value;
+        struct MES_API_STATUS api_status;
+        union
+        {
+            uint32_t return_value; // to be removed
+            uint32_t sch_id; //keep the old return_value temporarily for compatibility
+        };
+        uint32_t doorbell_offset;
+        uint64_t timestamp;
+        enum MES_QUEUE_TYPE legacy_uq_type;
+        enum MES_AMD_PRIORITY_LEVEL legacy_uq_priority_level;
+        uint32_t gang_context_array_index;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>gang_context_addr - Gang context address for target queue to be suspended</p>
+</li>
+<li>
+<p>suspend_fence_addr – MC address for suspend completion fence</p>
+</li>
+<li>
+<p>suspend_fence_value - Suspend fence ID</p>
+</li>
+<li>
+<p>doorbell_offset - Doorbell offset for target queue to be suspended. Only used if no flag is set</p>
+</li>
+<li>
+<p>gang_context_array_index - Gang context array index for target queue to be suspended. Valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is set</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The following fields are only valid for Windows OS preemption.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>return_value - Obsolete</p>
+</li>
+<li>
+<p>sch_id – Windows only. Scheduler ID for target engine to be suspended</p>
+</li>
+<li>
+<p>legacy_uq_type – Windows only. Queue type for target engine to be suspended (GFX/compute/SDMA)</p>
+</li>
+<li>
+<p>legacy_uq_priority_level – Windows only. Priority level to be suspended</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags_4"><a class="anchor" href="#_flags_4"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>suspend_all_gangs – Not currently supported</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_resume"><a class="anchor" href="#_mes_sch_api_resume"></a>MES_SCH_API_RESUME</h4>
+<div class="paragraph">
+<p>The KMD uses this API to resume a single queue suspended by MES_SCH_API_SUSPEND, or resume scheduling after reset.</p>
+</div>
+<div class="paragraph">
+<p>(Used in the following DDIs in Windows OS: DxgkDdiResumeContext, DxgkDdiResumeHwEngine.)</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__RESUME
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        /* false - resume all gangs; true - specified gang */
+        struct
+        {
+            uint32_t resume_all_gangs : 1;
+            uint32_t reserved : 31;
+        };
+        /* valid only if resume_all_gangs = false */
+        uint64_t gang_context_addr;
+        struct MES_API_STATUS api_status;
+        uint32_t doorbell_offset;
+        uint64_t timestamp;
+        uint32_t gang_context_array_index;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>gang_context_addr - Gang context address for target queue to be resumed. Valid only if resume_all_gangs = 0</p>
+</li>
+<li>
+<p>gang_context_array_index – Gang context array index for target queue to be resumed. Valid only if resume_all_gangs = 0 and MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx = 1</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags_5"><a class="anchor" href="#_flags_5"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>resume_all_gangs - Resume all scheduling. Meant to be called after an engine reset</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_reset"><a class="anchor" href="#_mes_sch_api_reset"></a>MES_SCH_API_RESET</h4>
+<div class="paragraph">
+<p>In Windows, the KMD uses this API for hang detection and reset. The MES scheduler returns a list of doorbell offsets of hung queues. If the list is empty, no hangs are detected.</p>
+</div>
+<div class="paragraph">
+<p>Used in the following Windows DDIs; DxgkDdiQueryEngineStatus, DxgkDdiResetEngine, DxgkDdiResetHwEngine</p>
+</div>
+<div class="paragraph">
+<p>The KMD can also use this API to reset kernel queues by setting reset_legacy_gfx flag (Windows only).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__RESET
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        struct
+        {
+            uint32_t reset_queue_only : 1; // Only reset the queue given by doorbell_offset (not entire gang)
+            uint32_t hang_detect_then_reset : 1; // Hang detection first then reset any queues that are hung
+            uint32_t hang_detect_only : 1; // Only do hang detection (no reset)
+            uint32_t reset_legacy_gfx : 1; // Reset HP and LP kernel queues not managed by MES
+            uint32_t use_connected_queue_index : 1; // Fallback to use conneceted queue index when CP_CNTX_STAT method fails (gfx pipe 0)
+            uint32_t use_connected_queue_index_p1 : 1; // For gfx pipe 1
+            uint32_t reserved : 26;
+        };
+        uint64_t gang_context_addr;
+
+        /* valid only if reset_queue_only = true */
+        uint32_t doorbell_offset;
+
+        /* valid only if hang_detect_then_reset = true */
+        uint64_t doorbell_offset_addr;
+        enum MES_QUEUE_TYPE queue_type;
+
+        //valid only if reset_legacy_gfx = true
+        uint32_t pipe_id_lp;
+        uint32_t queue_id_lp;
+        uint32_t vmid_id_lp;
+        uint64_t mqd_mc_addr_lp;
+        uint32_t doorbell_offset_lp;
+        uint64_t wptr_addr_lp;
+        uint32_t pipe_id_hp;
+        uint32_t queue_id_hp;
+        uint32_t vmid_id_hp;
+        uint64_t mqd_mc_addr_hp;
+        uint32_t doorbell_offset_hp;
+        uint64_t wptr_addr_hp;
+        struct MES_API_STATUS api_status;
+        uint32_t active_vmids;
+        uint64_t timestamp;
+        uint32_t gang_context_array_index;
+        uint32_t connected_queue_index;
+        uint32_t connected_queue_index_p1;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>gang_context_addr - Obsolete</p>
+</li>
+<li>
+<p>doorbell_offset – Doorbell offset of the queue. Only valid when reset_queue_only = 1</p>
+</li>
+<li>
+<p>doorbell_offset_addr – MC address of memory that holds doorbell offset array. MES scheduler populates this array with offsets for queues that are hung</p>
+</li>
+<li>
+<p>queue_type - Indicates which engine MES should reset/hang detect (GFX/compute/SDMA)</p>
+</li>
+<li>
+<p>active_vmids - Workaround to indicate which VMIDs are currently active for CP_CNTX_STAT hang detect method</p>
+</li>
+<li>
+<p>gang_context_array_index - Obsolete</p>
+</li>
+<li>
+<p>connected_queue_index - Workaround to indicate which queue is currently connected on GFX Pipe 0. Valid only when use_connected_queue_index = 1</p>
+</li>
+<li>
+<p>connected_queue_index_p1 - Workaround to indicate which queue is currently connected on GFX Pipe 1. Valid only when use_connected_queue_index_p1 = 1</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The following fields are only valid when reset_legacy_gfx is set and are Windows only:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>pipe_id_lp - Pipe ID for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>queue_id_lp - Queue ID for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>vmid_id_lp - VMID for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>mqd_mc_addr_lp - MQD MC address for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>doorbell_offset_lp - Doorbell offset for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>wptr_addr_lp - Write pointer poll memory address for low priority GFX Kernel queue</p>
+</li>
+<li>
+<p>pipe_id_hp - Pipe ID for high priority GFX Kernel queue</p>
+</li>
+<li>
+<p>queue_id_hp - Queue ID for high priority GFX Kernel queue</p>
+</li>
+<li>
+<p>vmid_id_hp - VMID for high priority GFX Kernel queue</p>
+</li>
+<li>
+<p>mqd_mc_addr_hp - MQD MC address for high priority GFX Kernel queue</p>
+</li>
+<li>
+<p>doorbell_offset_hp - Doorbell offset for high priority GFX Kernel queue</p>
+</li>
+<li>
+<p>wptr_addr_hp - Write pointer poll memory address for high priority GFX Kernel queue</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_flags_6"><a class="anchor" href="#_flags_6"></a>Flags</h5>
+<div class="ulist">
+<ul>
+<li>
+<p>reset_queue_only - Reset single queue with no hang detection</p>
+</li>
+<li>
+<p>hang_detect_then_reset - Performs hang detection, and reset all hung queues. Return doorbell offsets of all hung queues</p>
+</li>
+<li>
+<p>hang_detect_only - Perform hang detection only. Returns doorbell offsets of all hung queues</p>
+</li>
+<li>
+<p>reset_legacy_gfx – Windows only. Resets legacy GFX queue</p>
+</li>
+<li>
+<p>No flag set - Obsolete. The driver is expected to set one of the above flags</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_log_buffer"><a class="anchor" href="#_mes_sch_api_set_log_buffer"></a>MES_SCH_API_SET_LOG_BUFFER</h4>
+<div class="paragraph">
+<p>Windows only. The KMD uses this API to save log buffer information passed from Windows OS DDI DxgkDdiSetSchedulingLogBuffer.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__SET_LOGGING_BUFFER
+{
+    struct
+    {
+        union MES_API_HEADER header;
+
+        /* There are separate log buffers for each queue type */
+        enum MES_QUEUE_TYPE log_type;
+
+        /* Log buffer GPU Address */
+        uint64_t logging_buffer_addr;
+
+        /* number of entries in the log buffer */
+        uint32_t number_of_entries;
+
+        /* Entry index at which CPU interrupt needs to be signalled */
+        uint32_t interrupt_entry;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+        uint32_t vmid;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>log_type - Target engine type for this log buffer update (each engine has its own log buffer)</p>
+</li>
+<li>
+<p>logging_buffer_addr – GPU virtual address of log buffer</p>
+</li>
+<li>
+<p>number_of_entries - Log buffer size</p>
+</li>
+<li>
+<p>interrupt_entry - When number of entries logged in the log buffer reaches this log entry index, it raises an interrupt to KMD/OS. The interrupt is meant to give OS advanced warning of when the existing log buffer is going to be filled up so that it can allocate a new log buffer</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_change_gang_prority"><a class="anchor" href="#_mes_sch_api_change_gang_prority"></a>MES_SCH_API_CHANGE_GANG_PRORITY</h4>
+<div class="paragraph">
+<p>In the Windows usecase, this API corresponds to DDI DxgkDDiSetContextSchedulingProperties. The Windows OS changes user queue quantum to reflect changes in the owning process&#8217;s status. For example, when a user’s mouse focus changes from one process to another.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__CHANGE_GANG_PRIORITY_LEVEL
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint32_t inprocess_gang_priority;
+        enum MES_AMD_PRIORITY_LEVEL gang_global_priority_level;
+        uint64_t gang_quantum;
+        uint64_t gang_context_addr;
+        struct MES_API_STATUS api_status;
+        uint32_t doorbell_offset;
+        uint64_t timestamp;
+        uint32_t gang_context_array_index;
+        struct
+        {
+            uint32_t queue_quantum_scale : 2;
+            uint32_t queue_quantum_duration : 8;
+            uint32_t apply_quantum_all_processes : 1;
+            uint32_t reserved : 21;
+        };
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>inprocess_gang_priority - Gang priority within a process, not used in current FW</p>
+</li>
+<li>
+<p>gang_global_priority_level - Overall gang priority level, lower priority gangs tend to get preempted for high priority gangs during scheduling</p>
+</li>
+<li>
+<p>gang_quantum - Quantum provided by Windows OS, usually 2ms, queue is considered "expired" after its quantum runs out</p>
+</li>
+<li>
+<p>doorbell_offset – Obsolete</p>
+</li>
+<li>
+<p>gang_context_array_index – index of the gang context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is set</p>
+</li>
+<li>
+<p>queue_quantum_scale – Windows only</p>
+</li>
+<li>
+<p>queue_quantum_duration – Windows only</p>
+</li>
+<li>
+<p>apply_quantum_all_processes&#8201;&#8212;&#8201;Windows only</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_query_scheduler_status"><a class="anchor" href="#_mes_sch_api_query_scheduler_status"></a>MES_SCH_API_QUERY_SCHEDULER_STATUS</h4>
+<div class="paragraph">
+<p>The KMD uses this API to query status/info from MES firmware.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">enum MES_API_QUERY_MES_OPCODE
+{
+    MES_API_QUERY_MES__GET_CTX_ARRAY_SIZE,
+    MES_API_QUERY_MES__CHECK_HEALTHY,
+    MES_API_QUERY_MES__MAX,
+};
+
+union MESAPI__QUERY_MES_STATUS
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        enum MES_API_QUERY_MES_OPCODE subopcode;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+        union
+        {
+            struct MES_API_QUERY_MES__CTX_ARRAY_SIZE ctx_array_size;
+            struct MES_API_QUERY_MES__HEALTHY_CHECK healthy_check;
+            uint32_t data[QUERY_MES_MAX_SIZE_IN_DWORDS];
+        };
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>subopcode - Changes functionality based on what MES_API_QUERY_MES_OPCODE is used</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_api_query_mes_get_ctx_array_size"><a class="anchor" href="#_mes_api_query_mes_get_ctx_array_size"></a>MES_API_QUERY_MES__GET_CTX_ARRAY_SIZE</h4>
+<div class="paragraph">
+<p>The KMD uses this to query MES internal structure size.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_API_QUERY_MES__CTX_ARRAY_SIZE
+{
+    uint64_t proc_ctx_array_size_addr;
+    uint64_t gang_ctx_array_size_addr;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>proc_ctx_array_size_addr - Memory address where MES will write process context array size</p>
+</li>
+<li>
+<p>gang_ctx_array_size_addr - Memory address where MES will write gang context array size</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_api_query_mes_healthy_check"><a class="anchor" href="#_mes_api_query_mes_healthy_check"></a>MES_API_QUERY_MES__HEALTHY_CHECK</h4>
+<div class="paragraph">
+<p>The KMD uses this API to check if MES is running and responding.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_API_QUERY_MES__HEALTHY_CHECK
+{
+    uint64_t healthy_addr;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>healthy_addr – Not used. Currently, MES firmware writes fence to the memory to notify KMD that MES is not hang</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_program_gds"><a class="anchor" href="#_mes_sch_api_program_gds"></a>MES_SCH_API_PROGRAM_GDS</h4>
+<div class="paragraph">
+<p>The KMD uses this API to request MES for GDS programming for the target process. GDS registers are programmed when VMID is allocated. If VMID is already allocated, registers will be programmed before API returns.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__PROGRAM_GDS
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint64_t process_context_addr;
+        uint32_t gds_base;
+        uint32_t gds_size;
+        uint32_t gws_base;
+        uint32_t gws_size;
+        uint32_t oa_mask;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+        uint32_t process_context_array_index;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>process_context_addr - Memory where process specific information is saved. Scheduler owns the format of this memory. The size of the process context is defined in the mes_api_def.h</p>
+</li>
+<li>
+<p>gds_base - GDS base address. Programming for GDS_VMIDx_BASE register</p>
+</li>
+<li>
+<p>gds_size - GDS aperture size. Programming for GDS_VMIDx_SIZE register</p>
+</li>
+<li>
+<p>gws_base - GWS base. Programming for BASE field in GDS_GWS_VMIDx register</p>
+</li>
+<li>
+<p>gws_size - GWS size. Programming for SIZE field in GDS_GWS_VMIDx register</p>
+</li>
+<li>
+<p>oa_mask - Bit mask representing the alloc counters allocated VMID can use. Programming for GDS_OA_VMIDx register</p>
+</li>
+<li>
+<p>process_context_array_index - Processes context array index for target process. Valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is set</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_debug_vmid"><a class="anchor" href="#_mes_sch_api_set_debug_vmid"></a>MES_SCH_API_SET_DEBUG_VMID</h4>
+<div class="paragraph">
+<p>Windows only. The KMD uses this API to set up the page table for a process that requests debug VMID for tools like Radeon GPU Profiler (RGP).</p>
+</div>
+<div class="paragraph">
+<p>The user mode driver can request debug VMID, and KMD/MES will allocate a VMID for this process. The page table base registers for this allocated debug VMID will be programed to this process&#8217;s page table base.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__SET_DEBUG_VMID
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        struct MES_API_STATUS api_status;
+        union
+        {
+            struct
+            {
+                uint32_t use_gds : 1;
+                uint32_t operation : 2;
+                uint32_t reserved : 29;
+            }flags;
+            uint32_t u32All;
+        };
+        uint32_t reserved;
+        uint32_t debug_vmid;
+        uint64_t process_context_addr;
+        uint64_t page_table_base_addr;
+        uint64_t process_va_start;
+        uint64_t process_va_end;
+        uint32_t gds_base;
+        uint32_t gds_size;
+        uint32_t gws_base;
+        uint32_t gws_size;
+        uint32_t oa_mask;
+        uint64_t output_addr; // output addr of the acquired vmid value
+        uint64_t timestamp;
+        uint32_t process_vm_cntl;
+        enum MES_QUEUE_TYPE queue_type;
+        uint32_t process_context_array_index;
+        uint32_t alignment_mode_setting;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>debug_vmid - The VMID reserved as the debug VMID, used when operation flag = DEBUG_VMID_OP_RELEASE (2)</p>
+</li>
+<li>
+<p>process_context_addr – Memory where process specific context is saved. Scheduler owns the format of this memory. The size of the process context is defined in the mes_api.def.h, this is for the process that requests the debug VMID</p>
+</li>
+<li>
+<p>page_table_base_addr – page table base address of the process</p>
+</li>
+<li>
+<p>process_va_start - Starting address of the process&#8217;s VA space</p>
+</li>
+<li>
+<p>process_va_end - Ending address of the process&#8217;s VA space</p>
+</li>
+<li>
+<p>gds_base/size – GDS base/size</p>
+</li>
+<li>
+<p>gws_base/size – GWS base/size</p>
+</li>
+<li>
+<p>oa_mask – OA mask</p>
+</li>
+<li>
+<p>output_addr – MES scheduler writes the allocated debug VMID value to this address for driver to read. This is used when operation flag = DEBUG_VMID_OP_ALLOCATE (1)</p>
+</li>
+<li>
+<p>process_vm_cntl - Not used</p>
+</li>
+<li>
+<p>queue_type – gfx/compute/SDMA</p>
+</li>
+<li>
+<p>process_context_array_index – Index of the process context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is set</p>
+</li>
+<li>
+<p>alignment_mode_setting – alignment mode setting to be programmed in SH_MEM_CONFIG</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_update_root_page_table"><a class="anchor" href="#_mes_sch_api_update_root_page_table"></a>MES_SCH_API_UPDATE_ROOT_PAGE_TABLE</h4>
+<div class="paragraph">
+<p>The KMD uses this API to change page table base of a process.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__UPDATE_ROOT_PAGE_TABLE
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        uint64_t page_table_base_addr;
+        uint64_t process_context_addr;
+        struct MES_API_STATUS api_status;
+        uint64_t timestamp;
+        uint32_t process_context_array_index;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>page_table_base_addr - Page table base address</p>
+</li>
+<li>
+<p>process_context_addr – Memory where process specific context is saved</p>
+</li>
+<li>
+<p>process_context_array_index – Index of the process context array in scheduler&#8217;s local memory; valid only when MES_SCH_API_SET_HW_RSRC.use_rs64mem_for_proc_gang_ctx is set</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_se_mode"><a class="anchor" href="#_mes_sch_api_set_se_mode"></a>MES_SCH_API_SET_SE_MODE</h4>
+<div class="paragraph">
+<p>The API to change shader engine mode. There are two shader engine mode on Strix Halo, dual shader engine mode, and single shader engine mode.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__SET_SE_MODE
+{
+    struct
+    {
+        union MES_API_HEADER header;
+
+        /* the new SE mode to apply*/
+        MES_SE_MODE new_se_mode;
+
+        /* the fence to make sure the ItCpgCtxtSync packet is completed */
+        uint64_t cpg_ctxt_sync_fence_addr;
+        uint32_t cpg_ctxt_sync_fence_value;
+
+        /* log_seq_time - Scheduler logs the switch seq start/end ts in the IH cookies */
+        union
+        {
+            struct
+            {
+                uint32_t log_seq_time : 1;
+                uint32_t reserved : 31;
+            };
+            uint32_t uint32_all;
+        };
+        struct MES_API_STATUS api_status;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>new_se_mode – New SE mode to be applied</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_set_gang_submit"><a class="anchor" href="#_mes_sch_api_set_gang_submit"></a>MES_SCH_API_SET_GANG_SUBMIT</h4>
+<div class="paragraph">
+<p>The KMD uses this API to pair two queues together for the purpose of gang submission. MES scheduler will guarantee that the paired queues will always be mapped at the same time.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct SET_GANG_SUBMIT
+{
+    uint64_t gang_context_addr;
+    uint64_t slave_gang_context_addr;
+    uint32_t gang_context_array_index;
+    uint32_t slave_gang_context_array_index;
+};
+
+union MESAPI__SET_GANG_SUBMIT
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        struct MES_API_STATUS api_status;
+        struct SET_GANG_SUBMIT set_gang_submit;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>gang_context_addr - Gang context address of master queue</p>
+</li>
+<li>
+<p>slave_gang_context_addr - Gang context address of slave queue</p>
+</li>
+<li>
+<p>gang_context_array_index - Gang context array index of master queue. Valid only when use_rs64mem_for_proc_gang_ctx is set in mes_sch_api_set_hw_rsrc</p>
+</li>
+<li>
+<p>slave_gang_context_array_index - Gang context array index of slave queue. Valid only when use_rs64mem_for_proc_gang_ctx is set in mes_sch_api_set_hw_rsrc</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mes_sch_api_misc"><a class="anchor" href="#_mes_sch_api_misc"></a>MES_SCH_API_MISC</h4>
+<div class="paragraph">
+<p>This API contains miscellaneous non-scheduling functionalities. Each functionality has a sub-opcode and corresponding structures.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">union MESAPI__MISC
+{
+    struct
+    {
+        union MES_API_HEADER header;
+        enum MESAPI_MISC_OPCODE opcode;
+        struct MES_API_STATUS api_status;
+        union
+        {
+            struct WRITE_REG write_reg;
+            struct INV_GART inv_gart;
+            struct QUERY_STATUS query_status;
+            struct READ_REG read_reg;
+            struct WAIT_REG_MEM wait_reg_mem;
+            struct SET_SHADER_DEBUGGER set_shader_debugger;
+            enum MES_AMD_PRIORITY_LEVEL queue_sch_level;
+            uint32_t data[MISC_DATA_MAX_SIZE_IN_DWORDS];
+        };
+        uint64_t timestamp;
+        uint32_t doorbell_offset;
+        uint32_t os_fence;
+    };
+    uint32_t max_dwords_in_api[API_FRAME_SIZE_IN_DWORDS];
+};
+
+enum MESAPI_MISC_OPCODE
+{
+    MESAPI_MISC__WRITE_REG,
+    MESAPI_MISC__INV_GART,
+    MESAPI_MISC__QUERY_STATUS,
+    MESAPI_MISC__READ_REG,
+    MESAPI_MISC__WAIT_REG_MEM,
+    MESAPI_MISC__SET_SHADER_DEBUGGER,
+    MESAPI_MISC__NOTIFY_WORK_ON_UNMAPPED_QUEUE,
+    MESAPI_MISC__NOTIFY_TO_UNMAP_PROCESSES,
+    MESAPI_MISC__MAX,
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>opcode - Changes functionality based on what MESAPI_MISC_OPCODE is used. See each opcode&#8217;s section for more details</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_write_reg"><a class="anchor" href="#_mesapi_misc_write_reg"></a>MESAPI_MISC__WRITE_REG</h4>
+<div class="paragraph">
+<p>Perform register write on request of KMD.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct WRITE_REG
+{
+    uint32_t reg_offset;
+    uint32_t reg_value;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>reg_offset - Offset of the register</p>
+</li>
+<li>
+<p>reg_value - Value to be written to the register</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_inv_gart"><a class="anchor" href="#_mesapi_misc_inv_gart"></a>MESAPI_MISC__INV_GART</h4>
+<div class="paragraph">
+<p>Perform GART invalidation.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct INV_GART
+{
+    uint64_t inv_range_va_start;
+    uint64_t inv_range_size;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>inv_range_va_start - starting VA for invalidation range</p>
+</li>
+<li>
+<p>inv_range_size - invalidation range size</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>Note</strong>: If inv_range_va_start = 0 or inv_range_size = 0, then MES scheduler invalidates entire range.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_query_status"><a class="anchor" href="#_mesapi_misc_query_status"></a>MESAPI_MISC__QUERY_STATUS</h4>
+<div class="paragraph">
+<p>The KMD uses this to trigger an interrupt from KIQ.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct QUERY_STATUS
+{
+    uint32_t context_id;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>context_id - Value is copied to CONTEXT_ID in QueryStatus PM4 packet</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_read_reg"><a class="anchor" href="#_mesapi_misc_read_reg"></a>MESAPI_MISC__READ_REG</h4>
+<div class="paragraph">
+<p>Perform register read on request of the KMD.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct READ_REG
+{
+    uint32_t reg_offset;
+    uint64_t buffer_addr;
+    union
+    {
+        struct
+        {
+            uint32_t read64Bits : 1;
+            uint32_t reserved : 31;
+        }bits;
+        uint32_t all;
+    }option;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>reg_offset - Offset of the register</p>
+</li>
+<li>
+<p>buffer_addr – MC address to which MES scheduler writes the register value</p>
+</li>
+<li>
+<p>read64Bits - Control bit to enable 64-bit register read (0 = 32-bit, 1 = 64-bit)</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_wait_reg_mem"><a class="anchor" href="#_mesapi_misc_wait_reg_mem"></a>MESAPI_MISC__WAIT_REG_MEM</h4>
+<div class="paragraph">
+<p>The KMD uses this API to request for the MES to wait on specific register values.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">enum WRM_OPERATION
+{
+    WRM_OPERATION__WAIT_REG_MEM,
+    WRM_OPERATION__WR_WAIT_WR_REG,
+    WRM_OPERATION__MAX,
+};
+
+struct WAIT_REG_MEM
+{
+    enum WRM_OPERATION op;
+
+    // only function = equal_to_the_reference_value and mem_space = register_space supported for now
+    uint32_t reference;
+    uint32_t mask;
+    uint32_t reg_offset1;
+    uint32_t reg_offset2;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>op - WRM_OPERATION opcode</p>
+</li>
+<li>
+<p>WRM_OPERATION__WAIT_REG_MEM (0) - MES will tight loop on reg_offset1 until it equals reference value</p>
+</li>
+<li>
+<p>WRM_OPERATION__WR_WAIT_WR_REG (1) - MES will first write reference to reg_offset1, then it will poll reg_offset2 until it equals reference value</p>
+</li>
+<li>
+<p>reference - Reference value to poll (op = 0), or reference value to poll/write (op = 1).</p>
+</li>
+<li>
+<p>mask - Mask off comparison bits</p>
+</li>
+<li>
+<p>reg_offset1 - Register to poll (op = 0), or target register to write to (op = 1)</p>
+</li>
+<li>
+<p>reg_offset2 - Register to poll (op = 1)</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_set_shader_debugger"><a class="anchor" href="#_mesapi_misc_set_shader_debugger"></a>MESAPI_MISC__SET_SHADER_DEBUGGER</h4>
+<div class="paragraph">
+<p>This API enables shader debugger register programming.</p>
+</div>
+<div class="paragraph">
+<p>The MES also clears the process context if the process has not been added.</p>
+</div>
+<div class="paragraph">
+<p>The shader debugger settings are saved to the process context.</p>
+</div>
+<div class="paragraph">
+<p>Registers are programmed whenever a compute queue belonging to the process is mapped. Registers are restored to their default settings when process has no compute queues mapped.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct SET_SHADER_DEBUGGER
+{
+    uint64_t process_context_addr;
+    union
+    {
+        struct
+        {
+            uint32_t single_memop : 1; // SQ_DEBUG.single_memop
+            uint32_t single_alu_op : 1; // SQ_DEBUG.single_alu_op
+            uint32_t reserved : 30;
+        }flags;
+        uint32_t u32All;
+    };
+    uint32_t spi_gdbg_per_vmid_cntl;
+    uint32_t tcp_watch_cntl[4]; // TCP_WATCHx_CNTL
+    uint32_t trap_en;
+};</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>single_memop - SINGLE_MEMOP setting in SQ_DEBUG register</p>
+</li>
+<li>
+<p>single_alu_op - SINGLE_ALU_OP setting in SQ_DEBUG register</p>
+</li>
+<li>
+<p>process_context_addr - Memory where process specific context is saved</p>
+</li>
+<li>
+<p>spi_gdbg_per_vmid_cntl - Setting for SPI_GDBG_PER_VMID_CNTL register</p>
+</li>
+<li>
+<p>tcp_watch_cntl[4] - Setting for TCP_WATCHx_CNTL registers</p>
+</li>
+<li>
+<p>trap_en - TRAP_EN setting in SQ_SHADER_TBA_HI register</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_notify_work_on_unmapped_queue"><a class="anchor" href="#_mesapi_misc_notify_work_on_unmapped_queue"></a>MESAPI_MISC__NOTIFY_WORK_ON_UNMAPPED_QUEUE</h4>
+<div class="paragraph">
+<p>Windows only. KMD uses this API as a workaround for aggregate doorbell. Meant to be called when an unmapped queue has a new submission. Notifies MES that target priority level has new work and MES will try to schedule queues of this level.</p>
+</div>
+<div class="paragraph">
+<p>enum MES_AMD_PRIORITY_LEVEL queue_sch_level;</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>queue_sch_level - Target priority level that has new work</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mesapi_misc_notify_to_unmap_processes"><a class="anchor" href="#_mesapi_misc_notify_to_unmap_processes"></a>MESAPI_MISC__NOTIFY_TO_UNMAP_PROCESSES</h4>
+<div class="paragraph">
+<p>The KMD uses this API to request the MES to unmap queues for all processes.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scheduler_log"><a class="anchor" href="#_scheduler_log"></a>Scheduler log</h3>
+<div class="paragraph">
+<p>As described in previous sections, MES scheduler firmware interacts with kernel mode driver and CP block. Events between MES scheduler and KMD, MES scheduler and CP are of interests to understand system state when it comes to debugging MES issues.</p>
+</div>
+<div class="paragraph">
+<p>To use MES log, KMD needs to allocate log buffer memory and passes GPU address of the log buffer memory to MES scheduler in API MES_SCH_API_SET_HW_RSRC.</p>
+</div>
+<div class="paragraph">
+<p>MES log format is defined in the following structure.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_EVT_INTR_HIST_LOG_
+{
+    struct MES_SCH_INTR_HIST_INFO interrupt_history[MES_SCH_MAX_NUM_MES_INTR_ENTRY];
+    struct MES_SCH_EVT_LOG_HIST_INFO event_log_history[MES_SCH_MAX_NUM_MES_EVT_LOG_ENTRY];
+    struct MES_SCH_API_HIST_INFO api_history[MES_SCH_MAX_NUM_API_CALL_ENTRY];
+    uint32 interrupt_history_index;
+    uint32 event_log_history_index;
+    uint32 api_history_index;
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>It contains three arrays, api_history is for events from KMD to MES scheduler, event_log_history is for events from MES scheduler to CP and interrupt_history is for interrupt events from CP to MES scheduler. These arrays are updated in a circular buffer fashion and each array has an index which always points to the entry in the array that will be updated next.</p>
+</div>
+<div class="paragraph">
+<p><strong>API history</strong></p>
+</div>
+<div class="paragraph">
+<p>Each entry in api_history array has following format.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_SCH_API_HIST_INFO
+{
+    enum MES_SCH_API_CALL_ID api_id;
+    uint64_t time_before_call;
+    uint64_t time_after_call;
+    uint32_t error_code;
+    struct
+    {
+        uint32 status : 1;
+        uint32 reserved : 31;
+    };
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>api_id</strong> – indicates which API command of this entry.</p>
+</div>
+<div class="paragraph">
+<p><strong>time_before_call</strong> – GPU timestamp when MES scheduler starts processing this API command.</p>
+</div>
+<div class="paragraph">
+<p><strong>timer_after_call</strong> – GPU timestamp when MES scheduler finishes processing this API command.</p>
+</div>
+<div class="paragraph">
+<p><strong>error_code</strong> – error code for certain APIs if API processing encounters error. Error code is defined in mes_sch_context.h.</p>
+</div>
+<div class="paragraph">
+<p><strong>status</strong> – 1: API processing is successful; 0: otherwise.</p>
+</div>
+<div class="paragraph">
+<p><strong>Event log history</strong></p>
+</div>
+<div class="paragraph">
+<p>Each entry in event_log_hisotry array has below format.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_SCH_EVT_LOG_HIST_INFO
+{
+    enum MES_SCH_EVT_LOG_ID event_log_id;
+    uint32_t doorbell_offset;
+    uint64_t time_before_call;
+    uint64_t time_after_call;
+    struct
+    {
+        uint32 status : 1;
+        uint32 queue_type : 2;
+        uint32 reserved : 29;
+    };
+};
+
+enum MES_SCH_EVT_LOG_ID
+{
+    MES_EVT_LOG_MAP_QUEUE = 0,
+    MES_EVT_LOG_UNMAP_QUEUE = 1,
+    MES_EVT_LOG_QUERY_STATUS = 2,
+    MES_EVT_LOG_UNMAP_RESET_QUEUE = 3
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>event_log_id</strong> – events that MES scheduler sends to CP; Defined in enum MES_SCH_EVT_LOG_ID.</p>
+</div>
+<div class="paragraph">
+<p><strong>doorbell_offset</strong> – doorbell offset of the queue for which the event is sent.</p>
+</div>
+<div class="paragraph">
+<p><strong>time_before_call</strong> – GPU timestamp at which scheduler sends event to CP.</p>
+</div>
+<div class="paragraph">
+<p><strong>time_after_call</strong> – GPU timestamp at which CP finishes processing the event.</p>
+</div>
+<div class="paragraph">
+<p><strong>status</strong> – if CP processing event is successful or not, 1: success, 0: otherwise.</p>
+</div>
+<div class="paragraph">
+<p><strong>queue_type</strong> – queue type (gfx/compute/sdma) of the queue for which the event is sent.</p>
+</div>
+<div class="paragraph">
+<p><strong>Interrupt history</strong></p>
+</div>
+<div class="paragraph">
+<p>Each entry in interrupt_history array has below format</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_SCH_INTR_HIST_INFO
+{
+    enum MES_SCH_INTR_ID intr_id;
+    uint64_t time_trace;
+    struct MES_SCH_INTR_CB_DATA intr_callback;
+};
+
+enum MES_SCH_INTR_ID
+{
+    MES_INTR_ME_0 = 0,
+    MES_INTR_ME_1 = 1,
+    MES_INTR_PACKET = 2,
+    MES_INTR_TIMER = 3,
+    MES_INTR_AGGREAGATE_DOORBELL = 4
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>intr_id</strong> – interrupt ID defined in enum MES_SCH_INTR_ID.</p>
+</div>
+<div class="paragraph">
+<p><strong>time_trace</strong> – GPU timestamp at which MES scheduler receives the interrupt.</p>
+</div>
+<div class="paragraph">
+<p><strong>intr_callback</strong> – Interrupt call back data defined in struct MES_SCH_INTR_CB_DATA below.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">struct MES_SCH_INTR_CB_DATA
+{
+    union
+    {
+        struct
+        {
+            uint32_t enc_inter : 5;
+            uint32_t intr_pipe_id : 2;
+            uint32_t intr_queue_id : 3;
+            uint32_t reserved1 : 1;
+            uint32_t action_id : 4;
+            uint32_t enc_inter_valid : 1;
+            uint32_t reserved2 : 12;
+            uint32_t vmid : 4;
+        } inter_encode;
+        uint32_t inter_enc;
+    };
+
+    union
+    {
+        struct
+        {
+            uint64_t intr_data : 62;
+            uint64_t intr_pipe_id : 2;
+        } inter_data_pipe;
+        struct
+        {
+            uint64_t doorbell_offset : 26;
+            uint64_t reserved3 : 6;
+            uint64_t data : 32;
+        } fence;
+        uint64_t inter_data;
+        uint64_t inter_addr;
+    };
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>Example of log usage</strong></p>
+</div>
+<div class="paragraph">
+<p>When KMD reports MES API timeout error message, one may use MES log to understand the failure.</p>
+</div>
+<div class="paragraph">
+<p>For example, one of the most common MES API timeout error is message 3 timeout. From enum MES_SCH_API_OPCODE defined in mes_api_def.h, 3 is MES_SCH_API_REMOVE_QUEUE. KMD issues this API to request MES scheduler to remove a user queue. There may be multiple reasons of this API failure. From MES log, one can find the most recent entry in api_history array which has api_id MES_API_REMOVE_QUEUE (3). Then, from the error_code (see below), one can check the reason of the error.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-C++ hljs" data-lang="C++">enum MES_SCH_API_REMOVEQUEUE_ERRCODE
+{
+    API_REMOVEQUEUE_NOERROR = 0,
+    API_REMOVEQUEUE_UNMAP_FAIL = 1,
+    API_REMOVEQUEUE_HQDQUEUE_MAP_MISMATCH = 2,
+    API_REMOVEQUEUE_CLEANUP_FAIL = 3,
+    API_REMOVEQUEUE_QUEUE_NOT_FOUND = 4,
+    API_REMOVEQUEUE_NULL_GANG = 5,
+};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If error_code is 1, it means when MES scheduler requests CP to unmap the queue, CP failed the unmap request. This usually means the queue being unmapped is in a hang state. As the next debugging step, one need to look for the reason why the queue is hang. In this scenario, in the most recent entry in event_log_history array with event_log_id MES_EVT_LOG_UNAMP_QUEUE, one would see the status bit is 0, which means unmap failure and doorbell_offset field tells which queue has triggered this error.</p>
+</div>
+<div class="paragraph">
+<p>If error_code is not 1, it means error in either MES scheduler firmware or in driver. For example, 3 means when MES scheduler cleans up its internal structure, it encounters some issue; 5 means KMD has passed a null gang in the API command.</p>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

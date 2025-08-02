@@ -1,0 +1,382 @@
+//ifndef::doctype[]
+:doctype: book
+:sectnums:
+//endif::[]
+
+ifndef::imagesdir[]
+:imagesdir: ../images
+endif::[]
+
+= MI400 XCAC Programming Guide
+
+== Introduction
+
+The following document describes MI450 XCAC programming sequence.
+
+XCAC takes the CAC aggregated data from 7 different clients and computes the SOC level CAC data. XCAC aggregated data is compared with a programmed threshold to take decision on stretching the DFLL/MSFLL clocks. XCAC sends FCS Stretch values to 4 XCCs, AIGC and DF GDFLL/MSFLLs based on rolling power-delta algorithm.  XCAC is another level of hierarchy in addition to local DIE CACs since MI450 shares the common voltage plane.
+
+== CAC Controller Programming Sequence
+
+All XCAC config register settings are static.
+
+=== Initialization Sequence
+
+[arabic]
+. *Set the CAC_WINDOW (Optional):* +
+XCAC WINDOW is the cac aggregation snap interval in terms of REFCLK (100Mhz).
++
+Write the required 8-bit value to XCAC_CTRL_1.CAC_WINDOW
++
+Default value for CAC_WINDOW is 0x8 ( 80 ns). XCAC_WINDOW is expected to be aligned with local cac controller's cac_window. Typical cac_window ranges from 80ns to 200ns
+
+. *Set the Scaling factor for CAC Data (Required):* +
+Write 12-bit value to set AIGC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_1. AIGCCAC_SCALE +
+Write 12-bit value to set GCCAC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_1. GCCAC_SCALE +
+Write 12-bit value to set DF CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_2. DFCAC_SCALE +
+Write 12-bit value to set ROC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_2. ROCCAC_SCALE
+
+. *Configure P2V module(Required):*
++
+*TBD : Run time programmed*
+
+[arabic, start=3]
+... 1. Clamp PSM Count value:
++
+Program the upper and lower limit of incoming PSM Count value. Any PSM counter value out of this range is clamped to lower or upper limit respectively.
++
+XCAC_PSM_COUNT_LIMIT. MIN_PSM_CLAMP = 14'hxxxx +
+XCAC_PSM_COUNT_LIMIT. MAX_PSM_CLAMP = 14'hxxxx
+
+[arabic, start=3]
+. 2. Program PSM look-up table:
++
+PSM count value is converted to voltage based on piece-wise linear model, where the 14-bit PSM count range is broken into 9 piece-wise linear equations. Reference PSM Piece-wise look-up table is shown below with values mapped to register fields.
+
+[width="99%",cols="^12%,^17%,^13%,^16%,^16%,^17%,^9%",options="header",]
+|===
+|*Index* |*PsmCnt[13:0]* |*P2V_m[15:0]* |*P2V_b_abs[15:0]* |*P2V_b_sign[0:0]* |*P2V_m_shift[4:0]* |V(mV)
+|0 |xref:MI400_XCAC_Programming_Guide_Index0_PsmCount[Index0_PsmCount] |1679 |241 |1 |12 |550
+|1 |xref:MI400_XCAC_Programming_Guide_Index1_PsmCount[Index1_PsmCount] |1845 |205 |1 |12 |600
+|2 |xref:MI400_XCAC_Programming_Guide_Index2_PsmCount[Index2_PsmCount] |2069 |151 |1 |12 |650
+|3 |xref:MI400_XCAC_Programming_Guide_Index3_PsmCount[Index3_PsmCount] |2251 |103 |1 |12 |700
+|4 |xref:MI400_XCAC_Programming_Guide_Index4_PsmCount[Index4_PsmCount] |2592 |4 |1 |12 |750
+|5 |xref:MI400_XCAC_Programming_Guide_Index5_PsmCount[Index5_PsmCount] |2885 |85 |0 |12 |800
+|6 |xref:MI400_XCAC_Programming_Guide_Index6_PsmCount[Index6_PsmCount] |2926 |99 |0 |12 |850
+|7 |xref:MI400_XCAC_Programming_Guide_Index7_PsmCount[Index7_PsmCount] |4042 |480 |0 |12 |900
+|8 |xref:MI400_XCAC_Programming_Guide_Index8_PsmCount[Index8_PsmCount] |4741 |731 |0 |12 |975
+|===
+
+* Below 14-bit PsmCnt is reference to determine which linear (mx+b)equation to follow
++
+[[MI400_XCAC_Programming_Guide_Index0_PsmCount]] Index0_PsmCount : XCAC_PSM_COUNT_LOOKUP0. PSMCNT_LOOKUP0 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index1_PsmCount]] Index1_PsmCount : XCAC_PSM_COUNT_LOOKUP1. PSMCNT_LOOKUP1 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index2_PsmCount]] Index2_PsmCount : XCAC_PSM_COUNT_LOOKUP2. PSMCNT_LOOKUP2 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index3_PsmCount]] Index3_PsmCount : XCAC_PSM_COUNT_LOOKUP3. PSMCNT_LOOKUP3 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index4_PsmCount]] Index4_PsmCount : XCAC_PSM_COUNT_LOOKUP4. PSMCNT_LOOKUP4 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index5_PsmCount]] Index5_PsmCount : XCAC_PSM_COUNT_LOOKUP5. PSMCNT_LOOKUP5 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index6_PsmCount]] Index6_PsmCount : XCAC_PSM_COUNT_LOOKUP6. PSMCNT_LOOKUP6 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index7_PsmCount]] Index7_PsmCount : XCAC_PSM_COUNT_LOOKUP7. PSMCNT_LOOKUP7 = 14'hxxx +
+[[MI400_XCAC_Programming_Guide_Index8_PsmCount]] Index8_PsmCount : XCAC_PSM_COUNT_LOOKUP8. PSMCNT_LOOKUP8 = 14'hxxx
+
+* Below 16-bit value is the mantissa(fixed-point) part of floating point slop for linear (mx+b)equation
++
+XCAC_P2V_M_LOOKUP0. P2V_M_LOOKUP0 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP0. P2V_M_LOOKUP1 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP2. P2V_M_LOOKUP2 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP2. P2V_M_LOOKUP3 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP4. P2V_M_LOOKUP4 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP4. P2V_M_LOOKUP5 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP6. P2V_M_LOOKUP6 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP6. P2V_M_LOOKUP7 = 16'hxxxx +
+XCAC_P2V_M_LOOKUP8. P2V_M_LOOKUP8 = 16'hxxxx
+
+* Below 5-bit value is the exponent part of floating point slop for linear (mx+b)equation
++
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP0 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP1 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP2 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP3 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP4 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP5 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP1. P2V_M_SHIFT_LOOKUP6 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP2. P2V_M_SHIFT_LOOKUP7 = 5'hxx +
+XCAC_P2V_M_SHIFT_LOOKUP3. P2V_M_SHIFT_LOOKUP8 = 5'hxx
+
+* Below 16-bit value is the y-intercept(b) for linear (mx+b)equation
++
+XCAC_P2V_B_VAL_LOOKUP0. P2V_B_VAL_LOOKUP0 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP0. P2V_B_VAL_LOOKUP1 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP2. P2V_B_VAL_LOOKUP2 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP2. P2V_B_VAL_LOOKUP3 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP4. P2V_B_VAL_LOOKUP4 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP4. P2V_B_VAL_LOOKUP5 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP6. P2V_B_VAL_LOOKUP6 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP6. P2V_B_VAL_LOOKUP7 = 16'hxxxx +
+XCAC_P2V_B_VAL_LOOKUP8. P2V_B_VAL_LOOKUP8 = 16'hxxxx
+
+* Below 1-bit value is determines the sign for the y-intercept(b) for linear (mx+b)equation. 1'b1 is represents y-intercept as negative while 1'b0 represents positive y-intercept
++
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP0 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP1 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP2 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP3 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP4 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP5 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP6 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP7 = 1'bx +
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP8 = 1'bx
++
+P2V look-up table must be updated atomically ,which means all look-up values should be available to P2V logic in same cycle. After programming all the P2V lookup table set below bit to make the look-up table available for next P2V conversion.
++
+XCAC_REG_CNTL. P2V_LOAD_EN = 1'b1
++
+Above bit is auto-cleared by hardware
+
+[arabic, start=3]
+. 3. Enable P2V voltage scaling:
++
+Enable VDDX CAC scaling for incoming cac data from the clients. VDDX is the current voltage derived from P2V converter. P2V converter takes in PSM count from AVFS and provide voltage (VDDX) with piece-wise linear approximation.
++
+By default VDDX scaling is disabled ( P2V conversion value is NOT consider by default)
++
+Write XCAC_CTRL_2. VDDX_SCALE1_EN = 0x1 for current calculations ( CAC * V) +
+Write XCAC_CTRL_2. VDDX_SCALE2_EN = 0x1 for Power calculations ( CAC * V * V)
+
+. *Program THRESHOLD values (Required):*
++
+*TBD : Run time programmed*
++
+XCAC has two separate cac-aggregators VDDIN and VDDX.
++
+VDDIN Aggregator is aggregates cac data from 4 GCCAC , AIGC CAC, DF CAC and ROC CAC
++
+VDDX Aggregator accumulates cad data from 4 GCCAC , AIGC CAC, DFCAC
++
+ROC CAC data is only the additional CAC client for VDDIN aggregator.
++
+Each aggregator has separate threshold limit which can programmed using below set of registers.
++
+Program VDDIN Aggregator Threshold
++
+XCAC_VDDIN_AGGR_THRESHOLD_LOW = 32'hxxxx +
+XCAC_VDDIN_AGGR_THRESHOLD_HIGH = 32'hxxxx
++
+Program VDDX Aggregator Threshold
++
+XCAC_VDDX_AGGR_THRESHOLD_LOW = 32'hxxxx +
+XCAC_VDDX_AGGR_THRESHOLD_HIGH = 32'hxxxx
+
+. *Program FCS Stretch Levels (Required):*
++
+XCAC compares the aggregated value with the expected threshold value . Based on the amount of over-threshold , 32 FCS values(throttle levels) are generated for 3 GDFLL instances (GDFLL in XCD, GDFLL in AIGC , GDFLL in DF ).
++
+FCS Stretch levels are same for VDDIN and VDDX aggregators.
++
+Program 32 register with FCS level values for each GDFLL client
++
+for (i=0 ; i \<= 31 ; i++ ) { +
+XCAC_GCCAC_FCS_LEVEL_$i. GCCAC_FCS_LEVEL_$i = 5'hxx; +
+XCAC_GCCAC_FCS_LEVEL_$i. AIGCCAC_FCS_LEVEL_$i = 5'hxx; +
+XCAC_GCCAC_FCS_LEVEL_$i. DF_FCS_LEVEL_$i = 5'hxx; +
+}
+
+. *Enable XCAC aggregation (Required):*
++
+XCAC_CTRL_2. CAC_ENABLE = 1'b1 kick start the XCAC aggregation.
++
+Incoming CAC data is ignored if above bit is not set.
+
+===  Reading FCS Residency Counters
+
+FCS Residency Counters provide amount of time clock was stretched at a given FCS level.
+
+There are 32 Residency counters mapped to each FCS level separately for VDDIN and VDDX aggregators. Residency counters are 32-bit wide and runs on REFCLK. GRBM doesn't support DMA reads but counter values make sense when all are captured in single cycle. To make this work below sequence should be followed
+
+[arabic]
+. Set XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN = 1'b1 to read the residency counters
+. XCAC does 3 things when above bit is set
+[loweralpha]
+.. Loads the counters into GRBM mapped registers
+.. Reset the counters and continue with next iteration
+.. Clears XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN bit as an acknowledgement.
+. Step #2, takes few cycles (~40 xcac clocks) to synchronize counters from REFCLK to XCAC clock domain , hence PMFW should check XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN == '1b0 is cleared before reading residency counters.
+
+=== Atomic 64-bit Accumulator Reads
+
+XCAC maintains 64-bit raw aggregation values separately for VDDIN & VDDX. PMFW periodically ( ~ 1ms loop ) reads aggregated values for TDP estimation.
+
+These accumulators (VDDIN_AGGR_ACCUMULATOR & VDDX_AGR_ACCUMULATOR) are only reset on XCAC_CTRL_2.CAC_ENABLE toggle. Since GRBM doesn't support atomic 64-bit reads following sequence is needed for proper (low and high word)alignment.
+
+[arabic]
+. Read the lower word first (XCAC_ACCUMULATOR_VDDIN_LOW or XCAC_ACCUMULATOR_VDDX_LOW ). This loads the lower and upper words to GRBM mapped registers.
+. Read the high word later (XCAC_ACCUMULATOR_VDDIN_HIGH or XCAC_ACCUMULATOR_VDDX_HIGH ). This clears the accumulator data latched to GRBM registers. Note that accumulator counters itself are not reset.
+
+=== FLR Reset Sequence
+
+XCAC sends the FCS Stretch data to each XCC (GDFLL block) over credit/debit protocol. During VF FLR reset, only XCC DIE gets reset which might result in credit mis-match and hence dead-lock condition. To avoid this condition PMFW should notify XCAC block to reset FCS credits for that specific DIE and stop sending further FCS data . Following sequence is required during FLR reset
+
+[arabic]
+. PMFW to set below fields based on XCC instance before sending the VF FLR reset message to IMU.
++
+XCAC_CTRL_2.FCS_XCC0_DISABLE = 1'b1 -\-> Resets XCC0 FCS credits and disables FCS interface +
+XCAC_CTRL_2.FCS_XCC1_DISABLE = 1'b1 -\-> Resets XCC1 FCS credits and disables FCS interface +
+XCAC_CTRL_2.FCS_XCC2_DISABLE = 1'b1 -\-> Resets XCC2 FCS credits and disables FCS interface +
+XCAC_CTRL_2.FCS_XCC3_DISABLE = 1'b1 -\-> Resets XCC3 FCS credits and disables FCS interface
+
+. PMFW should clear above bit upon acknowledgement from IMU on FLR reset done
+
+=== Overflow Status and Checks
+
+XCAC_ACCUMULATOR_OVERFLOW read-only register captures overflow conditions in XCAC. Since overflow condition can occur multiple times 16-bit counter is maintained to count the overflow occurrence for each aggregator. Reading this register clears the overflow data.
+
+XCAC_ACCUMULATOR_OVERFLOW.VDDX_OVERFLOW -\-> Indicates overflow in VDDX aggregators +
+XCAC_ACCUMULATOR_OVERFLOW. VDDX_OVERFLOW_COUNT[15:0] -\-> Indicates VDDX aggregator overflow count +
+XCAC_ACCUMULATOR_OVERFLOW.VDDIN_OVERFLOW -\-> Indicates overflow in VDDIN aggregators +
+XCAC_ACCUMULATOR_OVERFLOW. VDDIN_OVERFLOW_COUNT[15:0] -\-> Indicates VDDIN aggregator overflow count
+
+== XCAC Register list
+
+[width="100%",cols="35%,^12%,53%",options="header",]
+|===
+|*Register Name* |*GRBM reg Address* |*Description*
+|XCAC_CTRL_1 |0x1A300 |XCAC control register for window setting
+|XCAC_CTRL_2 |0x1A304 |XCAC control register for feature enablement
+|XCAC_CLIENT_SCALING_FACTOR_1 |0x1A308 |Scaling factor for XCAC GFXIP CLIENTS AGGREGATED CAC data
+|XCAC_CLIENT_SCALING_FACTOR_2 |0x1A30C |[.blue]#_Scaling factor for XCAC SOC CLIENTS AGGREGATED CAC data_#
+|XCAC_PSM_COUNT_LIMIT |0x1A310 |Defines upper and lower limit for Average PSM count from AVFS
+|XCAC_PSM_COUNT_LOOKUP0 |0x1A314 |16-bit PSM Count values for Piecewise lookup table
+|XCAC_PSM_COUNT_LOOKUP2 |0x1A318 |
+|XCAC_PSM_COUNT_LOOKUP4 |0x1A31C |
+|XCAC_PSM_COUNT_LOOKUP6 |0x1A320 |
+|XCAC_PSM_COUNT_LOOKUP8 |0x1A324 |
+|XCAC_P2V_M_LOOKUP0 |0x1A328 |16-bit PSM P2V Slope for Piecewise lookup table
+|XCAC_P2V_M_LOOKUP2 |0x1A32C |
+|XCAC_P2V_M_LOOKUP4 |0x1A330 |
+|XCAC_P2V_M_LOOKUP6 |0x1A334 |
+|XCAC_P2V_M_LOOKUP8 |0x1A338 |
+|XCAC_P2V_B_VAL_LOOKUP0 |0x1A33C |16-bit PSM P2V y-intercept(b) values for Piecewise lookup table
+|XCAC_P2V_B_VAL_LOOKUP2 |0x1A340 |
+|XCAC_P2V_B_VAL_LOOKUP4 |0x1A344 |
+|XCAC_P2V_B_VAL_LOOKUP6 |0x1A348 |
+|XCAC_P2V_B_VAL_LOOKUP8 |0x1A34C |
+|XCAC_P2V_M_SHIFT_LOOKUP0 |0x1A350 |5-bit PSM P2V slope(m) exponent component for Piecewise lookup table
+|XCAC_P2V_M_SHIFT_LOOKUP1 |0x1A354 |
+|XCAC_P2V_B_SIGN_LOOKUP |0x1A358 |Each bit determines the sign for the y-intercept(b) for Piecewise lookup table.
+|XCAC_REG_CNTL |0x1A35C |Register access Controls the P2V block and Residency Counters
+|XCAC_VDDIN_AGGR_THRESHOLD_LOW |0x1A360 |[.blue]#_AC CAC Aggregator threshold low word for Vddin rolling power delta_#
+|XCAC_VDDIN_AGGR_THRESHOLD_HIGH |0x1A364 |[.blue]#_XCAC CAC Aggregator threshold high word for Vddin rolling power delta_#
+|XCAC_VDDX_AGGR_THRESHOLD_LOW |0x1A368 |[.blue]#_AC Aggregator threshold low word for vddx rolling power delta_#
+|XCAC_VDDX_AGGR_THRESHOLD_HIGH |0x1A36C |[.blue]#_XCAC CAC Aggregator threshold high word for vddx rolling power delta_#
+|XCAC_GCCAC_FCS_LEVEL_0 |0x1A370 |FCS Stretch value for 32 different threshold levels. +
+Each register has 5-bit of FCS stretch value for GCCAC, AIGC_CAC and DF GDFLL instances
+|XCAC_GCCAC_FCS_LEVEL_1 |0x1A374 |
+|XCAC_GCCAC_FCS_LEVEL_2 |0x1A378 |
+|XCAC_GCCAC_FCS_LEVEL_3 |0x1A37C |
+|XCAC_GCCAC_FCS_LEVEL_4 |0x1A380 |
+|XCAC_GCCAC_FCS_LEVEL_5 |0x1A384 |
+|XCAC_GCCAC_FCS_LEVEL_6 |0x1A388 |
+|XCAC_GCCAC_FCS_LEVEL_7 |0x1A38C |
+|XCAC_GCCAC_FCS_LEVEL_8 |0x1A390 |
+|XCAC_GCCAC_FCS_LEVEL_9 |0x1A394 |
+|XCAC_GCCAC_FCS_LEVEL_10 |0x1A398 |
+|XCAC_GCCAC_FCS_LEVEL_11 |0x1A39C |
+|XCAC_GCCAC_FCS_LEVEL_12 |0x1A3A0 |
+|XCAC_GCCAC_FCS_LEVEL_13 |0x1A3A4 |
+|XCAC_GCCAC_FCS_LEVEL_14 |0x1A3A8 |
+|XCAC_GCCAC_FCS_LEVEL_15 |0x1A3AC |
+|XCAC_GCCAC_FCS_LEVEL_16 |0x1A3B0 |
+|XCAC_GCCAC_FCS_LEVEL_17 |0x1A3B4 |
+|XCAC_GCCAC_FCS_LEVEL_18 |0x1A3B8 |
+|XCAC_GCCAC_FCS_LEVEL_19 |0x1A3BC |
+|XCAC_GCCAC_FCS_LEVEL_20 |0x1A3C0 |
+|XCAC_GCCAC_FCS_LEVEL_21 |0x1A3C4 |
+|XCAC_GCCAC_FCS_LEVEL_22 |0x1A3C8 |
+|XCAC_GCCAC_FCS_LEVEL_23 |0x1A3CC |
+|XCAC_GCCAC_FCS_LEVEL_24 |0x1A3D0 |
+|XCAC_GCCAC_FCS_LEVEL_25 |0x1A3D4 |
+|XCAC_GCCAC_FCS_LEVEL_26 |0x1A3D8 |
+|XCAC_GCCAC_FCS_LEVEL_27 |0x1A3DC |
+|XCAC_GCCAC_FCS_LEVEL_28 |0x1A3E0 |
+|XCAC_GCCAC_FCS_LEVEL_29 |0x1A3E4 |
+|XCAC_GCCAC_FCS_LEVEL_30 |0x1A3E8 |
+|XCAC_GCCAC_FCS_LEVEL_31 |0x1A3EC |
+|XCAC_ROLLING_POWERDELTA_VDDIN_LOW |0x1A3F0 |[.blue]#_VDDIN rolling power delta value lower 32 bits_#
+|XCAC_ROLLING_POWERDELTA_VDDIN_HIGH |0x1A3F4 |[.blue]#_VDDIN rolling power delta value higher 32 bits_#
+|XCAC_ROLLING_POWERDELTA_VDDX_LOW |0x1A3F8 |[.blue]#_VDDX rolling power delta value lower 32 bits_#
+|XCAC_ROLLING_POWERDELTA_VDDX_HIGH |0x1A3FC |[.blue]#_VDDX rolling power delta value higher 32 bits_#
+|XCAC_ACCUMULATOR_VDDIN_LOW |0x1A400 |[.blue]#_VDDIN cac accumulator value lower 32 bits_#
+|XCAC_ACCUMULATOR_VDDIN_HIGH |0x1A404 |[.blue]#_VDDIN cac accumulator value higher 32 bits_#
+|XCAC_ACCUMULATOR_VDDX_LOW |0x1A408 |[.blue]#_VDDX cac accumulator value lower 32 bits_#
+|XCAC_ACCUMULATOR_VDDX_HIGH |0x1A40C |[.blue]#_VDDX cac accumulator value higher 32 bits_#
+|XCAC_ACCUMULATOR_OVERFLOW |0x1A410 |[.blue]#_Read Only. Indicates overflow occurance for local_accumulator or rolloing_power accumulator_#
+|XCAC_VDDIN_RESIDENCY_COUNTER0 |0x1A414 |FCS Stretch VDDIN RESIDENCY Counters. +
+32 levels of FCS Stretch are mapped to each counter. +
+Residency counters are snapped atomically when XCAC_REG_CNTL.RESIDENCY_COUNT_LOAD_EN is written
+|XCAC_VDDIN_RESIDENCY_COUNTER1 |0x1A418 |
+|XCAC_VDDIN_RESIDENCY_COUNTER2 |0x1A41C |
+|XCAC_VDDIN_RESIDENCY_COUNTER3 |0x1A420 |
+|XCAC_VDDIN_RESIDENCY_COUNTER4 |0x1A424 |
+|XCAC_VDDIN_RESIDENCY_COUNTER5 |0x1A428 |
+|XCAC_VDDIN_RESIDENCY_COUNTER6 |0x1A42C |
+|XCAC_VDDIN_RESIDENCY_COUNTER7 |0x1A430 |
+|XCAC_VDDIN_RESIDENCY_COUNTER8 |0x1A434 |
+|XCAC_VDDIN_RESIDENCY_COUNTER9 |0x1A438 |
+|XCAC_VDDIN_RESIDENCY_COUNTER10 |0x1A43C |
+|XCAC_VDDIN_RESIDENCY_COUNTER11 |0x1A440 |
+|XCAC_VDDIN_RESIDENCY_COUNTER12 |0x1A444 |
+|XCAC_VDDIN_RESIDENCY_COUNTER13 |0x1A448 |
+|XCAC_VDDIN_RESIDENCY_COUNTER14 |0x1A44C |
+|XCAC_VDDIN_RESIDENCY_COUNTER15 |0x1A450 |
+|XCAC_VDDIN_RESIDENCY_COUNTER16 |0x1A454 |
+|XCAC_VDDIN_RESIDENCY_COUNTER17 |0x1A458 |
+|XCAC_VDDIN_RESIDENCY_COUNTER18 |0x1A45C |
+|XCAC_VDDIN_RESIDENCY_COUNTER19 |0x1A460 |
+|XCAC_VDDIN_RESIDENCY_COUNTER20 |0x1A464 |
+|XCAC_VDDIN_RESIDENCY_COUNTER21 |0x1A468 |
+|XCAC_VDDIN_RESIDENCY_COUNTER22 |0x1A46C |
+|XCAC_VDDIN_RESIDENCY_COUNTER23 |0x1A470 |
+|XCAC_VDDIN_RESIDENCY_COUNTER24 |0x1A474 |
+|XCAC_VDDIN_RESIDENCY_COUNTER25 |0x1A478 |
+|XCAC_VDDIN_RESIDENCY_COUNTER26 |0x1A47C |
+|XCAC_VDDIN_RESIDENCY_COUNTER27 |0x1A480 |
+|XCAC_VDDIN_RESIDENCY_COUNTER28 |0x1A484 |
+|XCAC_VDDIN_RESIDENCY_COUNTER29 |0x1A488 |
+|XCAC_VDDIN_RESIDENCY_COUNTER30 |0x1A48C |
+|XCAC_VDDIN_RESIDENCY_COUNTER31 |0x1A490 |
+|XCAC_VDDX_RESIDENCY_COUNTER0 |0x1A494 |FCS Stretch VDDX RESIDENCY Counters. +
+32 levels of FCS Stretch are mapped to each counter. +
+Residency counters are snapped atomically when XCAC_REG_CNTL.RESIDENCY_COUNT_LOAD_EN is written
+|XCAC_VDDX_RESIDENCY_COUNTER1 |0x1A498 |
+|XCAC_VDDX_RESIDENCY_COUNTER2 |0x1A49C |
+|XCAC_VDDX_RESIDENCY_COUNTER3 |0x1A4A0 |
+|XCAC_VDDX_RESIDENCY_COUNTER4 |0x1A4A4 |
+|XCAC_VDDX_RESIDENCY_COUNTER5 |0x1A4A8 |
+|XCAC_VDDX_RESIDENCY_COUNTER6 |0x1A4AC |
+|XCAC_VDDX_RESIDENCY_COUNTER7 |0x1A4B0 |
+|XCAC_VDDX_RESIDENCY_COUNTER8 |0x1A4B4 |
+|XCAC_VDDX_RESIDENCY_COUNTER9 |0x1A4B8 |
+|XCAC_VDDX_RESIDENCY_COUNTER10 |0x1A4BC |
+|XCAC_VDDX_RESIDENCY_COUNTER11 |0x1A4C0 |
+|XCAC_VDDX_RESIDENCY_COUNTER12 |0x1A4C4 |
+|XCAC_VDDX_RESIDENCY_COUNTER13 |0x1A4C8 |
+|XCAC_VDDX_RESIDENCY_COUNTER14 |0x1A4CC |
+|XCAC_VDDX_RESIDENCY_COUNTER15 |0x1A4D0 |
+|XCAC_VDDX_RESIDENCY_COUNTER16 |0x1A4D4 |
+|XCAC_VDDX_RESIDENCY_COUNTER17 |0x1A4D8 |
+|XCAC_VDDX_RESIDENCY_COUNTER18 |0x1A4DC |
+|XCAC_VDDX_RESIDENCY_COUNTER19 |0x1A4E0 |
+|XCAC_VDDX_RESIDENCY_COUNTER20 |0x1A4E4 |
+|XCAC_VDDX_RESIDENCY_COUNTER21 |0x1A4E8 |
+|XCAC_VDDX_RESIDENCY_COUNTER22 |0x1A4EC |
+|XCAC_VDDX_RESIDENCY_COUNTER23 |0x1A4F0 |
+|XCAC_VDDX_RESIDENCY_COUNTER24 |0x1A4F4 |
+|XCAC_VDDX_RESIDENCY_COUNTER25 |0x1A4F8 |
+|XCAC_VDDX_RESIDENCY_COUNTER26 |0x1A4FC |
+|XCAC_VDDX_RESIDENCY_COUNTER27 |0x1A500 |
+|XCAC_VDDX_RESIDENCY_COUNTER28 |0x1A504 |
+|XCAC_VDDX_RESIDENCY_COUNTER29 |0x1A508 |
+|XCAC_VDDX_RESIDENCY_COUNTER30 |0x1A50C |
+|XCAC_VDDX_RESIDENCY_COUNTER31 |0x1A510 |
+|XCAC_SCRATCH |0x1A514 |[.blue]#_Scratch register for FW to read/write to confrim the previous register operations_#
+|XCAC_CLK_CTRL |0x190C0 |[.blue]#_XCAC clock gating controls_#
+|===

@@ -1,0 +1,731 @@
+//ifndef::doctype[]
+:doctype: book
+:sectnums:
+//endif::[]
+
+ifndef::imagesdir[]
+:imagesdir: ../images
+endif::[]
+
+= MI400 CAC Programming Guide
+
+== Introduction
+
+The following document describes MI400 CAC programming sequence.
+
+The purpose of the CAC monitor in the GFX core is to provide a coarse indication of the activity level. This activity level is combined with Temperature, Supply Voltage and Frequency to produce an estimate of the dissipated power in the GC. This estimate is then correlated with measured values, the result is a set of weights that fit the CAC activity value to the dynamic current profile. This provides a decent indication of where the operating point is within the specified power envelop. If the CAC value exceeds the envelop, voltage and/or frequency may be reduced to maintain safe operating conditions.
+
+== CAC Controller Programming Sequence
+
+All CAC related register settings are static, we don't change them on the fly.
+
+=== initialization
+
+MI400 CAC mainly consists of WGP_CAC, SE_CAC and GC_CAC. WGP_CAC and SE_CAC locates in SED side and GC_CAC locates in CPWD side.
+
+
+image::MI400_CAC_Programming_Guide_image1.svg[width=699,height=403]
+
+
+=== xref:GRBM_GFX_INDEX[Normally Enable GFX Broadcast Write feature]
+set GRBM_GFX_INDEX[31:29] = 3'b111
+
+[[program-cac-aggregator-logic]]
+=== Program CAC aggregator Logic
+
+. Set CAC signals' weight
++
+All weight register fields are lists in Appendix - xref:weight-register-fields-lists[Weight Register Fields Lists table]. In GFX12, all CAC weight registers are in direct register domain to facilitate save/restore.
+. Set CAC_WINDOW and TDP_WINDOW for SE_CAC and GC_CAC, need program SE_CAC_CTRL_1 and GC_CAC_CTRL_1 to same value.
++
+Set SE_CAC_CTRL_1.CAC_WINDOW = 0x8 //Counts in REFCLK, 100MHz. 0x8 means 80ns CAC_WINDOW
++
+Set SE_CAC_CTRL_1.TDP_WINDOW = 0x30D4 //Multiple of CAC_WINDOW, 0x30D4
++
+Set GC_CAC_CTRL_1.CAC_WINDOW = 0x8 //Counts in REFCLK, 100MHz
++
+Set GC_CAC_CTRL_1.TDP_WINDOW = 0x30D4 //Multiple of CAC_WINDOW
+. Enable local_cac logic
++
+Set SE_CAC_CTRL_2. SE_LCAC_ENABLE = 0x1 // SE level global enable bit for all LCAC instances
++
+Set GC_CAC_CTRL_2. GC_LCAC_ENABLE = 0x1 // GC level global enable bit for all LCAC instances
+. Enable SE_CAC and GC_CAC aggregator logic
++
+Set SE_CAC_CTRL_2.SE_CAC_ENABLE = 0x1
++
+Set GC_CAC_CTRL_2.GC_CAC_ENABLE = 0x1
+
+Note, in case a CAC signal need to be excluded when estimating power, can set its weight to zero
+
+
+Right now, CAC aggregator starts to work.
+
+=== Check CAC counters
+
+==== Read CAC aggregated counters 
+
+For central GFX logic and each SE, there are 2x32 bit registers which includes aggregated CAC counters during TDP window. Also there is register including how many GFXCLK cycles during one TDP_WINDOW.
+
+//[width="100%",cols="63%,37%",options=header]
+[width="50%",cols="<70%,^30%",options="header"]
+|===
+^|GC_CAC Registers Name |Width
+|GC_CAC_AGGR_UPPER |32
+|GC_CAC_AGGR_LOWER |32
+|SE0_CAC_AGGR_UPPER |32
+|SE0_CAC_AGGR_LOWER |32
+|SE1_CAC_AGGR_UPPER |32
+|SE1_CAC_AGGR_LOWER |32
+|GC_CAC_AGGR_GFXCLK_CYCLE |32
+|SE0_CAC_AGGR_GFXCLK_CYCLE |32
+|SE1_CAC_AGGR_GFXCLK_CYCLE |32
+|===
+
+==== Read CAC ACC counters
+
+CAC accumulator counters for each CAC signal during one TDP_WINDOW are stored in GC_CAC indirect registers, with prefix "*_GC_CAC_ACC__*" or "*_SE_CAC_ACC__*" . For example: GC_CAC_ACC_CP0, SE_CAC_ACC_TA0.
+
+Regarding how to read GC_CAC indirect registers, please refer to xref:how-to-readwrite-se_cac-and-gc_cac-indirect-register[How to access CAC indirect registers].
+
+Regarding GC_CAC and SE_CAC ACC registers list, please refer to xref:acc-registers-list[CAC ACC Registers list].
+
+==== CAC counters and power alignment
+
+There are TDP_WINDOW interrupt and GPIO snap signals which can used for post silicon CAC counters and power alignment. Configure below register to enable interrupt in GC_CAC side.
+
+GC_CAC_CTRL_2.INTR_EN = 0x1
+
+Configure below register field to enable GC_CAC snap signal sending to GPIO. Please note, snap signal is sending out through debug in dGPU projects. Only for APU and SCBU projects, there are GPIO pins assigned for CAC snap. Regarding GPIO pin selection, will add it later. (TBD)
+
+GC_CAC_DEBUG_CNTL.DBG_EN = 0x1
+
+GC_CAC_CTRL_2.TOGGLE_EN = 0x1
+
+==  CAC counters dump sequence
+
+HW supports spilling CAC counters to DRAM and dump to disk file. when need synchronize CAC ACC counters and current draw measurement, need to enable sideband signal cac_counter_snap to toggle at every time CAC_WINDOW or TDP_WINDOW expires, below diagram shows basic data path to dump CAC counters, as well as other debug bus signals which packed in debug packet.
+
+
+image::MI400_CAC_Programming_Guide_image2.svg[width=672,height=169]
+
+=== setup hardware to spill CAC counters to system memory
+
+Following below steps to setup dbus path.
+
+[arabic, start=0]
+. Trigger RLC enter safe mode to disable GFX CGCG feature, note safe mode has no impact for MGCG feature, so in fact no impact for CAC weight post-silicon resolving as CGCG only happens when GFX is idle, we don't use idle phase CAC counters and current samples.
+[loweralpha]
+.. request RLC entering safe_mode by writing to register RLC_SAFE_MODE = 0x3 +
+RLC would acknowledge safe_mode state entry by writing RLC_SAFE_MODE= 0x2
++
+after finish dumping CAC counters, can request RLC exiting safe_mode by writing RLC_SAFE_MODE = 0x1 +
+RLC would acknowledge safe_mode state exit by writing RLC_SAFE_MODE = 0x0
++
+if RLC cannot exit safe_mode due to other client's request (SMU or RLCV) it would write back RLC_SAFE_MODE = 0x102
+
+. Setup GFX CAC counters hardware, please refer to sequence in xref:program-cac-aggregator-logic[How to program CAC Aggregator]
++
+Right now, CAC counters are starting and will be snap at every TDP_WINDOW expires.
+
+. Setup GC_CAC debug packet gen hardware
+[loweralpha]
+.. Set GC_CAC_DEBUG_CNTL.PAYLOAD_SRC = 4x0
+.. Set GC_CAC_DEBUG_CNTL.PAYLOAD_LENGTH_TYPE
+[lowerroman]
+... In case payload length = 49 DWORD, PAYLOAD_LENGTH_TYPE = 2'b00
+... In case payload length = 94 DWORD, PAYLOAD_LENGTH_TYPE = 2'b01
+.. set GC_CAC_DEBUG_CNTL.CHECKSUM_EN = 0x1
+.. set GC_CAC_DEBUG_CNTL.PKT_STOP_SIG_EN = 0x1
++
+Right now, debug packet gen hardware get ready to generate CAC ACC debug packet, just waiting enable it.
+. Setup GFX debug unit
++
+below use port_b as example to program register.
+[loweralpha, start=1]
+.. basic top setup, enable clock
++
+_REG_WRITE32(mmport_b_data_lo, 0x000007e0); // DsmEn=0;ClkENDsm = 1; ClkEnDrb= 1; ClkEnProg=1;ClkEnMux=1; 
+ClkEnMisc=1;ClkEnPktr=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80000000); //WriteEnable=1; UnitId=0; Index=0;_
+
+.. setup Packer, follow below regular sequence.
+[lowerroman]
+... On target platform a BIOS option is needed to reserve DRAM region for tracing, so the region(e.g. 64 or 128M bytes) is reserved as part of memory setup. This must be done preOS, can return physical base address of reserved region, that is dbgu_pktr_buffer_physical_address.
+... Set Packer registers
++
+_//set base_address_ +
+_REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address));_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80007001); //WriteEnable=1; UnitId=7; Index=1;_
++
+_//set pktr_address_limit_ +
+_REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address_limit + allocated_size)); //_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80007002); //WriteEnable=1; UnitId=7; Index=2;_
++
+_//set pktr_address_ptr_ +
+_REG_WRITE32(mmport_b_data_lo, uint32(dbgu_pktr_buffer_physical_address)); //_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80007003); //WriteEnable=1; UnitId=7; Index=3;_
++
+[loweralpha, start=3]
+.. setup DRB
++
+_REG_WRITE32(mmport_b_data_lo, 0x104);//FifoEn=1;ClearIndex=0;PackMod=0x1;DataSel=0;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80003000); //WriteEnable=1; UnitId=3; Index=0;_
++
+[loweralpha, start=4]
+.. setup DSM
+[lowerroman]
+... setup start and stop signature for trace start and stop
++
+_//dsm_trig_data_0 0x0001_FFFF_FFFF_FFFF_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0001FFFF); // e.g. start signature = 0x0001FFFF_ +
+_REG_WRITE32(mmport_b_data_lo, 0xFFFFFFFF); //_ +
+_REG_WRITE32(mmport_b_addr, 0x8000100D); //WriteEnable=1; UnitId=1; Index=13;_
++
+_//dsm_trig_data_1 0xFFFF_1000_FFFF_FFFF_ +
+_REG_WRITE32(mmport_b_data_hi, 0xFFFF1000); //e.g. stop signature = 0xFFFF1000_ +
+_REG_WRITE32(mmport_b_data_lo, 0xFFFFFFFF); //_ +
+_REG_WRITE32(mmport_b_addr, 0x8000100E); //WriteEnable=1; UnitId=1; Index=14;_
++
+[lowerroman, start=2]
+... setup others
++
+_//dsm_control_status 0x0000_0000_0000_0000_ +
+_REG_WRITE32(mmport_b_data_hi, 0x00000000); //_ +
+_REG_WRITE32(mmport_b_data_lo, 0x00000000); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80001000); //WriteEnable=1; UnitId=1; Index=0;_
++
+_//dsm_sm_vec_0_0 0x0000_0000_6AA1_0002_ +
+_REG_WRITE32(mmport_b_data_hi, 0x00000000); //_ +
+_REG_WRITE32(mmport_b_data_lo, 0x6AA30002); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80001010); //WriteEnable=1; UnitId=1; Index=16;_
++
+_//dsm_sm_vec_1_0 0x0000_0000_7AA1_0001_ +
+_REG_WRITE32(mmport_b_data_hi, 0x00000000); //_ +
+_REG_WRITE32(mmport_b_data_lo, 0x7AA10001); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80001015); //WriteEnable=1; UnitId=1; Index=21;_
++
+_//dsm_act_pre_sel01 0x0000_000D_0000_000C_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0000000D);_ +
+_REG_WRITE32(mmport_b_data_lo, 0x000002CC);_ +
+_REG_WRITE32(mmport_b_addr, 0x80001026); //WriteEnable=1; UnitId=1; Index=38;_
++
+_//dsm_trig_pre_sel3 0x0000_0000_0000_00E3_ +
+_REG_WRITE32(mmport_b_data_hi, 0x00000000); //_ +
+_REG_WRITE32(mmport_b_data_lo, 0x000000E3); //_ +
+_REG_WRITE32(mmport_b_addr, 0x8000102C); //WriteEnable=1; UnitId=1; Index=44;_
++
+[lowerroman, start=3]
+... enable DSM
++
+_REG_WRITE32(mmport_b_data_lo, 0x000007e2); // DsmEn=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0);_ +
+_REG_WRITE32(mmport_b_addr, 0x80000000); //WriteEnable=1; UnitId=0; Index=0;_
++
+[loweralpha, start=5]
+.. setup DBUS MUX
++
+GC_CAC debug client is hooked up with RLC_T dbg steer wrapper.
++
+_// RLC_T is on chain 2_ +
+_REG_WRITE32(mmport_b_data_lo,0xBA98BA98); // debug_data={busB_data[31:0],busA_data[31:0]_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80006000); //WriteEnable=1; UnitId=6; Index=0;_
++
+[loweralpha, start=6]
+.. setup debug bus chain
++
+_#define RLC_T_block_ID 0x4E //RLC_T_ +
+_#define GC_CAC_mux_ID 0x3 // GC_CAC_
++
+_// prog initialize_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x0&0x3)<<16)|((0x0&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=0;channel=0;laneSel=0;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008001); //WriteEnable=1; UnitId=8; Index=1;_
++
+_// prog program 0_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x0&0x3)<<16)|((0x0&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=0;channel=0;laneSel=0;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008002); //WriteEnable=1; UnitId=8; Index=2;_
++
+_// prog program 1_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x1&0x3)<<16)|((0x1&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=1;channel=1;laneSel=1;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008003); //WriteEnable=1; UnitId=8; Index=3;_
++
+_// prog program 2_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x2&0x3)<<16)|((0x2&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=2;channel=2;laneSel=2;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008004); //WriteEnable=1; UnitId=8; Index=4;_
++
+_// prog program 3_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008005); //WriteEnable=1; UnitId=8; Index=5;_
++
+_// prog program 4_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008006); //WriteEnable=1; UnitId=8; Index=6;_
++
+_// prog program 5_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008007); //WriteEnable=1; UnitId=8; Index=7;_
++
+_// prog program 6_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008008); //WriteEnable=1; UnitId=8; Index=8;_
++
+_// prog program 7_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x80008009); //WriteEnable=1; UnitId=8; Index=9;_
++
+_// prog program finalize_ +
+_REG_WRITE32(mmport_b_data_lo,((0x3&0x3)<<30)|((0x2&0x3)<<28)|((0x2&0x3)<<26)|((0x1&0x1)<<25)|((0x1&0x1)<<21)|((GC_CAC_mux_ID&0x7)<<18)|((0x3&0x3)<<16)|((0x3&0x3)<<14)|((0x0&0x3F)<<8)|(RLC_T_block_ID&0xFF)); // ClockOn=3;ClkOffSettle=2;ProgSettle=2;vaild=1;byteSel=3;channel=3;laneSel=3;BlkId=blkid;muxId=0;clken=1;_ +
+_REG_WRITE32(mmport_b_data_hi, 0x0); //_ +
+_REG_WRITE32(mmport_b_addr, 0x8000800A); //WriteEnable=1; UnitId=8; Index=A;_
+
+Right now, the debug data path get ready to receive GC_CAC debug data and spill to system memory.
+
+[arabic, start=4]
+. setup GPIO mux and cac_counter_snap sideband signal for current measurement synchronization
+. enable debug packet gen in GC_CAC
+[loweralpha]
+.. wait a delay to drop 1^st^ snapped CAC ACC counters after set GC_CAC_CTRL_2.CAC_ENABLE = 1, because the first cac window is not a full window.
++
+wait_time >= GC_CAC_CTRL_1.CAC_WINDOW
++
+.. set GC_CAC_DEBUG_CNTL.DBG_EN = 1
+
+From now, at every CAC_WINDOW expires,
+
+* the CAC counters are snapped and spilled into system memory
+* cac_counter_snap toggles, it can be used to trigger sampling current.
+
+=== dump CAC counters from system memory to disk file.
+
+[arabic]
+. A script to dump CAC counters, need to dump in time to avoid memory overflow.
+[loweralpha]
+.. A post-processing to remove DRB meta
+.. Check DRB data is valid or not
+.. Check packet is completed or not
+.. extract CAC counters of every CAC_WINDOW
+
+=== stop spill CAC counters to system memory.
+
+Following below steps to stop spill CAC counters.
+
+[arabic]
+. Disable debug packet generation
+[loweralpha]
+.. set GC_CAC_DEBUG_CNTL.DBG_EN = 0
+. run flush procedure described in _http://mpdwww.amd.com/sigdata/sigdata/ip/debug_unit/B0/dbgu_io/dft/doc/debug_unit.pdf, section 1.1.4.8_
+
+=== 3.4 top dump CAC counters from system memory to disk file 
+
+[arabic]
+. Wait DRB and Packer drain out all CAC ACC counters into system memory
+[loweralpha]
+.. wait a delay, such as 1 us
+. Dump all left data since last dump
+
+== Appendix
+
+=== 4.1 How to broadcast write SE_CAC registers for all SEs
+
+set GRBM_GFX_INDEX[31:29] = 3'b111 can broadcast write SE_CAC registers for all SEs.
+
+[[GRBM_GFX_INDEX]]
+
+[width="100%",cols="34%,^9%,^9%,48%",options="header",]
+|===
+4+^|*GRBM:GRBM_GFX_INDEX  ·  [W]  ·  32 bits  ·  Access: 32  ·  GpuF0MMReg:0x30800*
+4+|*DESCRIPTION:* _(WO) Ring-specific: Graphics Index Register_
+|Field Name |Bits |Default |Description
+|INSTANCE_INDEX |7:0 |0x0 |Which specific instance of a block will process reads/writes. Only valid for writes if INSTANCE_BROADCAST_WRITES=0. +
+Default = 0x0. For shader arrays, index[1:0] = SIMD_ID within WGP ([0] = row(0=nearer SPI, 1=farther from SPI), [1] = column(0=farther from TA, 1=nearer)); index[5:2] = WGP_ID, where [5] indicates Tier (above or below SPI), and [4:2] indicate distance from SPI with 0 being closest.
+|SA_INDEX |15:8 |0x0 |Which specific shader array (SA) will process reads/writes. Only valid for writes if SA_BROADCAST_WRITES=0. +
+Default = 0x0.
+|SE_INDEX |23:16 |0x0 |Which specific shader engine (SE) will process reads/writes. Only valid for writes if SE_BROADCAST_WRITES=0. +
+Default = 0x0.
+|SA_BROADCAST_WRITES |29 |0x1 |If enabled, then all shader arrays will process the writes. +
+Default = 0x1.
+|INSTANCE_BROADCAST_WRITES |30 |0x1 |If enabled, then all instances will process the writes. +
+Default = 0x1.
+|SE_BROADCAST_WRITES |31 |0x1 |If enabled, then all shader engines will process the writes. +
+Default = 0x1.
+|===
+
+.GRBM_GFX_INDEX register definition
+
+[[how-to-readwrite-se_cac-and-gc_cac-indirect-register]]
+=== 4.2 How to read/write SE_CAC and GC_CAC indirect register
+
+There are two type indirect registers, type 1 is normal indirect registers which are accessed by INDEX/DATA pair. Type 2 indirect registers need setup additional CAC_ID register to help address before using INDEX/DATA pair, CAC_ID register itself is type1 indirect register and it consists of block_id and signal_id fields. Block_id encoding is specified in //gfxip/gfx11/doc/power/CAC/gc_cac_signals.xlsx, lcac_addr sheet.
+
+Individual CAC signal has a set of local cac control registers, these are type 2 indirect register, in fact, only local cac control registers belong to type 2, other registers all belong to type 1. In below table, lists SE_CAC and GC_CAC local cac registers.
+
+[width="100%",cols="11%,19%,70%",options="header",]
+|===
+|Block |Register Name |comments
+a|
+
+SE_CAC
+
+|SE_CAC_CNTL a|
+Individual SE level CAC signal has a set of local_cac control registers in SE_CAC, e.g. for SP_CAC_sig0 :
+
+- SP_CAC_sig0_SE_CAC_CNTL
+
+a|
+
+GC_CAC
+
+|GC_CAC_CNTL a|
+Individual GC level CAC signal has a set of local_cac control registers in GC_CAC, e.g. for SP_CAC_sig0 :
+
+- SP_CAC_sig0_GC_CAC_CNTL
+
+|===
+
+.local_cac control registers
+
+Below lists the basic steps to access type1 and type2 register.
+
+Type 1 registers access
+
+
+* Write SE_CAC indirect register
+** write target register indirect address value in SE_CAC_INDEX
+** write data to SE_CAC_DATA to set target indirect register data
+* Read SE_CAC indirect register
+** write target register indirect address value in SE_CAC_INDEX
+** read SE_CAC_DATA to get target indirect register data
+* Write GC_CAC indirect register
+** write GC_CAC_INDEX register to target register indirect address
+** write data to GC_CAC_DATA register to set target indirect register data
+* Read GC_CAC indirect register
+** write GC_CAC_INDEX register to target register indirect address
+** read GC_CAC_DATA register to get target indirect register data
+
+Type 2 registers access
+
+
+* Write SE_CAC indirect register
+** Setup block_id and signal_id field in SE_CAC_ID indirect register
+** write address of SE_CAC_ID to SE_CAC_INDEX
+** write block_id and signal_id data in SE_CAC_DATA
+** write target register indirect address value in SE_CAC_INDEX
+** write data to SE_CAC_DATA to set target indirect register data
+* Read SE_CAC indirect register
+** Setup block_id and signal_id field in SE_CAC_ID indirect register
+** write address of SE_CAC_ID to SE_CAC_INDEX
+** write block_id and signal_id data in SE_CAC_DATA
+** write target register indirect address value in SE_CAC_INDEX
+** read SE_CAC_DATA to get target indirect register data
+* Write GC_CAC indirect register
+** Setup block_id and signal_id field in GC_CAC_ID indirect register
+** write address of GC_CAC_ID to GC_CAC_INDEX
+** write block_id and signal_id data in GC_CAC_DATA
+** write target register indirect address value in GC_CAC_INDEX
+** write data to GC_CAC_DATA to set target indirect register data
+* Read GC_CAC indirect register
+** Setup block_id and signal_id field in GC_CAC_ID indirect register
+** write address of GC_CAC_ID to GC_CAC_INDEX
+** write block_id and signal_id data in GC_CAC_DATA
+** write target register indirect address value in GC_CAC_INDEX
+** read GC_CAC_DATA to get target indirect register data
+
+[width="100%",cols="32%,^9%,^9%,50%",]
+|===
+4+^|*GC_CAC:SE_CAC_ID  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  SECACIND:0x0*
+|Field Name |Bits |Default |Description
+|CAC_BLOCK_ID |5:0 |0x0 |
+|CAC_SIGNAL_ID |13:6 |0x0 |
+|===
+
+[width="100%",cols="32%,^9%,^9%,50%",]
+|===
+4+^|*GC_CAC:SE_CAC_CNTL  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  SECACIND:0x1*
+|Field Name |Bits |Default |Description
+|CAC_THRESHOLD |16:1 |0xFF |
+|===
+
+[width="100%",cols="32%,^9%,^9%,50%",]
+|===
+4+^|*GC_CAC:GC_CAC_ID  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  GCCACIND:0x20*
+|Field Name |Bits |Default |Description
+|CAC_BLOCK_ID |5:0 |0x0 |
+|CAC_SIGNAL_ID |13:6 |0x0 |
+|===
+
+[width="100%",cols="32%,^9%,^9%,50%",]
+|===
+4+^|*GC_CAC:GC_CAC_CNTL  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  GCCACIND:0x21*
+|Field Name |Bits |Default |Description
+|CAC_THRESHOLD |16:0 |0xFF |
+|===
+
+=== 4.3 How to program SE_CAC and GC_CAC weight registers
+
+In GFX11, CAC weights are moved into direct registers domain to facilitate save/restore.
+
+For SE_CAC weights, can use GRBM broadcast mode to program all SEs with same weights setting.
+
+*4.4 How to program FCS registers*
+
+Similar to weight registers, these can be programmed through GRBM bus.
+
+=== 4.5 CAC weight unit and weight register scaling
+
+Physically CAC unit is pF, here CAC counter weight unit is nF*nS, i.e. nanosecond * nanofarad.
+
+The CAC weight register width is 16bits, to translate CAC weight to digital data, define scaling factor CACWEIGHTSF, in order to get highest digital precision, the CACWIGHTSF is calculated by below steps.
+
+. Get max weight from all CAC signals weight. +
+*max_weight = max value in all CAC weight*
+
+. Get CACWEIGHTSF +
+*CACWEIGHTSF = RoundDown( (2^16-1)/ max_weight)*
+
+After get weight scaling factor, apply it to each CAC weight to get individual weight register value, i.e. 16bits digital data.
+
+Need do pre-silicon PTPX power estimation or post silicon CAC/power correlation to find proper weights setting. Currently we mainly rely on post silicon weights tunning.
+
+*Note: Since GFX11, SE level CAC counters are accumulated and weighted in each SE side. So when using ACC counters to resolve CAC weight, need use CAC_ACC counters in all SEs and L2WD.*
+
+[[weight-register-fields-lists]]
+=== 4.5 Weight Register Fields Lists
+
+.GC_CAC Register List
+[width="100%",cols="44%,33%,^10%,^13%",options="header",]
+|===
+|*GC_CAC Register Name* |*Field Name* |*Width* |*Value*
+.2+|GC_CAC_WEIGHT_CP_0 |WEIGHT_CP_SIG0 ^|16 ^|TBD
+|WEIGHT_CP_SIG1 ^|16 ^|TBD
+|GC_CAC_WEIGHT_CP_1 |WEIGHT_CP_SIG2 ^|16 ^|TBD
+|GC_CAC_WEIGHT_PMM_0 |WEIGHT_PMM_SIG0 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_0 |WEIGHT_SDMA_SIG0 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG1 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_1 |WEIGHT_SDMA_SIG2 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG3 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_2 |WEIGHT_SDMA_SIG4 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG5 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_3 |WEIGHT_SDMA_SIG6 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG7 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_4 |WEIGHT_SDMA_SIG8 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG9 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_5 |WEIGHT_SDMA_SIG10 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG11 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_6 |WEIGHT_SDMA_SIG12 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG13 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_SDMA_7 |WEIGHT_SDMA_SIG14 ^|16 ^|TBD
+|WEIGHT_SDMA_SIG15 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_CHC_0 |WEIGHT_CHC_SIG0 ^|16 ^|TBD
+|WEIGHT_CHC_SIG1 ^|16 ^|TBD
+|GC_CAC_WEIGHT_CHC_1 |WEIGHT_CHC_SIG2 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_GLARB_0 |WEIGHT_ GLARB _SIG0 ^|16 ^|TBD
+|WEIGHT_ GLARB _SIG1 ^|16 ^|TBD
+|GC_CAC_WEIGHT_GLARB_1 |WEIGHT_ GLARB _SIG2 ^|16 ^|TBD
+|GC_CAC_WEIGHT_RLC_0 |WEIGHT_RLC_SIG0 ^|16 ^|TBD
+.2+|GC_CAC_WEIGHT_GRBM_0 |WEIGHT_GRBM_SIG0 ^|16 ^|TBD
+|WEIGHT_GRBM_SIG1 ^|16 ^|TBD
+|===
+
+.SE_CAC Register List
+[width="100%",cols="44%,33%,^10%,^13%",options="header",]
+|===
+|*SE_CAC Register Name* |*Field Name* |*Width* |*Value*
+.2+|SE_CAC_WEIGHT_TCP_0 |WEIGHT_TCP_SIG0 ^|16 ^|TBD
+|WEIGHT_TCP_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_1 |WEIGHT_TCP_SIG2 ^|16 ^|TBD
+|WEIGHT_TCP_SIG3 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_2 |WEIGHT_TCP_SIG4 ^|16 ^|TBD
+|WEIGHT_TCP_SIG5 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_3 |WEIGHT_TCP_SIG6 ^|16 ^|TBD
+|WEIGHT_TCP_SIG7 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_4 |WEIGHT_TCP_SIG8 ^|16 ^|TBD
+|WEIGHT_TCP_SIG9 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_5 |WEIGHT_TCP_SIG10 ^|16 ^|TBD
+|WEIGHT_TCP_SIG11 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_6 |WEIGHT_TCP_SIG12 ^|16 ^|TBD
+|WEIGHT_TCP_SIG13 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_7 |WEIGHT_TCP_SIG14 ^|16 ^|TBD
+|WEIGHT_TCP_SIG15 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_TCP_8 |WEIGHT_TCP_SIG16 ^|16 ^|TBD
+|WEIGHT_TCP_SIG17 ^|16 ^|TBD
+|SE_CAC_WEIGHT_TCP_9 |WEIGHT_TCP_SIG18 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SQ_0 |WEIGHT_SQ_SIG0 ^|16 ^|TBD
+|WEIGHT_SQ_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SQ_1 |WEIGHT_SQ_SIG2 ^|16 ^|TBD
+|WEIGHT_SQ_SIG3 ^|16 ^|TBD
+|SE_CAC_WEIGHT_SQ_2 |WEIGHT_SQ_SIG4 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SP_0 |WEIGHT_SP_SIG0 ^|16 ^|TBD
+|WEIGHT_SP_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SP_1 |WEIGHT_SP_SIG2 ^|16 ^|TBD
+|WEIGHT_SP_SIG3 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SP_2 |WEIGHT_SP_SIG4 ^|16 ^|TBD
+|WEIGHT_SP_SIG5 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS0_0 |WEIGHT_LDS0_SIG0 ^|16 ^|TBD
+|WEIGHT_LDS0_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS0_1 |WEIGHT_LDS0_SIG2 ^|16 ^|TBD
+|WEIGHT_LDS0_SIG3 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS0_2 |WEIGHT_LDS0_SIG4 ^|16 ^|TBD
+|WEIGHT_LDS0_SIG5 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS0_3 |WEIGHT_LDS0_SIG6 ^|16 ^|TBD
+|WEIGHT_LDS0_SIG7 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS1_0 |WEIGHT_LDS1_SIG0 ^|16 ^|TBD
+|WEIGHT_LDS1_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS1_1 |WEIGHT_LDS1_SIG2 ^|16 ^|TBD
+|WEIGHT_LDS1_SIG3 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS1_2 |WEIGHT_LDS1_SIG4 ^|16 ^|TBD
+|WEIGHT_LDS1_SIG5 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_LDS1_3 |WEIGHT_LDS1_SIG6 ^|16 ^|TBD
+|WEIGHT_LDS1_SIG7 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SQC_0 |WEIGHT_SQC_SIG0 ^|16 ^|TBD
+|WEIGHT_SQC_SIG1 ^|16 ^|TBD
+|SE_CAC_WEIGHT_SQC_1 |WEIGHT_SQC_SIG2 ^|16 ^|TBD
+|SE_CAC_WEIGHT_UTCL1_0 |WEIGHT_UTCL1_SIG0 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_GL1C_0 |WEIGHT_GL1C_SIG0 ^|16 ^|TBD
+|WEIGHT_GL1C_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_GL1C_1 |WEIGHT_GL1C_SIG2 ^|16 ^|TBD
+|WEIGHT_GL1C_SIG3 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SPI_0 |WEIGHT_SPI_SIG0 ^|16 ^|TBD
+|WEIGHT_SPI_SIG1 ^|16 ^|TBD
+.2+|SE_CAC_WEIGHT_SPI_1 |WEIGHT_SPI_SIG2 ^|16 ^|TBD
+|WEIGHT_SPI_SIG3 ^|16 ^|TBD
+|SE_CAC_WEIGHT_SPI_2 |WEIGHT_SPI_SIG4 ^|16 ^|TBD
+|SE_CAC_WEIGHT_CU |WEIGHT_CU_SIG0 ^|16 ^|TBD
+|===
+
+[[acc-registers-list]]
+=== 4.6 ACC Registers List
+
+.GC_CAC ACC Register List
+[width="40%",cols="75%,^25%",options="header",]
+|===
+|*GC_CAC ACC Register Name* |*Width*
+|GC_CAC_ACC_CP0 |32
+|GC_CAC_ACC_CP1 |32
+|GC_CAC_ACC_CP2 |32
+|GC_CAC_ACC_PMM0 |32
+|GC_CAC_ACC_SDMA0 |32
+|GC_CAC_ACC_SDMA1 |32
+|GC_CAC_ACC_SDMA2 |32
+|GC_CAC_ACC_SDMA3 |32
+|GC_CAC_ACC_SDMA4 |32
+|GC_CAC_ACC_SDMA5 |32
+|GC_CAC_ACC_SDMA6 |32
+|GC_CAC_ACC_SDMA7 |32
+|GC_CAC_ACC_SDMA8 |32
+|GC_CAC_ACC_SDMA9 |32
+|GC_CAC_ACC_SDMA10 |32
+|GC_CAC_ACC_SDMA11 |32
+|GC_CAC_ACC_SDMA12 |32
+|GC_CAC_ACC_SDMA13 |32
+|GC_CAC_ACC_SDMA14 |32
+|GC_CAC_ACC_SDMA15 |32
+|GC_CAC_ACC_CHC0 |32
+|GC_CAC_ACC_CHC1 |32
+|GC_CAC_ACC_RLC0 |32
+|GC_CAC_ACC_GRBM0 |32
+|GC_CAC_ACC_GRBM1 |32
+|GC_CAC_ACC_GLARB0 |32
+|GC_CAC_ACC_GLARB1 |32
+|GC_CAC_ACC_GLARB2 |32
+|===
+
+.SE_CAC ACC Register List
+[width="40%",cols="75%,^25%",options="header",]
+|===
+|*SE_CAC ACC Register Name* |*Width*
+|SE_CAC_ACC_TCP0 |32
+|SE_CAC_ACC_TCP1 |32
+|SE_CAC_ACC_TCP2 |32
+|SE_CAC_ACC_TCP3 |32
+|SE_CAC_ACC_TCP4 |32
+|SE_CAC_ACC_TCP5 |32
+|SE_CAC_ACC_TCP6 |32
+|SE_CAC_ACC_TCP7 |32
+|SE_CAC_ACC_TCP8 |32
+|SE_CAC_ACC_TCP9 |32
+|SE_CAC_ACC_TCP10 |32
+|SE_CAC_ACC_TCP11 |32
+|SE_CAC_ACC_TCP12 |32
+|SE_CAC_ACC_TCP13 |32
+|SE_CAC_ACC_TCP14 |32
+|SE_CAC_ACC_TCP15 |32
+|SE_CAC_ACC_TCP16 |32
+|SE_CAC_ACC_TCP17 |32
+|SE_CAC_ACC_TCP18 |32
+|SE_CAC_ACC_SQ0 |32
+|SE_CAC_ACC_SQ1 |32
+|SE_CAC_ACC_SQ2 |32
+|SE_CAC_ACC_SQ3 |32
+|SE_CAC_ACC_SQ4 |32
+|SE_CAC_ACC_SP0 |32
+|SE_CAC_ACC_SP1 |32
+|SE_CAC_ACC_SP2 |32
+|SE_CAC_ACC_SP3 |32
+|SE_CAC_ACC_SP4 |32
+|SE_CAC_ACC_SP5 |32
+|SE_CAC_ACC_LDS0_0 |32
+|SE_CAC_ACC_LDS0_1 |32
+|SE_CAC_ACC_LDS0_2 |32
+|SE_CAC_ACC_LDS0_3 |32
+|SE_CAC_ACC_LDS0_4 |32
+|SE_CAC_ACC_LDS0_5 |32
+|SE_CAC_ACC_LDS0_6 |32
+|SE_CAC_ACC_LDS0_7 |32
+|SE_CAC_ACC_LDS1_0 |32
+|SE_CAC_ACC_LDS1_1 |32
+|SE_CAC_ACC_LDS1_2 |32
+|SE_CAC_ACC_LDS1_3 |32
+|SE_CAC_ACC_LDS1_4 |32
+|SE_CAC_ACC_LDS1_5 |32
+|SE_CAC_ACC_LDS1_6 |32
+|SE_CAC_ACC_LDS1_7 |32
+|SE_CAC_ACC_CU0 |32
+|SE_CAC_ACC_UTCL1 |32
+|SE_CAC_ACC_GL1C0 |32
+|SE_CAC_ACC_GL1C1 |32
+|SE_CAC_ACC_GL1C2 |32
+|SE_CAC_ACC_SPI0 |32
+|SE_CAC_ACC_SPI1 |32
+|SE_CAC_ACC_SPI2 |32
+|SE_CAC_ACC_SPI3 |32
+|SE_CAC_ACC_SPI4 |32
+|===
+
+=== FCS Registers List 
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|*GC_CAC:GC_CAC_FCS_LEVEL_0_3  ·  [R/W]  ·  32 bits*
+4+|*VF_ACCESS:* _PF_ONLY_
+|Field Name |Bits |Default |Description
+|FCS_STRETCH_LEVEL_0 |7:0 |0x0 |FCS Stretch level 0
+|FCS_STRETCH_LEVEL_1 |15:8 |0x0 |FCS Stretch level 1
+|FCS_STRETCH_LEVEL_2 |23:16 |0x0 |FCS Stretch level 2
+|FCS_STRETCH_LEVEL_3 |31:24 |0x0 |FCS Stretch level 3
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|*GC_CAC:GC_CAC_FCS_LEVEL_4_7  ·  [R/W]  ·  32 bits*
+4+|*VF_ACCESS:* _PF_ONLY_
+|Field Name |Bits |Default |Description
+|FCS_STRETCH_LEVEL_4 |7:0 |0x0 |FCS Stretch level 4
+|FCS_STRETCH_LEVEL_5 |15:8 |0x0 |FCS Stretch level 5
+|FCS_STRETCH_LEVEL_6 |23:16 |0x0 |FCS Stretch level 6
+|FCS_STRETCH_LEVEL_7 |31:24 |0x0 |FCS Stretch level 7
+|===

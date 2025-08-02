@@ -1,0 +1,809 @@
+
+=== EDC controller
+
+The following document describes EDC Controller programming sequence.
+
+CAC based EDC controller is an intelligent hardware which allows short periods of maximum activity, but can reduce current through throttling (reduced activity) to keep the sustained current below the EDC spec. The hardware must correct the current on a timescale much faster than the VRM response frequency, e.g. <1us or <~500 clock cycles.
+
+Compared with GFX11 EDC controller, below is the main deltas in GFX12 and GFX13
+
+[arabic]
+. More CAC signals are added in GFX13 (RTS, VMEM)
+. Put CAC raw counters on GFX debug bus to help CAC weights resolving.
+. Add CAC GPIO signal for weights resolving. (Before Navi4m, CAC GPIO only exists in APU projects. No CAC GPIO on Navi3x)
+. Add separate programmable EDC stall patterns in GFX12. While in GFX11, GC EDC controller reuses PCC stall patterns.
+. Add fixed pattern mode for EDC controller (19 fixed pattern with throttle rate from 5% to 95%). Programmable pattern is also supported.
+. GC_EDC_THRESHOLD & GC_EDC_STRETCH_THRESHOLD are extended to 64 bits as below.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI
+
+[arabic, start=7]
+. Implemented EDC controller perf counters on GFXCLK domain and REFCLK domain separately
+. All CAC aggregator and accumulator counters can be accessed during CGCG
+
+==== EDC Controller Programming Sequence
+
+In EDC controller hardware, some control registers are static setting which will not change on the fly, such as CAC weight registers. While some registers setting are linked with V/F setting, so these registers need to be dynamically updated as long as V/F setting changed, such as SE level EDC CAC threshold registers. Generally constant time parameter which is counted by GFX clock need to be dynamically updated when GFX clock frequency changed. The programing sequence includes two parts, the first part is setup static registers in the initialization phase, and 2^nd^ part is dynamically update some registers for DPM state(V/F) up/down switch.
+
+===== Initialization
+
+EDC control hardware mainly consists of CAC based power estimation, EDC detection algorithm and stall/clock stretch response logic, following sequence will setup these logic one by one, and finally set enable bit to trigger all logics, which means EDC controller starts working.
+
+Stall/CLK Stretch Response
+
+EDC Detection
+
+GFX Dyn Power Estimation
+
+====== Normally Enable GFX Broadcast Write feature
+    set GRBM_GFX_INDEX[31:29] = 3’b111
+
+//link:#how-to-broadcast-write-se_cac-registers-for-all-ses[[#_Toc164439652 .anchor]####Normally Enable GFX Broadcast Write feature]set GRBM_GFX_INDEX[31:29] = 3’b111
+
+====== Program Power Estimation Logic
+
+[arabic]
+. Set CAC signals’ weight. All weight register fields are lists in //gfxip/gfx13/doc/block/cac/GFX13_CAC_ACC_signals.xlsx. Starting from GFX11, all CAC weight registers are moved to direct register domain to facilitate save/restore.
+
+[arabic, start=2]
+. Set CAC_WINDOW and TDP_WINDOW for SE_CAC and GC_CAC, need program SE_CAC_CTRL_1 and GC_CAC_CTRL_1 to same value.
+
+  Minimum CAC_WINDOW = roundup(16*T_gfxclk/T_refclk) //T_gfxclk and T_refclk mean GFXCLK and REFCLK period separately. Here 16 is the CAC adder pipeline cycles.*
+
+  //Counts in REFCLK at 25MHz.
+  Set SE_CAC_CTRL_1.CAC_WINDOW = 0x2 
+  Set SE_CAC_CTRL_1.TDP_WINDOW = 0x30D4 //Multiple of CAC_WINDOW
+  Set GC_CAC_CTRL_1.CAC_WINDOW = 0x2 
+  Set GC_CAC_CTRL_1.TDP_WINDOW = 0x30D4 //Multiple of CAC_WINDOW
+
+[arabic, start=3]
+. Set GC_CAC register to enable SE aggregator counter for GC EDC detection. If some SEs are harvested, don’t program enable bits for these SEs. //Can skip this step, as by default all SEs and GC aggregator counters are enabled for GC EDC detection
+
+  Set GC_CAC_CTRL_2.SE_AGGR_ACC_EN = 0xf //Enable total 4 SEs aggregator counter for GC EDC detection. 8-bit SE_AGGR_ACC_EN, top 4 bits are reserved for SE4 to SE7.
+  Set GC_CAC_CTRL_2.GC_AGGR_ACC_EN = 0x1
+
+[arabic, start=4]
+. Enable local_cac logic
+
+  Set SE_CAC_CTRL_2. SE_LCAC_ENABLE = 0x1 // SE level global enable bit for all LCAC instances
+  Set GC_CAC_CTRL_2. GC_LCAC_ENABLE = 0x1 // GC level global enable bit for all LCAC instances
+
+[arabic, start=5]
+. Enable SE_CAC and GC_CAC aggregator logic
+
+  Set SE_CAC_CTRL_2.SE_CAC_ENABLE = 0x1
+  Set GC_CAC_CTRL_2.GC_CAC_ENABLE = 0x1
+
+  Note, in case a CAC signal need to be excluded when estimating power, can set its weight to zero. Right now, power estimation logic is ready while not start work until GC EDC controller or SE EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1 or DIDT_EDC_CTRL.EDC_EN = 0x1)
+
+ifdef::INTERNAL[]
+====== Program EDC Detection Logic
+
+Which programming sequence to follow is up to which detection algorithm to run and which response mechanism to apply.
+
+[width="100%",cols="31%,28%,41%",options="header",]
+|===
+|Detection Algorithm |Response Mechanism |Programming Sequence
+a|
+Mode A
+
+calculating rolling power delta to detect EDC issue
+
+|GC EDC Stall GFX Engine (Programmable Patterns) |link:#mode-a-stall-gfx-programmable-patterns[Mode A + Stall GFX (Programmable Patterns) Sequence]
+| |GC EDC Stall GFX Engine (Fixed Patterns) |link:#mode-a-stall-gfx-fixed-patterns[Mode A + Stall GFX (Fixed Patterns) Sequence]
+| |Static Stretch GFX Clock |link:#mode-a-stretch-clock[Mode A + Stretch Clock Sequence]
+a|
+Mode B
+
+calculating GFX average CAC to detect EDC issue
+
+|GC EDC Stall GFX Engine |link:#mode-b-stall-gfx-programmable-patterns[Mode B + Stall GFX (Programmable Patterns) Sequence]
+| |GC EDC Stall GFX Engine (Fixed Patterns) |link:#mode-b-stall-gfx-fixed-patterns[Mode B + Stall GFX (Fixed Patterns) Sequence]
+| |Static Stretch GFX Clock |link:#mode-b-stretch-clock[Mode B + Stretch Clock Sequence]
+a|
+Mode C
+
+Calculating SE level rolling power delta or average CAC to detect EDC issue
+
+|SE EDC Stall GFX engine |link:++#mode-c---se-edc-controller-stalling-gfx++[Mode C (SE EDC) + Stall GFX Sequence]
+|===
+
+We prefer to use Mode B + Static Stretch GFX Clock approach, if not enough to control EDC current, would use Mode B + Static Stretch GFX Clock approach + GC EDC stall GFX engine. Last option is Mode C that using SE level EDC controller to stall GFX engine.
+
+endif::INTERNAL[]
+
+====== Mode A + Stall GFX (Programmable Patterns)
+
+. set GC EDC detection mode A
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0 // by default, legacy mode
+
+. set power aggregator right shift bit nums to avoid overflow. For  how to get proper value for this register field, please refer to Appendix – file:///C:\Users\susieli\Perforce\susieli_SHA-L10-SUSIELI_179\gfxip\gfx11\doc\power\CAC\GFX11_EDC_Controller_Programming_Guide.docx#EDC_CREDIT_SHIFT_BIT_NUMS[EDC_CREDIT_SHIFT_BIT_NUMS]
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. Set GC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  //NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set which 3 bits are extracted from rolling power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+  //Note for stall GFX mechanism, currently HW supports below two options when releasing EDC stall. If you want to use legacy option, you don’t need to set below settings from step 6 to 10*
+
+  Legacy Option: Immediately release EDC stall when EDC issue is gone.*
+
+.. New Option: Gradually release EDC stall when EDC issue is gone.*
+
+. Set new option 2 to gradually release EDC stall when EDC issue is gone
+
+  GC_THROTTLE_CTRL.GC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option
+
+. Set programmable pattern mode
+
+  GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode
+
+  //Note, PATTERN_MODE setting is reused by PCC,PWRBRK and EDC controller. Normally PCC and PWRBRK will use pattern_mode = 0x1. Before setting PATTERN_MODE, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change PATTERN_MODE to avoid impacting PCC or PWRBRK feature. So if PCC/PWRBRK is enabled, please follow same PATTERN_MODE selection for EDC controller. That means if PATTERN_MODE is set to 0x1, please use legacy programmable option from step 1 to step 5 or follow “link:#mode-a-stall-gfx-fixed-patterns[Mode A + Stall GFX (Fixed Patterns)]” part for EDC fixed pattern mode programming.
+
+. Set release timer in GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.
+
+  GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)
+
+. Set release start step. For new option, when EDC issue is gone, it will gradually release stall pattern. In GFX11, release pattern is different with stall pattern. There are 19 fixed pattern defined in design with throttle rate from 5% to 95%. For fix pattern N (N from 1 to 19), it’s throttle rate is N * 5%. There are 7 programmable stall patterns (EDC_STALL_PATTERN_1~7). For each stall pattern, need to set proper release start step. If skip this step, there will no release control which means when EDC issue is gone, it will directly switch to no stall status.
+
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_1 = roundup(Throttle_rate(EDC_STALL_PATTERN_1)/5%) - 1
+
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_2 = roundup(Throttle_rate(EDC_STALL_PATTERN_2)/5%) - 1
+
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_3 = roundup(Throttle_rate(EDC_STALL_PATTERN_3)/5%) - 1
+
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_4 = roundup(Throttle_rate(EDC_STALL_PATTERN_4)/5%) - 1
+
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_5 = roundup(Throttle_rate(EDC_STALL_PATTERN_5)/5%) - 1
+
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_6 = roundup(Throttle_rate(EDC_STALL_PATTERN_6)/5%) - 1
+
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_7 = roundup(Throttle_rate(EDC_STALL_PATTERN_7)/5%) - 1
+
+. Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.
+
+  GC_THROTTLE_CTRL.GC_EDC_PERF_COUNTER_EN = 0x1
+
+====== Mode A + Stall GFX (Fixed Patterns)
+
+. set GC EDC detection mode A
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0 // by default, legacy mode
+
+. set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix – file:///C:\Users\susieli\Perforce\susieli_SHA-L10-SUSIELI_179\gfxip\gfx11\doc\power\CAC\GFX11_EDC_Controller_Programming_Guide.docx#EDC_CREDIT_SHIFT_BIT_NUMS[EDC_CREDIT_SHIFT_BIT_NUMS]
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. Set GC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set which 3 bits are extracted from rolling power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 5.1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 5.2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 5.1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 5.2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+. Selection new GFX stall option with release control
+
+  GC_THROTTLE_CTRL.GC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option
+
+. Set fixed pattern mode
+
+  GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode
+
+. Set EDC fixed pattern mode setting
+
+  EDC_STALL_PATTERN_CTRL. EDC_STEP_INTERVAL //EDC_STEP_INTERVAL is defined on REFCLK domain, it determines the interval that FSM switches to next pattern with higher throttle rate
+
+  EDC_STALL_PATTERN_CTRL. EDC_BEGIN_STEP = roundup(min_throttle_rate/5%) //This register defines the initial min throttle rate that EDC issue is engaged.
+
+  EDC_STALL_PATTERN_CTRL. EDC_END_STEP = roundup(max_throttle_rate/5%) //This register defines the max throttle rate that EDC controller can apply. Please note that EDC_END_STEP should not be programmed to 20 which stands for 100% throttle rate (5% * 20)
+
+. Set release timer in GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.
+
+  GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)
+
+. Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.
+
+  GC_THROTTLE_CTRL.GC_EDC_PERF_COUNTER_EN = 0x1
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+====== Mode A + Stretch Clock
+
+. set GC EDC detection mode A
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0
+
+. set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix – file:///C:\Users\susieli\Perforce\susieli_SHA-L10-SUSIELI_179\gfxip\gfx11\doc\power\CAC\GFX11_EDC_Controller_Programming_Guide.docx#EDC_CREDIT_SHIFT_BIT_NUMS[EDC_CREDIT_SHIFT_BIT_NUMS]
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. set EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  //NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set hysteresis to assure stretch request signal assertion longer than at least one Ref clock cycle, regarding how to calculate max_hysteresis, please refer to Appendix - link:#max_hysteresis[MAX_HYSTERESIS]
+
+  EDC_HYSTERESIS_CNTL.MAX_HYSTERESIS = 0x1
+
+. set which 3 bits are extracted from rolling power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option a with simple setting.
+
+.. Option a
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option b
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+====== Mode B + Stall GFX (Programmable Patterns)
+
+. set GC EDC detection mode B
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1
+
+. set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix – file:///C:\Users\susieli\Perforce\susieli_SHA-L10-SUSIELI_179\gfxip\gfx11\doc\power\CAC\GFX11_EDC_Controller_Programming_Guide.docx#EDC_CREDIT_SHIFT_BIT_NUMS[EDC_CREDIT_SHIFT_BIT_NUMS]
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. set average time window, regarding how to calculate average window, please refer to Appendix – link:#cac-average-window[CAC Average Window]
+
+  GC_EDC_CTRL. EDC_AVGDIV
+
+. set GC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  //NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set which 3 bits are extracted from average power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 5.1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 5.2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+  //Note for stall GFX mechanism, currently HW supports below two options when releasing EDC stall. If you want to use legacy option, you don’t need to set below settings from step 7 to 11*
+
+  Legacy Option: Immediately release EDC stall when EDC issue is gone.*
+
+.. New Option: Gradually release EDC stall when EDC issue is gone.*
+
+. Set new option 2 to gradually release EDC stall when EDC issue is gone
+
+  GC_THROTTLE_CTRL.GC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option
+
+. Set programmable pattern mode
+
+  GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode
+
+  //Note, PATTERN_MODE setting is reused by PCC,PWRBRK and EDC controller. Normally PCC and PWRBRK will use pattern_mode = 0x1. Before setting PATTERN_MODE, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change PATTERN_MODE to avoid impacting PCC or PWRBRK feature. So if PCC/PWRBRK is enabled, please follow same PATTERN_MODE selection for EDC controller. That means if PATTERN_MODE is set to 0x1, please use legacy programmable option from step 1 to step 5 or follow “link:#mode-b-stall-gfx-fixed-patterns[Mode B + Stall GFX (Fixed Patterns)]” part for EDC fixed pattern mode programming.
+
+. Set release timer in GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.
+
+  GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)
+
+. Set release start step. For new option, when EDC issue is gone, it will gradually release stall pattern. In GFX11, release pattern is different with stall pattern. There are 19 fixed pattern defined in design with throttle rate from 5% to 95%. For fix pattern N (N from 1 to 19), it’s throttle rate is N * 5%. There are 7 programmable stall patterns (EDC_STALL_PATTERN_1~7). For each stall pattern, need to set proper release start step. If skip this step, there will no release control which means when EDC issue is gone, it will directly switch to no stall status.
+
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_1 = roundup(Throttle_rate(EDC_STALL_PATTERN_1)/5%) - 1
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_2 = roundup(Throttle_rate(EDC_STALL_PATTERN_2)/5%) - 1
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_3 = roundup(Throttle_rate(EDC_STALL_PATTERN_3)/5%) - 1
+  START_TO_RELEASE_LUT_1_4.FIRST_PATTERN_4 = roundup(Throttle_rate(EDC_STALL_PATTERN_4)/5%) - 1
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_5 = roundup(Throttle_rate(EDC_STALL_PATTERN_5)/5%) - 1
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_6 = roundup(Throttle_rate(EDC_STALL_PATTERN_6)/5%) - 1
+  START_TO_RELEASE_LUT_5_7.FIRST_PATTERN_7 = roundup(Throttle_rate(EDC_STALL_PATTERN_7)/5%) - 1
+
+. Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.
+
+  GC_THROTTLE_CTRL.GC_EDC_PERF_COUNTER_EN = 0x1
+
+====== Mode B + Stall GFX (Fixed Patterns)
+
+. set GC EDC detection mode B
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1
+
+. set power aggregator right shift bit nums to avoid overflow. For how to get proper value for this register field, please refer to Appendix – file:///C:\Users\susieli\Perforce\susieli_SHA-L10-SUSIELI_179\gfxip\gfx11\doc\power\CAC\GFX11_EDC_Controller_Programming_Guide.docx#EDC_CREDIT_SHIFT_BIT_NUMS[EDC_CREDIT_SHIFT_BIT_NUMS]
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. set average time window, regarding how to calculate average window, please refer to Appendix – link:#cac-average-window[CAC Average Window]
+
+  GC_EDC_CTRL. EDC_AVGDIV
+
+. set GC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  //NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set which 3 bits are extracted from average power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 5.1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 5.2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+. Selection new GFX stall option with release control
+
+  GC_THROTTLE_CTRL.GC_EDC_ONLY_MODE = 0x1 //0: legacy option. 1: new option
+
+. Set fixed pattern mode
+
+  GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0: Programmable pattern mode 1: fixed pattern mode
+
+. Set EDC fixed pattern mode setting
+
+  EDC_STALL_PATTERN_CTRL. EDC_STEP_INTERVAL //EDC_STEP_INTERVAL is defined on REFCLK domain, it determines the interval that FSM switches to next pattern with higher throttle rate
+
+  EDC_STALL_PATTERN_CTRL. EDC_BEGIN_STEP = roundup(min_throttle_rate/5%) //This register defines the initial min throttle rate that EDC issue is engaged.
+
+  EDC_STALL_PATTERN_CTRL. EDC_END_STEP = roundup(max_throttle_rate/5%) //This register defines the max throttle rate that EDC controller can apply. Please note that EDC_END_STEP should not be programmed to 20 which stands for 100% throttle rate (5% * 20)
+
+. Set release timer in GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL which is based on REFCLK. Please note this register is shared by PCC, PWRBRK and EDC. For DGPU projects, this register may be set by PWRBRK feature. Before setting this register, please first check the value of GC_THROTTLE_CTRL.PCC_STALL_EN and GC_THROTTLE_CTRL.PWRBRK_STALL_EN. If any of these two enable bit is set, DON’T change GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL to avoid impacting PCC or PWRBRK feature.
+
+  GC_THROTTLE_CTRL.RELEASE_STEP_INTERVAL = 0x5 (need fine tune in silicon)
+
+. Set EDC perf counter enable bit. Note this bit only works for new stall option with release control. With perf counter enable bit set, after GFX stall is enabled, can read out EDC stall residency from register EDC_PERF_COUNTER, which is defined on GFXCLK domain, read clear, with overflow protection.
+
+  GC_THROTTLE_CTRL.GC_EDC_PERF_COUNTER_EN = 0x1
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+====== Mode B + Stretch Clock
+
+. set GC EDC detection mode B
+
+  GC_EDC_CTRL.EDC_ALGORITHM_MODE = 0x1
+
+. set power aggregator right shift bit nums to avoid overflow
+
+  GC_EDC_CTRL. EDC_CREDIT_SHIFT_BIT_NUMS = 0x0
+
+  //NOTE: This register field is used for right shifting the aggregated acc counters in GC EDC controller, to avoid overflow when using 32-bit EDC_THRESHOLD. For 2MHz REFCLK and 1GHz GFXCLK, if setting CAC_WINDOW to 0x2, there is no overflow risk. But if setting bigger CAC_WINDOW, need program EDC_CREDIT_SHIFT_BIT_NUMS to avoid potential overflow if only GC_EDC_THRESHOLD_LO is programmed. Since GFX12, we extend internal EDC accumulation counter and THRESHOLD to 64 bit. So if both GC_EDC_THRESHOLD_LO/HI are used, there should be no overflow and no need to program EDC_CREDIT_SHIFT_BIT_NUMS. But if you only intend to use GC_EDC_THRESHOLD_LO, need set proper value for register field EDC_CREDIT_SHIFT_BIT_NUMS to avoid overflow.
+
+. set average time window, regarding how to calculate average window, please refer to Appendix – link:#cac-average-window[CAC Average Window]
+
+  GC_EDC_CTRL. EDC_AVGDIV
+
+. set GC EDC CAC Threshold, regarding how to get EDC CAC Threshold, please refer to Appendix - link:#max_hysteresis[GC EDC CAC Threshold]
+
+  //NOTE: Starting from GFX11, GC EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain. EDC CAC threshold will not be impacted by GC_EDC_STRETCH_THRESHOLD. But in HW we still keep GC_EDC_STRETCH_THRESHOLD, when EDC issue is detected, HW will switch to use GC_EDC_STRETCH_THRESHOLD. Need to program same value for GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD.
+
+  GC_EDC_THRESHOLD_LO
+  GC_EDC_THRESHOLD_HI
+  GC_EDC_STRETCH_THRESHOLD_LO //Set same value as GC_EDC_THRESHOLD_LO
+  GC_EDC_STRETCH_THRESHOLD_HI //Set same value as GC_EDC_THRESHOLD_HI
+
+. set which 3 bits are extracted from average power delta to generate throttle_level
+
+  GC_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value
+
+. Set EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER and EDC_HYSTRESIS_CNTL.EDC_AGGR_MODE. Suggest to use Option 5.1 with simple setting.
+
+.. Option 5.1
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x1
+
+.. Option 5.2
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_MODE = 0x0
+
+  EDC_HYSTERESIS_CNTL.EDC_AGGR_TIMER = 0x40/0x20 //use 0x40 for dGPU projects and 0x20 for APU. This register setting is related to repeater numbers between SE and CPWD.
+
+  Right now, GC EDC detection logic is ready while not start work until GC EDC controller enable bit is set (GC_EDC_CTRL.EDC_EN = 0x1)
+
+====== Mode C - SE EDC Controller stalling GFX 
+
+. set SE EDC detection mode
+
+  DIDT_EDC_CTRL.EDC_ALGORITHM_MODE = 0x0/0x1 //0 for legacy rolling power delta mode, 1 for moving average mode. Default is 0
+
+. set average time window, regarding how to calculate average window, please refer to Appendix – link:#cac-average-window[CAC Average Window]
+
+  //NOTE: this setting is only for moving average mode with DIDT_EDC_CTRL.ALGORITHM_MODE = 0x1. For rolling power delta mode (DIDT_EDC_CTRL. ALGORITHM_MODE = 0x0), no need to set this EDC_AVGDIV field
+
+  DIDT_EDC_CTRL. EDC_AVGDIV
+
+. set SE EDC CAC Threshold
+
+  DIDT_EDC_THRESHOLD
+  DIDT_EDC_STRETCH_THRESHOLD
+
+. set EDC_THRESHOLD switch mode, when GFXCLK is stretched
+
+  DIDT_EDC_CTRL.EDC_THRESHOLD_SEL = 0x1 //0: not switch threshold if GFXCLK is stretched. 1: switch to DIDT_EDC_STRETCH_THRESHOLD if GFXCLK is stretched
+
+. set threshold to detect whether GFXCLK is stretched
+
+  DIDT_EDC_CLK_COUNTER_THRESHOLD //HW will check the actual GFXCLK cycles (gfx_clk_num) during one CAC_WINDOW. If gfx_clk_num < EDC_CLK_COUNTER_THRESHOLD, HW will switch to use DIDT_EDC_STRETCH_THRESHOLD
+
+. set which 3 bits are extracted from average power delta to generate throttle_level
+
+  DIDT_EDC_CTRL.EDC_TRIGGER_THROTTLE_LOWBIT // need to fine tune it on silicon to get the setting value.
+
+  Right now, SE EDC detection logic is ready while not start work until SE EDC controller enable bit is set (DIDT_EDC_CTRL.EDC_EN = 0x1)
+
+====== Program EDC Response Logic
+
+Hardware provides two response mechanism to mitigate EDC issue, one is stall GFX engine, another is static stretch GFX clock frequency. Which programming sequence to follow is up to which response mechanism is applied.
+
+[width="100%",cols="56%,44%",options="header",]
+|===
+|Response Mechanism |Programming Sequence
+|GC EDC Stall GFX Engine |link:#gc-edc-stall-gfx-for-mode-a-and-mode-b[GC EDC Stall GFX Sequence]
+|Static Stretch GFX Clock |link:#stretch-gfx-clock[Stretch GFX Clock Sequence]
+|SE EDC stall GFX Engine |link:#se-edc-stall-gfx-for-mode-c[SE EDC Stall GFX]
+|===
+
+Basically suggest to use Static Stretch GFX Clock approach, if not enough to control EDC current, would add GC EDC to stall GFX engine. The last option is using SE EDC controller to stall GFX engine.
+
+====== GC EDC Stall GFX //For Mode A and Mode B
+
+. Set stall patterns value, regarding which pattern settings are good, need to estimate max stall rate and fine tune on silicon to link:#how-to-estimate-and-fine-tune-stall-pattern[get appropriate stall pattern settings]. GC EDC stall pattern registers are defined in GC_CAC side.
+
+  EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_1
+  EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_2
+  EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_3
+  EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_4
+  EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_5
+  EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_6
+  EDC_STALL_PATTERN_7.EDC_STALL_PATTERN_7
+
+. Set stall pattern length, need to fine tune silicon to get appropriate stall pattern settings.
+
+  GC_EDC_CTRL.EDC_THROTTLE_PATTERN_BIT_NUMS
+
+. Enable SE_CAC pass stall signal from GC_CAC
+
+  DIDT_EDC_THROTTLE_CTRL.SQ_STALL_EN = 0x1
+
+  Right now, GC EDC stall response logic is started.
+
+====== Stretch GFX Clock
+
+. Enable EDC controller output stretch clock request.
+
+  GC_EDC_STRETCH_CTRL.EDC_STRETCH_EN = 0x1
+
+. Please refer to GDFLL/DFLL MAS for static clock stretch setting.
+
+  //gfxip/gfx13/doc/block/gdfll/GFX13_GDFLL_MAS.docx
+
+  Right now, stretch clock response logic is started.
+
+====== SE EDC Stall GFX //for Mode C
+
+. Set stall patterns value, regarding which pattern settings are good, need to estimate max stall rate and fine tune on silicon to link:#how-to-estimate-and-fine-tune-stall-pattern[get appropriate stall pattern settings]. SE EDC stall pattern registers are defined in SE_CAC side.
+
+  DIDT_EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_1
+  DIDT_EDC_STALL_PATTERN_1_2.EDC_STALL_PATTERN_2
+  DIDT_EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_3
+  DIDT_EDC_STALL_PATTERN_3_4.EDC_STALL_PATTERN_4
+  DIDT_EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_5
+  DIDT_EDC_STALL_PATTERN_5_6.EDC_STALL_PATTERN_6
+  DIDT_EDC_STALL_PATTERN_7.EDC_STALL_PATTERN_7
+
+. Set stall pattern length, need to fine tune silicon to get appropriate stall pattern settings.
+
+  DIDT_EDC_CTRL. EDC_STALL_PATTERN_BIT_NUMS
+
+. Enable SE_CAC pass stall signal from GC_CAC
+
+  DIDT_EDC_THROTTLE_CTRL.SQ_STALL_EN = 0x1
+
+  Right now, SE EDC stall response logic is started.
+
+====== Enable EDC Controller
+
+====== Enable GC EDC Controller //for Mode A, B
+
+. Issue software reset to GC EDC controller
+
+  GC_EDC_CTRL.EDC_SW_RST = 0x1
+
+  Wait at least 10 GFX clock cycles
+
+  GC_EDC_CTRL.EDC_SW_RST = 0x0
+
+  Note, each time need re-enable GC EDC controller, prior to set enable bit, require issue software reset to GC EDC controller.
+
+. Enable new option for GFX stall which will gradually release stall pattern when EDC issue is gone. If you’re using legacy option, please skip this step
+
+  GC_THROTTLE_CTRL.GC_EDC_STALL_EN = 0x1
+
+. Enable GC EDC controller
+
+  GC_EDC_CTRL.EDC_EN = 0x1
+
+  Right now, entire GC EDC controller is started.
+
+====== Enable SE EDC Controller //for Mode C
+
+. Issue software reset to SE EDC controller
+
+  DIDT_EDC_CTRL.EDC_SW_RST = 0x1
+
+  Wait at least 10 GFX clock cycles
+
+  DIDT_EDC_CTRL.EDC_SW_RST = 0x0
+
+  Note, each time need re-enable SE EDC controller, prior to set enable bit, require issue software reset to SE EDC controller.
+
+. Enable SE EDC controller
+
+  SE_EDC_CTRL.EDC_EN
+
+  Right now, entire SE EDC controller is started.
+
+===== Dynamically update register setting per DPM state
+
+When DPM is switching upwards or downwards, need appropriate sequence to ensure the EDC issue is mitigated. But have to pay potential more perf hurt during DPM switching. Hardware support updating below registers on the fly, not require software reset EDC controller.
+
+For SE level EDC controller(Mode C), need to update setting when P-state changes.
+
+* DIDT_EDC_CTRL.EDC_AVGDIV
+* DIDT_EDC_THRESHOLD
+* DIDT_EDC_STRETCH_THRESHOLD
+
+For GC level EDC controller (Mode A, B), since GFX11 it is based on CAC aggregated counters during one CAC_WINDOW (defined in REFCLK). So GC level EDC threshold is no longer related to GFXCLK frequency. No need to program below registers since GFX11.
+
+For GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD, they are not related to GFXCLK frequency. But if there is different EDC limitation for different DPM states, need to update GC_EDC_THRESHOLD and GC_EDC_STRETCH_THRESHOLD to match EDC limitation requirement at different DPM.
+
+* GC_EDC_CLK_MONITOR_CTRL
+* GC_EDC_STRETCH_CTRL.EDC_STRETCH_DELAY
+* GC_EDC_STRETCH_CTRL.EDC_UNSTRETCH_DELAY
+
+====== Strict sequence
+
+====== DPM state up 
+
+DPM state up means switching to higher voltage and frequency, would get higher current. Software should first calculate/check if EDC is risk in next P-state. In case no EDC risk, do nothing, else in order to secure EDC issue, follow below steps.
+
+[arabic]
+. Before up V/F, update below registers to match with new P-state (for Mode C only)
+* DIDT_EDC_CTRL. EDC_AVGDIV
+* DIDT_EDC_THRESHOLD
+* DIDT_EDC_STRETCH_THRESHOLD
+
+====== DPM state down
+
+DPM state down means switching to lower voltage and frequency, would get lower current. Software should first calculate/check if EDC is risk in next P-state. In case no EDC risk, disable EDC controller to save power and return, else in order to secure EDC issue, follow below steps.
+
+{empty}1) After down V/F, update below registers to match with new P-state (for Mode C only)
+
+* DIDT_EDC_CTRL. EDC_AVGDIV
+* DIDT_EDC_THRESHOLD
+* DIDT_EDC_STRETCH_THRESHOLD
+
+====== Optimized sequence for Mode C
+
+Note mode C (SE level EDC controller) is not enabled in production now. Only GC level EDC controller is used in silicon. We can simplify the sequence, the reason is only 2 highest DPM states could get EDC issue, and the frequency of two P-state is close. Taking GFX10.3 projects for example, one is around 1.675Ghz and another is 1.4Ghz, so some time relevant parameter setting is same by applying 1.675Ghz or 1.4Ghz frequency. So only need to dynamically update EDC CAC threshold, all other registers as static setting is still fine for EDC control.
+
+. Move DIDT_EDC_CTRL. EDC_AVGDIV to static setting, basically use 1.4Ghz or 1.675Ghz to calculate AVGDIV get same value (for Mode C only)
+
+  e.g. 1us AVG_WINDOW, follow link:#cac-average-window[AVGDIV formula],
+
+  Fset = 1.675Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(1000ns/(1/1.675Ghz))) = 10
+
+  Fset = 1.4Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(1000ns/(1/1.4Ghz))) = 10
+
+  e.g. 0.5us AVG_WINDOW, follow link:#cac-average-window[AVGDIV formula],
+
+  Fset = 1.675Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(500ns/(1/1.675Ghz))) = 9
+
+  Fset = 1.4Ghz, EDC_AVGDIV = RoundDown(log2(RoundDown(500ns/(1/1.4Ghz))) = 9
+
+====== DPM state up 
+
+Before up V/F, update below registers to match with new P-state.
+
+* DIDT_EDC_THRESHOLD
+* DIDT_EDC_STRETCH_THRESHOLD
+
+====== DPM state down
+
+After down V/F, update below registers to match with new P-state.
+
+* DIDT_EDC_THRESHOLD
+* DIDT_EDC_STRETCH_THRESHOLD
+
+===== VDDGFX/GFXOFF feature re-programming.
+
+All EDC related registers are now in GFX save/restore list, so no need to re-program EDC setting after exiting from GFXOFF.
+
+===== Debug feature (soft snap) for CAC counter alignment between HW and FW reading.
+
+To use CAC soft snap feature to trigger CAC_AGGR snap, need to program below registers.
+
+[arabic]
+. Program SOFT_CTRL_ENABLE bit for GC_CAC and SE_CAC
+
+* Reg_write GC_CAC_CTRL_2.CAC_SOFT_CTRL_ENABLE 0x1
+* Reg_write SE_CAC_CTRL_2.SE_CAC_SOFT_CTRL_ENALE 0x1
+[arabic]
+. For each time that FW wants to read out GC_CAC_ACC and SE_CAC_ACC counters from HW, need to program SOFT_SNAP bit in GC_CAC and SE_CAC. Write SOFT_SNAP to 1 will generate a pulse which will trigger CAC_ACC snap in HW.
+
+* Reg_write GC_CAC_SOFT_CTRL.CAC_SOFT_SNAP 0x1
+* Reg_write SE_CAC_SOFT_CTRL.SE_CAC_SOFT_SNAP 0x1
+
+==== PCC SQ throttling Programming Sequence
+[arabic]
+    Set GRBM_GFX_INDEX[31:29] = 3’b111
+[arabic, start=2]
+	Set PCC start pattern and end pattern
+        Set PCC_STALL_PATTERN_CTRL.PCC_STEP_INTERVAL = 0x10   //defined on REFCLK domain
+        Set PCC_STALL_PATTERN_CTRL.PCC_BEGIN_STEP = 0xa  //defines start throttle rate, %5 * 0xa = 50%
+        Set PCC_STALL_PATTERN_CTRL.PCC_END _STEP = 0x13  //defines max throttle rate, %5 * 0x13 = 95%
+[arabic, start=3]	
+    Set GC_THROTTLE_CTRL
+        Set GC_THROTTLE_CTRL.PCC_STALL_EN = 0x1
+        Set GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0x0: programmable pattern mode. 0x1: fixed pattern mode
+        Set GC_THROTTLE_RELEASE_STEP_INTERVAL = 0x10 //defined on REFCLK domain
+[arabic, start=4]		
+    Enable SQ throttling
+        Set DIDT_EDC_THROTTLE_CTRL.SQ_STALL_EN = 0x1
+	
+==== PWRBRK SQ throttling Programming Sequence
+[arabic]
+    Set GRBM_GFX_INDEX[31:29] = 3’b111
+[arabic, start=2]
+	Set PWRBRK start pattern and end pattern
+        Set PWRBRK_STALL_PATTERN_CTRL.PWRBRK_STEP_INTERVAL = 0x10   //defined on REFCLK domain
+        Set PWRBRK_STALL_PATTERN_CTRL.PWRBRK_BEGIN_STEP = 0xa  //defines start throttle rate, %5 * 0xa = 50%
+        Set PWRBRK_STALL_PATTERN_CTRL.PWRBRK_END _STEP = 0x13  //defines max throttle rate, %5 * 0x13 = 95%
+[arabic, start=3]	
+    Set GC_THROTTLE_CTRL
+        Set GC_THROTTLE_CTRL.PWRBRK_STALL_EN = 0x1
+        Set GC_THROTTLE_CTRL.PATTERN_MODE = 0x1 //0x0: programmable pattern mode. 0x1: fixed pattern mode
+        Set GC_THROTTLE_RELEASE_STEP_INTERVAL = 0x10 //defined on REFCLK domain
+[arabic, start=4]		
+    Enable SQ throttling
+        Set DIDT_EDC_THROTTLE_CTRL.SQ_STALL_EN = 0x1
+		
+==== Appendix
+===== CAC Average Window
+
+For GC level EDC controller, it is now based on CAC counters during one CAC_WINDOW. GC_EDC_CTRL.EDC_AVGDIV can be set to 0.
+
+Assuming SE level CAC average window duration is T_edc_avgwin, and the GFX clock period is T_gfxclk, below formula calculate EDC_AVGDIV.
+
+EDC_AVGDIV = RoundDown(log2(RoundDown(T_edc_avgwin/T_gfxclk))) // T_gfxclk is GFX clock period set
+
+===== EDC_CREDIT_SHIFT_BIT_NUMS
+
+Please follow below formula to check whether there is overflow risk for aggregated CAC counters based on current CAC_WINDOW setting. If there is overflow risk, need to set proper EDC_CREDIT_SHIFT_BIT_NUMS.
+
+If only using 32-bit EDC_THRESHOLD_LO:
+
+  EDC_CREDIT_SHIFT_BIT_NUMS = Roundup\{LOG2[(Sum(SE_CAC_WEIGHT)* Num_SE + Sum(GC_CAC_WEIGHT)) * CAC_WINDOW*(T_refclk/T_gfxclk)/2^32]}
+
+If using 64-bit EDC_THRESHOLD_LO/HI
+
+  EDC_CREDIT_SHIFT_BIT_NUMS = Roundup\{LOG2[(Sum(SE_CAC_WEIGHT)* Num_SE + Sum(GC_CAC_WEIGHT)) * CAC_WINDOW*(T_refclk/T_gfxclk)/2^64]}
+
+===== EDC CAC THRESHOLD CALCULATION
+
+CAC aggregated counters during TDP_WINDOW are tracked in below registers. Need to first get accurate correlation between CAC counters and silicon power/current, then get proper EDC_THRESHOLD setting. Normally during post silicon bringup, will shmoo EDC_THRESHOLD to get proper setting.
+
+  GC_CAC_AGGR_LOWER //CAC counters for CPWD blocks
+  GC_CAC_AGGR_UPPER //CAC counters for CPWD blocks
+  SE\{i}_CAC_AGGR_LOWER //CAC counters for SE blocks
+  SE\{i}_CAC_AGGR_LOWER //CAC counters for SE blocks
+
+===== MAX_HYSTERESIS
+
+Since GFX11, EDC controller is based on CAC counters during one CAC_WINDOW. As CAC_WINDOW is defined in REFCLK domain, once EDC_stretch signal is asserted, it will last for at least 1 CAC_WINDOW. Setting MAX_HYSTERESIS to get raw EDC_stretch. Setting it to 0 will disable EDC_stretch.
+
+===== How to Estimate and Fine Tune Stall Pattern
+
+. Estimate max_throttle_rate,
+
+  max_throttle_rate = (Calc_EDC_GFX_DIDD - OPN_EDC_DIDD_limit)/ OPN_EDC_DIDD_limit * 100%
+
+  basically need to set highest pattern 7 throttle rate as max_throttle_rate, then from pattern 6 to pattern 1, reduce max_throttle_rate/7 one by one. E.g. assume max_throttle_rate = 70%, then max_throttle_rate/7 = 10%, so set pattern 6 throttle rate as 60%, 50% throttle rate for pattern 5, … 10% throttle rate for pattern 1.
+
+. Then fine tune stall patterns on silicon, the basic principle is to mitigate EDC issue with as small as possible perf degration.

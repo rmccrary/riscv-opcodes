@@ -1,0 +1,135 @@
+== Acronyms across AMD Graphics (GFX)
+
+[width="100%",cols="10%,20%,70%",options="header",]
+|===
+|*Acronym* |*Name of structure, block, or component* |*Comment*
+|ACE |Asynchronous Compute Engine |Configurable number of them in CPC
+|AMD |Advanced Micro Devices |Corporate acronym
+|AXI |Advanced eXtensible Interface |ARM AMBA microbus component used in SoC
+|CB |Color Buffer or Blender |Pixel Color blender and output
+|CH |Central Hub |Graphics core central fabric hub
+|CP |Command Processor |Common unit for CPG, CPF and CPC
+|CPC |Compute Command Processor |Compute support containing ACE units
+|CPF |Fetch Command Processor |Data Fetch support
+|CPG |Graphics Command Processor |Graphics support
+|CS |Compute Shader |API legacy shader DX12/OpenCL/HSA
+|CSG |Compute Shader/Graphics Engine = GCS |D3D Graphics/Computer shader Engine
+|CU |Compute Unit |An organization of compute resources that share a memory allocation in LDS for access by all the work items in a work group
+|D$ |Scalar Data Cache |Data cache for scalar unit access
+|DB |Depth-Stencil Buffer block |Pixel Depth-stencil test and output
+|DC |Dispatch Controller |Unrolls and spawns workgroups of a kernel dispatch
+|DLSS |Deep Learning Super Sampling |Upscaling technology from the industry
+|DMA |Direct Memory Access |Common IT acronym
+|DoF |Depth of Field |Visual effect in games
+|DPBB |Deferred Primitive Batch Binning |A machine that temporally batches primitives for spatial scan conversion traversal with a deferred pixel launch to remove unnecessary processing
+|DW |Double Word |IT acronym (32-bit in x86 CPU, and AMD GPUs)
+|EA |Efficiency Arbiter |Memory access efficiency arbiter
+|EOI |End Of Instance |Sync token
+|ES |Export Shader |AMD shader stage used for GS processing
+|F32 |RISC Processor Core for CP and other blocks |AMD HW & Firmware
+|FI |Frame Interpolation |Technique to generate intermediate frames
+|FinFET |Fin Field Effect Transistor |A semiconductor technology term
+|FPS |Frames per Second |
+|FSR |FidelityFX Super Resolution |AMD upscaling technology
+|GC |Graphics Core |AMD corporate acronym
+|GCS |Graphics/Compute Shader = GCS |D3D Graphics/Computer shader Engine
+|GDS |Global Data Share memory unit |GPU memory module
+|GE |Geometry Engine (replaces WD, IA and VGT) |Combines geometry fixed function support
+|GFX |Graphics at AMD |Corporate acronym
+|GL |OpenGL API format |Compatibility format
+|GL1, GL2 |Graphics Data Caches L1 and L2 |GPU L1/L2 Data Caches in memory hierarchy
+|GPR |General purpose registers (Shader) |vGPR and sGPR versions
+|GPU |Graphics Processing Unit |Common acronym
+|GRBM |Graphics Register Bus Manager |AMD GFX hardware
+|GS |Geometry shader |Common API geometry shader stage
+|SOG |State Object Group |PM4 packet for indirect state data load
+|HDR |High Dynamic Resolution |
+|HP3D |High Performance 3D engine |Dual graphics pipeline CP frontend
+|HQD |Hardware Queue Descriptor |Used by the CP block
+|HS |Hull shader |Common API surface shader stage
+|I$ |Instruction Cache |Shader Instruction Cache
+|IA |Input Assembler |Assembling vertex/primitive data
+|IB |Instruction Buffer |Buffer to stage Instruction consumption (SQ, CP)
+|IQ |Image Quality |
+|IS |Instruction Store |Instruction prefetch buffer
+|ISA |Instruction Set Architecture |CPU or GPU
+|KMD |Kernel Mode Driver |GPU support
+|LDS |Local data Share memory unit |Inside each CU
+|LS |Local Shader |Common AMD shader stage for patch control point processing
+|ME |Micro Engine |Internal RISC microprocessor in AMD
+|ML |Machine Learning |
+|MQD |Memory Queue Descriptor |Used by the CP block
+|MSE |Mean Square Error |
+|Native Mode |Graphics pipeline mode |Workload operating in native gfx13/Gen5 mode
+|NGG |Next Generation Geometry |Corporate acronym
+|NGGP |Next Generation Geometry Pipeline |Corporate acronym
+|OF |Optical Flow |
+|PA |Primitive Assembler |For rasterization
+|PARAM |Shader export type |Export operation that will write data to fixed function parameter cache storage
+|PBB |Primitive Batch Binner |Pre-Scan converter unit that traverses primitives multiple times in bin order
+|PC* |Parameter Cache* (in GPU pipeline) |Dedicated memory unit or part of L2 cache
+|PC |Program Counter |Common acronym
+|PFB |Packet Filtering Block |Discards redundant state updates and registers
+|PFP |PreFetch Parser |CP first packet parser
+|PM4 |AMD GPU Packet |Proprietary AMD packet
+|POPS |Primitive Ordered Pixel Shading |A rendering method that allows shader access to Unordered Access Views (UAV)
+|POS |Position export type |Export operation that will write data to fixed function position buffer storage
+|PP |Pixel Pipe |Pixel processing hardware
+|PS |Pixel Shader |Common API shader to process pixels
+|PSR |Pixel Staging registers |Pre shader launch storage of data to be loaded into pixel VGPRs.
+|QVFI |Quadratic Video Frame Interpolation |
+|RA |Resource Arbiter |Responsible for checking and selecting launching wavefronts resources
+|RB |Render Backend block |GPU depth and color processing blocks
+|RGBA |Red, Green, Blue, Alpha |Pixel color components
+|RLC |Runtime Low-Power Controller |Provides power and hypervisor controls of the GFX pipeline
+|RMI |RB Memory Interface |Consolidation of CB and DB connection to GFX data fabric
+|RTS |Ray Tracing Subsystem |New subsystem for Ray Tracing in GFX13
+|SA |Shader Array |A collection of WGP that share a GL1
+|SALU |Scalar ALU |Operates in parallel with VALU
+|SC |Scan Converter |Geometry to pixel conversion block
+|SCF |Scan Converter Frontend |Geometry to pixel conversion - rasterizer
+|SCB |Scan Converter Backend |Pixel unit that controls depth processing and packing of surviving quads for pixel waves
+|SDMA |System Direct Memory Access block |Standalone system DMA units for data movement
+|SDF |Scalable Data Fabric for SoC |SOC15 component for on-chip communications
+|SDP |Scalable Data Port |SOC15 component for SDF interface
+|SDR |Standard Dynamic Range |
+|SE |Shader Engine |Complex of one or two Shader Arrays
+|SIMD |Single Instruction Multiple Data |Common acronym
+|SGPR |Scalar GPR |General purpose registers
+|SMEM |Scalar memory operation |Scalar Unit memory access instructions
+|SoC |System on Chip |Common acronym
+|SPI |Shader Pipe Input block |Shader system input and tracking unit
+|SWC |Streaming Wave Coalescer |HW subsystem to reorder waves
+|SQ |Sequencer |Main unit for instruction scheduling in shader system
+|SQC |Sequencer Caches (I$ +D$) |Contains both instruction $ and data $
+|SQG |Sequencer Global Unit |Unit in SPI to execute thread trace and messages from the SQ in the SE
+|SR |Super Resolution |
+|STA |Static Timing Analysis |Clock target for design
+|SX |Shader X-bar |Shader export X-bar to DB and CB
+|TA |Texture Address generation block |Texture address unit
+|TAA |Temporal Anti Aliasing |
+|TCA |Texture Cache Arbiter |Crossbar arbiter in GCN parts
+|TCC |Texture Cache Channel |aka TC L2 or gL2
+|TCP |Texture Cache Pipe |aka vL1 or vL0
+|TD |Texture Data path |Texture data return and filter units
+|TEX |Texture Subsystem |
+|TF |Tessellation Factors |Patch tessellation factors
+|TT |Thread Trace tool |AMD debugging tool
+|uCode |Microcode for the CP processors |
+|UHD |Ultra-High Definition |Display technology acronym
+|UTC |Unified Translation Cache L0/L1/L2 |Supports both CPU and GPU allocated pages
+|VALU |Vector ALU |ALU in SIMD unit
+|VC |Load/Store Vector Cache |A per WGP cache sometimes referred to as VMW
+|VGPR |Vector General Purpose Registers |Vector register file
+|VFI |Video Frame Interpolation |
+|VGT |Vertex Grouper and Tessellator |AMD GFX hardware block
+|VMEM |Vector Memory operations |ISA for Load/Store operations
+|VMID |Virtual Memory ID |Container identifier for page table identification for process running on the GPU
+|VMW |Vector Memory per WGP |HW Block for Vector Memory per WGP
+|VR |Virtual Reality |Commonly used visualization acronym
+|VRS |Variable Rate Shading |New feature decoupling shading rate from surface resolution
+|VS |Vertex Shader |Common API vertex shader stage
+|WD |Work Distributor (replaced by GE functions) |Executes draw or dispatch commands from a graphics ring
+|WGP |Work Group Processor |A collection of resources of two traditional CU to execute a work group of work items with a shared memory allocation. It will also support a pair of legacy CU for CU mode of operation.
+|===
+

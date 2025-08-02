@@ -1,0 +1,654 @@
+// :INTERNAL:
+
+#TODO: Place Holder - Need content for MI450#
+
+ifdef::STANDALONE[]
+
+== Document History
+
+.Figure 3-1 Performance Monitoring Systems Top Level
+[width="97%",cols="15%,23%,26%,36%",]
+|===
+|Revision |*Release Date* |*Author* |*Description*
+|0.01 |06/29/2023 |Greg Bergschneider |
+| | | |
+|===
+
+endif::STANDALONE[]
+
+== Introduction
+
+The graphics processing unit (GPU) is a deep pipeline with many hardware blocks of highly specified functionality. Standard “compute” metrics that generate IPC and like performance measures apply to the compute units. Standard cache efficiency and throughput metrics can be applied to the memory and cache domains. However, each of these common performance measures are conditioned on the unique units of work being processed on the GPU. Additionally, many other units specialize the setup, operation, and output of the GPU computations. Performance monitoring infrastructure is integrated across the entire GPU Container (GC) and surrounding interfaces to observe performance and performance relevant event occurrences on hardware specialized to the GPU workload.
+
+=== Scope
+
+The scope of this document is GPU SOC hardware functionality and the programming model for software components to configure, trigger, and consume data from performance monitoring functions. Performance monitoring features covered include:
+
+* Global Counters
+* [GC] Streaming Performance Monitoring
+* Memory Controller Counters
+* Data fabric (DF) counters
+* Data fabric (DF) SPM
+* Sequencer Thread Trace (SQTT)
+
+ifdef::STANDALONE[]
+=== References
+
+=== Terms and Abbreviations
+
+[width="100%",cols="38%,62%",options="header",]
+|===
+|*Short Form* |*Long Form*
+|DF |Data Fabric
+|GC |GPU Container
+|MC |Memory Channel
+|SPM |Streaming Performance Monitor
+|SQ |Shader Sequencer
+|SQTT |Sequencer Thread Trace
+|CP |Command Processor
+|GRBM |Graphics Register Bus Manager
+|SMN |System Management Network
+|MAS |Micro-Architectural Specification
+|VF |Virtual Function (Virtualization, Guest OS)
+|PF |Physical Function (Virtualization, Host\ Hypervisor OS)
+|PMC |Performance Monitor Counter
+|===
+
+endif::STANDALONE[]
+
+== Subsystem Overview
+
+The performance monitoring system is distributed throughout the hardware with counters to store activity increments local to each block. Each block is responsible for defining the number of counters available in an instance of their block, through what mechanisms the counters can be read, and the events selectable for counting. The event select register and counter behavior programming is standardized across blocks, with some exceptions for special capabilities where applicable.
+
+A “Global Counter” is a counter whose value is read directly, typically at the direction of a command buffer processed by the CP. All counters in the AMD architecture can be used as global counters, accessed through either Global Register Bus Manager (GRMB) to read the counter as a GPU register, or via System Management Network (SMN) when reading counters as registers outside GC. The command buffer directed read means that the host preprograms when the counter is to be read and any synchronization must be performed by CP intrinsic. This necessarily excludes any periodic sampling mechanisms as the CP has no timers. As a result, global counters are used by sampling the values before and after segments of work to measure the activity over the period of its execution.
+
+Streaming Performance Monitor (SPM) is another counter access mechanism that utilizes a network within the GPU dedicated to triggering a sample of the counters, streaming them to a central location, and writing the values out to memory. Its primary purpose is periodic sampling with a low observer effect on the operations of the GPU. The counters used can be the same as global counters, but not all global counters are SPM compatible because SPM requires additional capability for compatibility with its data network.
+
+SQTT is a performance counter adjacent hardware that utilizes event tracing within the shader subsystem to produce a timeline of activity for some or all activity be dispatched within the shader subsystem.
+
+Data Fabric (DF) supplies the GPU its memory and observing its behavior is an integral component in performance analysis. It too has global counters and SPM infrastructure, but it is separate from the GC implementation as owned outside the GPU IP. The fundamental purpose of its global counters and SPM are the same as the GC’s versions.
+
+ifdef::INTERNAL[]
+
+// #case internal
+
+Memory Access Tracing is a function of the data fabric that allows for capturing data accesses across the fabric to a trace capture buffer (TCB). This activity trace allows for analysis of patterns and mapping to application objects that enables for precise tuning of object memory/cache residency.
+
+// #endcase
+
+endif::INTERNAL[]
+
+image:mi450-queries-perf_mon-image1.svg[image1]
+
+== Subsystem Details
+
+=== Hardware Programming Interface
+
+==== Events
+
+‘Event’ is the terminology used to refer to an activity on the GPU that has been mapped to a select by the hardware block to increment the performance counter [register]. The events are defined at the architectural block level and may or may not have a counter resident to that block to count the event. The alternative is for some nearby block to instantiate the counter and events map signal lines to the muxes for that counter. Each block is responsible for enumeration of the events it supports, though cross group collaboration ensures the progression of events to meet various purposes.
+
+The events for a performance counter are enumerated in the “Register Description Language” (RDL) file, with extension .rdl, found in the source tree of the hardware depot for the product. These get translated into both header files for downstream software as well as documentation for user consumption. The RDL does not necessarily directly influence the RTL (Register Transfer Language) that is instantiated in hardware, nor is there a reciprocal connection beyond the designer’s effort to keep them in sync. This implies that there may be a difference between what is designed and what is documented.
+
+Each instantiation of a block is based on the same RTL/RDL and as such will expose support the same events for a build of that block. However, the designer may cause some events to be valid only on certain instances where the hardware may be designed in a way to distribute work to certain instances.
+
+===== SQ LEVEL Events
+
+LEVEL events, identified by the text ‘LEVEL’ in their select, have different behavior than the common event. While most events affect the counter by the presence of a particular signal, resulting in an increment of zero or more, the LEVEL event tracks the outstanding activity tracked by the block. An increment amount will be specified for the event when work is dispatched and a decrement amount will be specified for the event when work completes. In this way, LEVEL events can be used to indicate the outstanding or “in flight” work on the hardware block.
+
+Consumers of these events need to be aware that the count they are getting back when sampling a counter configured with these events is not a delta in work since last sample, but instead an instantaneous measure.
+
+Another implication of LEVEL events is their reset behavior. Because these events track the amount of work outstanding, they should be reset to zero only when it is known there is no outstanding work on the block, else when reset to zero with outstanding work the counter will eventually go negative when the balance of work is completed.
+
+Hardware has an implicit behavior for the SPM NO_CLAMP counting mode to also force a sample not to reset the counter. Software should use this mode to ensure long-term correct outstanding count for the LEVEL counter types.
+
+==== Global Counters
+
+Global counters, which are a superset of SPM counters, are instantiated within a block using a shared RTL implementation. Global counters are represented in most blocks by three registers: one select register and two counter registers. When used in global mode, only the first (in the lowest bits) _PERF_SEL_ of the select register defines the event to be counted by the block. The two counter registers store the count of event for matching event select, in low and high 32bits of the 64bit counter.
+
+The SELECT register also controls the underlying behavior of the counter using the _PERF_MODE_ field. The most common use case utilizes the default (00) mode, which directs the counter to monotonically increment based on the count of activity occurring in the cycle. Other modes are available and described in the SELECT register specification.
+
+Where a counter also supports SPM, it will also have a SELECT1 register that specifies additional behaviors for the SPM operation. When a counter is not being used for SPM, controlled by the SPM_MODE of the SELECT register, the configuration of this register is not consumed and its state can be ignored.
+
+The shader subsystem has a slightly different approach to counters because of the unique scale of activity and distribution of work required to be counted. Please refer to the SH documentation at //gfxip/gfx12/doc/architecture/subsystem/SH/GFX13_SH_perfcounter_users_guide.docx for the special programming requirements.
+
+===== Control Mechanisms
+
+GC counters controlled by SELECT are globally coordinated by three mechanisms.
+
+[arabic]
+. Most GC SELECT counters can be controlled simultaneously via the _CP_PERFMON_CTRL_ register. This register is tied to control signals integrated into perfmon module across the GC. It has four fields:
+.. _PERFMON_STATE -_ controls the global performance monitoring state across all modules.
+* DISABLE_AND_RESET – Disables the counting and resets the value of the counters to zero.
+* START_COUNTING – Starts the performance counters counting.
+* STOP_COUNTING – Stops the performance counters counting.
+.. _SPM_PERFMON_STATE -_ controls the performance counters configured to SPM mode. It has the same modes as _PERFMON_STATE._
+.. _PERFMON_ENABLE_MODE_ - controls the hardware state contexts for which counting is enabled.
+* ALWAYS_COUNT – Count for all contexts
+* CONTEXT_TRUE/FALSE – Count for contexts marked/not marked with CP_PERFMON_CNTX_CNTL.PERFMON_ENABLE
+.. _PERFMON_SAMPLE_ENABLE -_ non-sticky bit that sends a sample signal to all perfmon modules. This sample signal causes the counters to latch the values into their readback interfaces (the hi/lo registers) for read by CP.
+. Hardware pipeline events that propagate through the GPU pipeline to start, stop, or sample at the time the event is received by the pipeline block. These events are only supported on the graphics pipeline.
+* Event PERFCOUNTER_START starts the counters.
+* Event PERFCOUNTER_STOP stops the counters.
+* Event PERFCOUNTER_SAMPLE latches the counters into their interface registers for readback.
+. Register _COMPUTE_PERFCOUNT_ENABLE_ is used per PIPE/ME for the compute pipeline to start/stop performance counters. Sampling requires use of the _CP_PERFMON_CTRL.PERFMON_SAMPLE_ENABLE_ field noted in (1).
+
+===== Config Counters
+
+There remain a couple of blocks that host counters whose interface is based on a configuration register (CFG) rather than the previously outlined SELECT method. These blocks have a CFG per counter, but only a single register pair from which the value for any of the block’s counters to be read. The CFG has similar _PERF_SEL_ field to select the event to be counted and _PERF_MODE_ field dictating the behavior event activity has on the counter.
+
+Config type counters are still used for Gfx13 in blocks McVmL2 (aka UTCL2) and RPB (as part of ATHUB interface to host memory.)
+
+CFG counter behavior control is local to the instance of the block.
+
+Each block contains a “Result Control” register used for managing block wide counter state. These operate separately and in place of link:#control-mechanisms[the SELECT mechanisms].
+
+It has the following fields:
+
+* _PERF_COUNTER_SELECT –_ Selects which counter is to be sampled into the interface register at the time of write of this select.
+* _START_TRIGGER –_ Controls when to start counting, either immediately (0) or when observing an event matching the programmed number after a _CLEAR_ is used.
+* _STOP_TRIGGER –_ Controls when to programmatically stop counting, dependent on observing an event matching the programmed number after a _CLEAR_ is used.
+* _ENABLE_ANY –_ Block wide counting control, set to start counting, clear to stop counting.
+* _CLEAR_ALL –_ Block wide counters reset to 0. Non-sticky like the counter specific config _CLEAR._
+* _STOP_ALL_ON_SATURATE –_ Block wide counter control that prevents the counter from rollover.
+
+===== Indexing
+
+As previously mentioned, the performance counters themselves reside in the block, or adjacent subsystem block, distributed throughput the GPU design. This sets up a list of characteristics:
+
+[arabic]
+. Residency in the block implies that every instance of that block will have a copy of that counter module
+. Copy of the modules means each instance has a copy of the SELECT or CFG
+. It is possible to configure different events to each of the instances (for GC blocks)
+. Collecting activity across the GPU relies on sampling of every instance of the block/counter
+
+Addressing the individual instance for programming or readback is dependent on how the block has chosen integration into the GPU and specifically the memory map space. Some blocks are considered “global” for which there is only one representation in the memory map. Subsections/instances of a global block can still be represented in the memory map by enumerating every possible instance in the memory map. For these blocks there are different addresses/offsets to be used to reach the individual copies of the counter module.
+
+Global blocks with all instances enumerated in the memory map for Gfx13:
+
+* GRBMSe
+* SDMA
+* UMCCH
+* DFMall
+
+Global blocks for which there is only one instance in Gfx13:
+
+* CPF
+* CPC
+* CPG
+* GDS
+* GRBM
+* RLC
+* RPB
+* GE (IA/GE1 component)
+* CHA
+* GCR
+* PH
+
+The remaining blocks are addressable individually using the GRBM_GFX_INDEX. It has three divisions of the GPU: SA, SE, and WGP. These three divisions may or may not apply to the block depending on where it resides in the design, but permutations of its bits are sufficiently precise to allow for directing register access to the specific instance requested. The record of each block’s place in the Global/SA/SE/WGP hierarchy is manually determined based on design knowledge.
+
+Using different programming per instance of a GRBM_GFX_INDEX-ed counter must however be used with caution. To save space and time, the save/restore mechanisms of hardware collect state only from the first instance of the block when required for power management. For this reason, use of per instance programming presumes disabled power management mechanisms. It is also not supported for virtualization where the world switch, swapping one active VF for another, does not individually record every instance’s programming.
+
+===== DF Specifics
+
+The programming requirements and supported events are defined in the Processor Programming Reference (PPR) specification, Volume 2 (Data Fabric) under chapter “DF Performance Monitors.” The PPR is delivered as an asset of the SOC under the security policies for it, prohibiting inclusion here.
+
+ifdef::INTERNAL[]
+
+// #case internal
+
+AMD indexes PPRs in twiki at https://twiki.amd.com/twiki/bin/view/SIG/BKDG.
+
+// #endcase internal
+
+endif::INTERNAL[]
+
+===== Operating Sequence
+
+The following operating sequence is suggested for use of global counters.
+
+[arabic]
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .PERFMON_STATE = DISABLE_AND_RESET
+. Loop (Block Type)
+[loweralpha]
+.. Loop (Instance) # Drop if per-instance variation not supported
+[lowerroman]
+... Program GRBM_GFX_INDEX to aim at block + instance
+... Depending on block type
+[arabic]
+.... SELECT:
+[loweralpha]
+..... Loop (Per Counter Required):
+[lowerroman]
+...... Program SELECT:
+[arabic]
+....... event selection
+....... counter mode
+....... SPM_MODE disabled
+.... CFG
+[loweralpha]
+..... Loop(Per Counter Required):
+[lowerroman]
+...... Program CFG event selection
+..... Program Register Control:
+[lowerroman]
+...... CLEAR_ALL=1
+...... STOP_ALL_ON_SATURATE=1
+. Restore GRBM_GFX_INDEX global broadcasting
+. Wait for Idle to ensure no prior work is still running which would be measured by counters
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .PERFMON_STATE = START_COUNTING
+. Send VGT Event PERFCOUNTER_START
+. Do the work to be measured
+. Send VGT Event PERFCOUNTER_SAMPLE
+. Wait for Idle to ensure work has completed throughout the GPU
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .PERFMON_STATE = STOP_COUNTING
+.. .PERFMON_SAMPLE_ENABLE=1
+. Send VGT Event PERFCOUNTER_STOP
+. Loop (Block type + instance)
+[loweralpha]
+.. Program GRBM_GFX_INDEX to aim at block instance
+.. Depending on Block Type:
+[lowerroman]
+... SELECT
+[arabic]
+.... Loop(Per Counter Required):
+[loweralpha]
+..... Copy data from counter hi/lo register to memory
+... CFG
+[arabic]
+.... Loop(Per Counter Required):
+[loweralpha]
+..... Program Control Register PERF_COUNTER_SELECT=counter#
+..... Copy data from shared hi/lo register to memory
+. Restore GRBM_GFX_INDEX global broadcasting
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .PERFMON_STATE = DISABLE_AND_RESET
+
+==== SPM
+
+SPM is well defined by a dedicated specification available at //gfxip/gfx13/doc/block/rlc/GFX13_RLC_SPM_MAS.docx. It uses the perfcounter event selects to direct the counter increment as done for global counter configuration, using the same registers with the addition of a _SELECT1_ register. Additional configuration required for SPM modes are defined in the SPM MAS.
+
+A counter support for SPM is defined by the presence of a <BLK>_perfcounter<#>_SELECT1 register, implying the block established a 4x16bit/2x32bit perfmon module compatible with SPM, with configuration of the counter size defined by the CNTR_MODE or SPM_MODE bits within the <BLK>_perfcounter<#>_select register. SH is the exception to this rule because of its 32bit wide counters for which both selects for 16bit SPM can be fit in the single _SELECT register.
+
+Operating SPM counters in parallel with Global Counters is technically possible with caution. Counters must be enabled in module order (zero before one, one before two, etc) and SPM counters are almost always the lower indexed values, thereby strongly suggesting that SPM counters be activated first to ensure SPM compatible modules are available for use. Thereafter the global counters can be enabled in remaining counters.
+
+The programming sequence for SPM is as follows:
+
+[arabic]
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .PERFMON_STATE = DISABLE_AND_RESET
+.. .SPM_PERFMON_STATE = DISABLE_AND_RESET
+. Loop (instance) # Drop loop if per-instance variation not supported
+[loweralpha]
+..  Program GRBM_GFX_INDEX to aim at instance +
+# Drop if per-instance variation not supported
+.. SPM only supports SELECT type counters:
+[lowerroman]
+... SELECT:
+[arabic]
+.... Loop (Per Counter Required):
+[loweralpha]
+..... Program SELECT:
+[lowerroman]
+...... event selection
+...... counter mode
+...... SPM_MODE disabled
+. Restore GRBM_GFX_INDEX global broadcasting
+. Program SPM MuxSel based on SPM document section 5.3
+. Program SPM Ring Buffer based on SPM document section 5.4
+[loweralpha]
+.. Note that this section also details some of the programming below
+. Wait for Idle to ensure no prior work is still running which would be measured by counters
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .SPM_PERFMON_STATE = START_COUNTING
+. Send VGT Event PERFCOUNTER_START
+. Do the work to be measured
+. Send VGT Event PERFCOUNTER_STOP
+. Program CP_PERFMON_CNTL
+[loweralpha]
+.. .SPM_PERFMON_STATE = DISABLE_AND_RESET or STOP_COUNTING
+[lowerroman]
+... Either is fine given we no longer need the counter values
+
+==== SQTT
+
+SQTT is fully documented by //gfxip/gfx13/doc/architecture/subsystem/SH/GFX13_ThreadTrace_Users_Guide.docx.
+
+==== DF SPM
+
+DF SPM is configured similarly to GC SPM. Counters are configured to count a specific event. A buffer is set up to receive the samples. A couple configuration registers are used to define the period and other sample behavior.
+
+The main difference is the security implications of using data fabric to write performance monitoring data. Because DF is itself more privileged than the GC, setup of the buffer requires coordination with the platform security processor (PSP) to ensure DF will not write data in protected areas. To accomplish this, the setup and enablement of DF SPM is managed by the kernel mode driver. More information on this is available in the link:#software-architecture[Software Architecture] section.
+
+ifdef::INTERNAL[]
+
+// #case internal
+
+For a fuller description of the DF SPM hardware interface and data layout, please refer to the DFArch documentation at http://twiki.amd.com/twiki/bin/view/DFArch/PIE#Streaming_Performance_Monitors.
+
+The latest architecture deltas on top of that are defined at https://twiki.amd.com/twiki/bin/view/DFArch/Navi4xSPM for Navi48 and Navi44. Future changes will be detailed as they become available.
+
+// #endcase
+
+endif::INTERNAL[]
+
+The sequence for programming is as follows:
+
+[arabic]
+. Allocate a memory buffer, at smallest granularity of 64KB
+. Program DFSPM registers for buffer access
+[loweralpha]
+.. *DFSPMDramBaseAddr* - physical address location of the base of the memory buffer
+.. *DFSPMDramLimitAddr* - physical address end of the output buffer
+.. *DFSPMBufOffCfg* – Limits to the buffer usage
+.. *DFSPMBufCurAddrOff* – Current write pointer
+. Set up sample period in *DFSPMDataSampleControl*
+[loweralpha]
+.. If using *DFSPMGTSCTrigLo/DFSPMGTSCTrigHi* to define when to start, set bit _GTSCSampleSelect_
+. Control which PMC are valid in SPM record via Register *DFSPMEnable*
+. Optionally configure *DFSPMGTSCTrigLo/ DFSPMGTSCTrigHi*
+. Optionally set up *DFSPMDataMatchMask* and *DFSPMDataGTSCCount* as another enable means
+. Overwrite write behaviors in *DFSPMControl* and enable via _EnPerfMonCap_ bit
+
+DF counters at the global level are configured to their event according to the PPR, referenced in link:#df-specifics[DF Specifics]. As opposed to the MUXRAM configuration required for GC SPM, the limited number of counters for DF mean that all counters have a dedicated location in the output record written periodically. Register *DFSPMEnable* defines which counters should be written and the SPM record in memory indicates which counters have valid values with _Pmc[0-7]DatVal_ bits.
+
+===== DF SPM Coverage of UMC Counters
+
+UMC hardware has no dedicated SPM hardware to write to memory, but instead forwards their event increments as signals to DF counters. DF Counters can then be configured to a certain event to specify the MUX should use signals from the UMC counters and increments to the DF Counters. The DF Counters can then be monitored using DF SPM to achieve SPM capability.
+
+* UMC has a bank of counters per channel.
+
+ifdef::INTERNAL[]
+// #case internal
+In PAL, we expose block "UMCCH", UMC CHannel, with field _instance_ to allow the client to select the channel for monitoring
+// #endcase
+endif::INTERNAL[]
+
+* Gfx13 SOC has 12 counters per UMC channel
+* UMC has a global control register, PerfMonCtlClk, which contains a bit _SpmEn_ that controls whether signals from UMC are allowed through to DF for counting
+
+ifdef::INTERNAL[]
+// #case internal
+Other bits in this register control UMC counter behavior and are currently managed by PAL command buffers.
+// #endcase
+endif::INTERNAL[]
+
+* UMC channel counters are configured to the event of interest within the UMC event selects
+* UMC forwards bit 0 of the first 8 counters to a DF input port
+** Because it's just bit 0, for an event to be supported it can only increment by 1 per clock
+*** Events that do not meet this requirement are called out in the Countable Events and options table of the UMC volume of the PPR (Table 100 for Nv31, Table 78 for Nv33, Table 77 for Nv48…Nv5x TBD)
+* DF has two event selects, 'ML UMC_SPM' and 'CS UMC_SPM'
+** DF counter is mapped to either CS or ML based on the _InstanceID_ used as the upper bits of the event select (Table 8 of the DF volume of the PPR, usually volume 2)
+** ML - MALL - Applicable in DF only on parts with MALL. Obviously when MALL is not present, don't use the MALL _InstanceID_.
+
+ifdef::INTERNAL[]
+// #case internal
+PAL Performance Experiment exposes DF_MALL as a block select, so uses the provided _instance_ from the API as an offset to the correct _InstanceID_ within the MALL instances
+// #endcase
+endif::INTERNAL[]
+
+* CS - Coherent Slave - Applicable in DF only on parts without MALL. CS _InstanceID_ should not be used when UMC is connected to the MALL
+
+ifdef::INTERNAL[]
+// #case internal
+PAL Performance Experiment could just as easily expose DF_CS as block select to drive counter setup to map to the CS in products without MALL
+// #endcase
+endif::INTERNAL[]
+
+ifdef::STANDALONE[]
+
+=== Software Architecture
+
+==== PAL Infrastructure
+
+The fundamentals of support for both GPA as a tool and PAL GPUProfiler which use the same underlying software infrastructure can be found in the https://github.amd.com/PAL-Team/PAL-DDNs/blob/master/ddn/0002-gpa-support.md[GPA Support PAL DDN].
+
+===== Core
+
+The core component of the PAL software stack for performance monitoring is the “Performance Experiment.” The hardware independent (HWIL) [I]PerfExperiment provides the interfaces to initialize, capture, synchronize and retrieve performance monitor data. The hardware layer (HWL), split between gfx6 (GFX6-GFX8), gfx9 (GFX9-GFX11), and gfx12 (GFX12, GFX13), implement the hardware programming requirements to achieve the goals of the HWIL at the direction of the client.
+
+===== gpuUtil
+
+The gpuUtil components of the PAL software stack for performance monitoring implement containers for the results of performance experiments. The components are session and result, each of which have subclasses that implement containers for specific performance experiments. It is with these objects that the client drivers supporting the various APIs (DXCP for DX12, DXXP for DX11, OGLP for OpenGL), the Pal GPUProfiler Layer, and the DevDriver supporting external tools all interact to add instrumentation to API activity to start/stop/sample/readback performance data.
+
+===== HW Headers
+
+The fundamental operation of the GPU is dependent on the population of memory, the writing of register state, and the invoking of events. Because performance monitoring reads no memory, the population of memory is constrained only to the command buffers that direct the GPU frontend. The invoking of events was covered in the link:#global-counters[Global Counters section]. Register state is left. Performance counters and their control logic are a large collection of the registers managed in the GPU. As such, it is important that the software understand how to reach those registers. The command processor (CP) frontend is the main hardware component responsible for updating the registers and uses an address map as defined in hardware. To reflect this address map, the hardware source tree and spec provide headers that can be integrated into software components that provide a mapping from human name, e.g. SQ_PERFCOUNTER0_SELECT, to a byte offset in the memory address range to which the register is mapped. Each hardware revision provides this header. Some hardwares will share a map such as the case of a new tapeout revision of a chip to address a hardware bug. Differently sized and certainly different base IP revisions will have significant changes.
+
+==== DevDriver and Tools
+
+The developer driver is a software component within the production driver stack that supports inter-process communication. It establishes a server on the host machine to which tools can connect for influencing the driver behavior. The Radeon Developer Panel (RDP) is the primary tool provided by the Developer Solutions group that interacts with the developer driver. Through RDP, a user can request additional activity be performed by the driver for functional or performance debug, utilizing software and hardware resources for tracing activity driving the GPU.
+
+==== GPA
+
+GPU Performance API (GPA) is the public interface published by AMD for directly invoking performance experiment activity within the stream for graphics and compute APIs. More information can be found in their https://gpuperfapi.readthedocs.io/en/latest/intro.html[public documentation]. GPA is also primarily owned by the Developer Solutions group. More information can be found on their https://confluence.amd.com/display/DEVTOOLS/GPUPerfAPI[internal confluence page].
+
+==== PAL GPUProfiler Layer
+
+The PAL GPUProfiler Layer utilizes the function pointer table implementation of layers between the PAL client implementing public API translation and the PAL itself. This layer is initialized based on layer setup at API device creation time as directed by settings applied to PAL via the driver panel mechanisms. Once loaded, the layer uses additional panel settings to initialize tracing without needing graphics/compute application or an external tool stimulus to request profiling. This standalone functionality allows for minimal required setup to achieve profiling using frequently valuable configurations. Further information on the PAL GPUProfiler layer can be found in confluence https://confluence.amd.com/display/ASPT/PAL+GpuProfiler+Guide[here]. The PAL driver itself remains the final source of truth as changes are made over time.
+
+==== KMD Support
+
+Limited support is required from the KMD with the current performance experiment design. The security implications of the performance monitoring data comes into play in limited scenarios for which minimal needs are met by the KMD team. The details of these security requirements are given in the link:#security[Security] section. For SW Architecture, it is sufficient to outline the base requirements for the following features.
+
+===== DF SPM
+
+As mentioned in the programming interface section, DF has capability to write to all ranges of memory, so special care needs given to ensure that its internal functions do not write data to a range of memory intended to serve a secure purpose. In the context of performance monitoring, the write of data by DF is done only for DF SPM. The memory to which the write can occur is defined by the base address of the SPM data buffer and the range of said buffer. The control of the hardware in reaching the buffer and its range is designed in a couple registers, defined by the PPR and described in the DF http://twiki.amd.com/twiki/pub/DFArch/PIE/SPM_Specification.docx[SPM specification]. These registers remain in a protected space only writeable by the PSP.
+
+KMD exposes a flag to the UMD to be used during allocation of a buffer to be used for DF SPM output to ensure that the buffer is compatible to be mapped for DF SPM.
+
+KMD exposes a structure to the UMD associated with the command list submission that informs the KMD that DF SPM is to be enabled before and/or disabled after execution of the submitted command list. This structure defines which counters are to be enabled within DF, the buffer and metadata buffer to which the DF SPM data is logged, and additional configuration information to direct the behavior of DF SPM.
+
+Further information is available for both the buffer allocation and submission structures in the KMD specification for https://amdcloud-my.sharepoint.com/:w:/r/personal/xhdu_amd_com/_layouts/15/Doc.aspx?sourcedoc=%7BA6F59E5A-45F8-426E-8EFA-01C880331CA9%7D&file=GPUCommonTraceDesign.0914a-Duke.docx&action=default&mobileredirect=true[DF SPM].
+
+===== Static/Debug VMID
+
+Both SPM and SQTT are hardware functions that write memory based on activity that may or may not be associated with the process that allocated the buffer to which they are writing. In order to ensure the buffer stays reachable, the VMID assigned by CP needs to persist in VM setup. KMD and CP MES coordinate to assign a VMID that will be kept resident and apply this VMID to SW contexts/queues. CP MES supports only one static VMID at a time, constraining tools to one at a time. The documentation for this handshake is at https://confluence.amd.com/display/SWKMD/Static+vmid+design+in+KMD3.
+
+endif::STANDALONE[]
+
+=== Security
+
+==== Debug VMID
+
+Acquiring the debug VMID is restricted to environments in which access is permitted by the KMD. This ensures that a user has sufficient privileges on the host to measure the activity of all present users that may be invoking activity on the GPU. The debug VMID applies restrictions to both SPM and SQTT to ensure that data written by these automatic mechanisms is given only to the clients with sufficient privilege.
+
+==== VMID Filter
+
+In addition to the Debug VMID, the PF controlled VMID filter in SQTT configuration ensures proper filtering of sequencer activity to only the monitored VMID. By default the hardware will capture activity only from the VMID that configured the SQTT buffer, however, the configuration register for VMID filter allows for machine wide SQTT detailed collection.
+
+==== Event Exposure
+
+Events are classified by RDL disclosure tags that dictate to whom the events are visible. This ensures that event names and descriptions are provided only to the audience for which the information the event provides is appropriate. While access to the other events via select is not enforced by any explicit security measures, this obfuscation helps keep microarchitectural performance details appropriately private.
+
+==== PF_VF scope of perfcounter registers
+
+The performance counter registers, hi, lo, select, select1, and other configuration registers are kept at PF_VF scope. While this permissive approach allows for any user to get access to the performance counters, it is required to properly instrument the activity of the GPU. For partitioning approaches, the hardware ensures proper contents sanitization and access granted only to the perfcounters for which the partition is using the associated resources.
+
+==== World Switch
+
+When switching between VFs resident on the GPU, the microcontrollers of the GPU save state of performance monitoring hardware to the VF store, clear the hardware state, and restore (if prior saved state available) the previous state of the incoming VF.
+
+== Validation
+
+=== Presilicon
+
+==== Block Design Verification
+
+Block level validation ensures that the counters of the block can be programmed in multiple modes, receive stimulus for counter behavior, and report counts. Per event validation is performed on the list of architected events identified by the PerfMon Events workgroup and those other events the block architect or designer deems critical to hardware debug, both performance and functional.
+
+===== Counter Behavior
+
+====== Counter Modes
+
+The counter design for GC blocks, UMC blocks, and DF blocks each have configurations that drive how the counter behaves. All mode combinations are required to be validated for intended behavior. The following modes are critical to tools and must be validated:
+
+* GC Block _PERF_MODE_ _= PERFMON_COUNTER_MODE_ACCUM_ – This mode is the typical use case where the counter accumulates all activity from start to stop to indicate total events over the sample period
+* GC Block _SPM_MODE = PERFMON_SPM_MODE_OFF_ – Used when the counter is used in global mode, the counter should not interact with SPM inputs
+* GC Block _SPM_MODE = PERFMON_SPM_MODE_(16|32)BIT_CLAMP_ - Used for most blocks for SPM counter sampling.
+* GC Block _SPM_MODE = PERFMON_SPM_MODE_(16|32)BIT_NO_CLAMP –_ Used for level events that must not reset the counter value on sample, an implicit behavior of the _BIT_CLAMP_ modes.
+* _En, ENABLE –_ Config type counters used in RPB and UTCL2 as well as the counter infrastructure of DF and UMC each have individual counter enable flags that must be individually set to allow the counter to count.
+* _RESET –_ Config type counters used in RPB and UTCL2 have individual resets for the counters as well.
+* UMC _PerfMonCtlClk.GlblMonEn –_ Global control for the full perfcounter module to enable the individual counters to count if they are also.
+* UMC _PerfMonCtlClk.GlblReset_ – Global control for reset of all UMC perfcounters.
+* UMC _PerfMonCtlClk.SpmEn_ – Global enable for SPM forwarding.
+
+====== Counter Event Select
+
+All performance counter modules in the GPU SOC have a performance event select, multiplexing the events that can be counted on a single hardware counter. GC global counter modules without SPM support have a single select field used. For SPM compatible counters used in SPM mode, each 64bit counter module can be broken into up to four 16bit counters, so there are two event selects in one SELECT register and two more event selects in a SELECT1 register.
+
+Presilicon validation is expected to test both Global counter mode and SPM counter modes as applicable with simultaneous event programming for SPM 16bit and 32bit modes. At the block DV level SPM stimulus must be manually generated and outputs validated at the serialized counter output to RSPM.
+
+====== GC Counter Stop, Start, Sample, Reset
+
+GC block behaviors differ so each block must appropriately validate that inputs from CP_PERFMON_CNTL and/or PERFCOUNTER_* events are treated as expected.
+
+CP_PERFMON_CNTL has start, stop, sample, and reset behaviors each of which must be validated in behavior of the counter after change of this register at the GRBM.
+
+PERFCOUNTER_START, PERFCOUNTER_STOP, and PERFCOUNTER_SAMPLE events enable a windowed mode of operation that has implications at the WGP level where waves started after the PERFCOUNTER_START and before the PERFCOUNTER_STOP contribute to the count, but those outside the range do not.
+
+PERFCOUNTER_SAMPLE invokes a sample of the counter into the GRBM registers from which the count can be extracted and must only be reflected in the register after the PERFCOUNTER_SAMPLE or CP_PERFMON_CNTL.PERFMON_SAMPLE_ENABLE is set.
+
+===== SPM
+
+SPM programming is detailed greatly in the SPM specification referenced by the link:#spm[SPM] subsystem section. Graphics Power Management (GPM) subsystem that encompasses RLC has an existing test plan at //gfxip/gfx12/doc/verification/subsystem/gpm/rlc/spm_rspm/spm_rspm_testplan.xlsx that details the permutations of configuration to be tested. The primary goals are:
+
+* Ensure that SPM is properly communicating with RSPM to accomplish count propagation.
+* Deserialization is accomplished correctly in RSPM.
+* Data is properly and completely stored to its intended destination in either memory or accumulation RAMs.
+* Sampling triggers are operating as expected.
+
+===== SQTT
+
+===== Event Validation
+
+====== Testbench CSIM vs RTL emulation
+
+Block DV relies on testbenches running both the RTL and CSIM versions to compare the counts reported from both as pass cases. CSIM however only simulates workload events, not being clock accurate to report clock-based events.
+
+====== Event to Event Count Comparisons
+
+The most basic events of static clocks, always count, and top level block busy counts should be trivially compared to the top level clocks counts from the emulator to ensure proper clock counting is being performed inside the block. From there, per-stimulus criteria must be established to ensure that the relative counts of clock events reflect reasonable results.
+
+====== Waveform analysis
+
+For architectural events for which event to event count comparisons are required and do not have prior studies to determine per-stimulus criteria, block emulation waveforms must be used to ensure the correct block signals are being used as input to the event count.
+
+==== Graphics Container Design Verification
+
+GC Level validation of performance monitoring features is limited to mechanisms operating at the GC level. This includes:
+
+* CP broadcasting of the start/stop/disable/reset/sample signals associated with CP_PERFMON_CNTL
+* Event propagation for PERFCOUNTER_START, PERFCOUNTER_STOP, PERFCOUNTER_SAMPLE
+* SPM sampling of each block
+
+==== Graphics
+
+=== Silicon
+
+Validation of silicon is phased in levels of access mechanisms before engaging in behavioral checks like those of the presilicon validation. Each phase should build on the previous to ensure another level of the software stack is available and enabled to drive the hardware.
+
+The following diagram shows the software stack for DX, QUARK, and pkttools on top of KMD. The validation test plan needs to start at HW and work upward through this stack to ensure mechanisms at each level work as expected.
+
+image:mi450-queries-perf_mon-image2.svg[image2]
+
+Phases 1 and 2 below must be completed and successful before device bringup lab exit.
+
+Phase 3 must be completed before device bringup lab exit but may have failures logged for software resolution.
+
+==== Phase 1: Counter Enablement
+
+===== GC
+
+====== Global Counters
+
+GC controls and counters are dependent on the GRBM and must therefore be driven by a client of the GRBM. The control processor (CP) seems the best component for doing this and existing command buffer mechanisms are sufficiently basic to drive basic perfcounter controls and readback of the counter values.
+
+The interactions with performance counters and their controls are not fundamentally different than any other configuration register, so successful bringup of Windows and running hello triangle sufficiently to enable CP to also interact with global counters reliably.
+
+Some blocks’ counters respond to CP_PERFMON_CNTL and some blocks require use of the PERFCOUNTER_* VGT events. Both mechanisms are enabled in low level kernel CP frames (command buffers) that can be used to directly drive the counters independent of user mode tooling. QUARK can be used for driving these frames to the hardware around running an actual workload.
+
+Each block of the GC should be tested for responsiveness
+
+====== SPM
+
+In the same vein as global counters, configuring RLC for SPM behavior is best accomplished by a GRMB client and CP continues to be a suitable vehicle. SPM requires buffer allocation and perfcounter MUX programming that determines offsets of the counter data in the buffer. Supporting this requires a complex software stack encapsulating all the requirements of this.
+
+Individual testing of SPM marker support, output as a custom “counter” must also be performed to ensure the capability is functional.
+
+====== SQTT
+
+SQTT configuration must be performed by CP because of VMID latching performed by SQTT when CP programs the output buffer pointers for SQTT. Enablement of this requires minimal register programming with buffer output that can be streamed to a file. Verification of the file contents will be done with thread trace viewer to eliminate separate tool requirements. Comparison to prior generation thread traces to be done visually.
+
+===== DF and UMC
+
+====== Global Counters
+
+DF and UMC controls and counters are directly mapped into the SMN with per instance mapping in the memory mapped IO space. This means they can be individually stimulated by the host on the CPU without reliance on the GPU command processor used by tools. QUARK validation framework that provides minimal interaction with the KMD should be used for this validation.
+
+====== DF SPM
+
+DF SPM supports both DF and UMC counter streaming and is controlled by registers also in the SMN addressable memory map. With unsecured devices in bringup, writing of the control registers is completely supported on the host CPU. QUARK test cases should be used to validate access mechanisms and low level KMD programming.
+
+===== Counter Validation
+
+The complexity of workloads run in the hardware enablement phase should be minimal but counter values should be sanity checked to ensure the readback reached the actual counter. Basic reset tests on the counters can be used and counter confirmed to readback 0 for events that saw no activity. Real stimulus can be used alongside multiple counters configured to the same event to ensure we get a reasonable, consistent count across all counters.
+
+==== Phase 2: CP Coordination
+
+GPU tools exclusively use CP as the driver of performance monitoring configuration. As mentioned in link:#phase-1-counter-enablement[phase 1], GC block manipulation is accomplished with CP already. DF and UMC performance monitoring are expected also to be driven by CP in the full software stack and packet tools. This phase will involve additional command buffers to configure and readback UMC and DF global to ensure we have sufficient access and control.
+
+Use of existing software stacks, previously validated functional on presilicon emulation, will be utilized for various workloads to ensure the multiple means of workload submission and execution achieve reasonable results.
+
+==== Phase 3: User Mode Tool Integration
+
+GPU tools are expected to have been validated working in emulation such that the only change moving to silicon is the device itself. Having validated all the mechanisms in hardware to reach, control, and readback counters work in phases 1 and 2, this phase is focused on validating the delivery mechanisms for the user mode tools. This includes pktplay and GPA. Each of these tools must be able to collect global counter samples from all blocks in the SOC. These tools must also be able to enable SPM and SQTT with data output following the GPU tracing.
+
+===== Global Counters
+
+====== Individual Block Collection
+
+Each block should be individually tested for collection. Restrictions from the performance counter hardware module indicate that counters should be used from instance 0 up, so it is not possible to test each counter individually, but incrementally each counter should be enabled on top of the last every one with the same clocks event as applicable to the block. Single instance and multiple instance configurations must also be tested to ensure that per instance sampling works as expected.
+
+====== Block Permutating
+
+In previous projects, combinations of blocks’ programming were required to fully enable counting. Individual block collection may expose this but combinations of blocks perfcounting may also indicate unexpected dependencies. As time permits, all possible simultaneous block combination enables should be performed to ensure proper counting is accomplished. A single counter per block is sufficient to indicate cross block configuration dependencies.
+
+====== All Blocks, All Counters
+
+The final metric is to enable all blocks, all counters simultaneously to stress not only the block-to-block dependencies, but also the command buffer generation, data management, and command buffer execution to ensure that the transports sufficiently handle the volume of management required.
+
+===== GC SPM and DF SPM
+
+Graphics container SPM and DF SPM configuration must leverage the same block and counter configurations used by global counter validation, with SPM sampling instead of workload-based sampling. SPM sample summing must be validated against the workload-based values to ensure the same period of activity accomplishes similar results with both mechanisms.
+
+===== SQTT
+
+Sequencer Thread Trace (SQTT) must be enabled and exported by userspace tools to files for examination in Thread Trace Viewer (TTV). Same as phase 1, these traces must be compared visually to an established set of traces for the same workload.
+
+==== Phase 4: Event Validation
+
+To further ensure that the counts we expect to be produced by hardware for architected events are reliable, performance counts shall be associated with various workloads through either workload analysis in which exact values can be determined, prior generation reference values from which adjustments can be made for current generation, or cross event references that provide sufficient confidence in coverage. As much as possible, presilicon workloads should be re-executed post-silicon to determine like scenarios produce like event counts.
+
+This process should be repeated for both PktPlay and GPA to ensure that the software full stack delivers equivalent results to that of PktPlay instrumentation. It is expected that Microbench is the best means by which to accomplish directed, efficient testing of events. PM4 content used by PktPlay should come from the same PAL version used for GPA validation, generated from the same API stimulus.
+
+Selection of events for silicon validation shall follow the architectural event set established by the PerfMon Events working group. These events are identified in //gfxip/gfx13/doc/architecture/system/PerformanceMonitoring/GFX13_PerfCounter_Events.xlsx for Gfx13. Priority follows the tier.
+
+==== Phase 5: Power Management Feature Controls
+
+A major hurdle for commercialization of performance monitor features, while mostly disabled for performance experimentation in bringup and through software tuning procedures, is power management features. It is known that some power management features must be disabled for functional operation of performance monitoring. As these features are enabled on the platform, performance monitoring validation must also be performed to ensure we have proper mechanisms for disabling the power feature for the duration of the performance experiments. In user space tools, this is generally accomplished by requesting a _stable clock mode_ also known as _stable power state_ that informs the KMD to perform all of the disables or state sets required to run performance monitoring.
+
+For those features that are expected not to impact performance monitoring, validation must be performed to ensure that the base assumption holds true. These features must also have clear documentation for how they can be manually disabled so that performance monitoring bugs may except the power feature from consideration.
+
+Validation criteria includes those criteria in Phase 3 but may be limited to single block instance and counter to reduce the breadth of testing to scenarios most likely to expose a problem.
+
+Event counts that may be affected by power management features should be characterized by architectural specifications but are not required to be validated as power management features are enabled.

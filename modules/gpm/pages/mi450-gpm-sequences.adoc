@@ -1,0 +1,2010 @@
+=== GPM sequence programming
+// TODO: Would be good to add an overview / introduction section here with a block diagram of the GPM
+
+// TODO: Add section for Acronyms
+
+ifdef::STANDALONE[]
+ifdef::INTERNAL[]
+== References
+
+#TODO: Placeholder - need to review this for MI450#
+
+[width="100%",cols="15%,85%",options="header",]
+|===
+|*Name* |*Location*
+|CP MES |[.mark]#//gfxip/gfx12/doc/block/cp/Firmware/Navi4x MES Programming Guide.docx#
+|GRBM |//gfxip/gfx13/doc/block/grbm/GFX13_GRBM_Microarchitecture_Specification.docx
+|GRBMH |//gfxip/gfx13/doc/block/grbm/GFX13_GRBMH_Microarchitecture_Specification.docx
+|IMU |//gfxip/gfx13/doc/block/imu/GFX13_IMU_MAS.docx
+|RLC |//gfxip/gfx13/doc/block/rlc/GFX13_RLC_MAS.docx
+|RLC_SE |//gfxip/gfx13/doc/block/rlc/GFX13_RLC_SE_MAS.docx
+| |
+|SDMA |//sysip/oss/oss-8.0/doc/sdma/MAS/OSS_80-sDMA_MAS_navi5.docx
+| |
+|SMN/RSMU |https://twiki.amd.com/twiki/bin/view/SMU/SmnssDocs
+|SMUIO |//sysip/smu/doc/smu14/subip/smuio/smu14_smuio_mas.docx
+| |
+|GC EA INI |//gfxip/unified/main/blocks/ea/src/test/tools/init_export/
+|GFX API |//gfxip/unified/main/src/meta/firmware/fsdl/gfx/
+|IPX DLDO API |//sysip/ipx_dldo/branches/ipx_dldo_<project>/ipx_dldo/src/meta/registers/variant/<project>/gpu/
+| |
+|IMU FW |https://amdcloud.sharepoint.com/:f:/r/sites/SMU/Firmware/GFX12(GFX-IMU)[[.mark]#https://amdcloud.sharepoint.com/:f:/r/sites/SMU/Firmware/GFX12(GFX-IMU)#]
+|RLC FW |//gfxip/gfx13/doc/block/rlc/fw/
+| |
+|===
+endif::INTERNAL[]
+endif::STANDALONE[]
+
+==== Color Code Guide
+
+* *Sequence*
+* Execute [.orange-background]#*Sequence*#
+* [.orange]#*Engine enablement change*#
+* [.aqua]#*Fence change*#
+* [.magenta]#*Clock gating -OR- Voltage/Frequency change*#
+* [.red]#Abort point#
+* [.green]#*Checkpoint*#
+* [.tan-background]#Chiplet Only#
+
+==== Features
+// TODO: Is this list complete?
+
+[width="100%",cols="42%,19%,39%",options="header",]
+|===
+|*Name* |*Acronym* |*Feature Guard Name*
+|GFXCLK Deep Sleep |GFXCLK_DS |GFX_CLK_DEEP_SLEEP
+|Ultra-Low Voltage |ULV |GFX_ULTRA_LOW_VOLTAGE
+|Dynamic Read Margin |DynRM |-
+3+|{sp} +
+|Coarse Grain Clock Gating |CGCG |-
+|GFX Pipeline Clock Gating |CG3D / 3DCG |GFX_PIPELINE_CLOCK_GATING
+|Medium Grain Clock Gating |MGCG |-
+|Repeater Fine Grain Clock Gating |REP_FGCG |-
+|SRAM Fine Grain Clock Gating |SRAM_FGCG |-
+|SRAM Light Sleep |MEM_LS |-
+3+|{sp} +
+|[line-through]#Coarse Grain Power Gating# |[line-through]#CGPG# |[line-through]#GFX_ISLAND_POWER_GATING#
+|GFX Front-End Power Gating |FEOFF |GFX_ISLAND_POWER_GATING
+|GFX Back-End Power Gating |BEOFF |GFX_ISLAND_POWER_GATING
+|GFX Voltage Domain Power Off |GFXOFF |VDDGFX_POWER_GATING
+|===
+
+==== GFX Clock/Power Domains
+
+Clock Gate Domains
+
+[width="100%",cols="22%,21%,57%",options="header",]
+|===
+|*Domain Name* |*Feature Usage* |*Description*
+|AON |- |Non-gated GFXCLK (Always On)
+|CGCG |CGCG |Gated GFXCLK for Common / Compute blocks
+|GFX3D |CG3D / 3DCG |Gated GFXCLK for GFX3D blocks
+|===
+
+Power Domains
+
+[width="100%",cols="22%,20%,58%",options="header",]
+|===
+|*Domain Name* |*Feature Usage* |*Description*
+|GFX_FE |BEOFF (BEPG) |GFX Front-End (Powered off for FEOFF/GFXOFF)
+|GFX_BE |BEOFF (BEPG) |GFX Back-End
+|===
+
+Voltage Domains
+
+[width="100%",cols="31%,30%,39%",options="header",]
+|===
+|*Domain Name* |*Feature Usage* |*Description*
+|VDDSOC |GFXOFF |Voltage Rail for SOC
+|VDDGFX |GFXOFF |Voltage Rail for GFX
+|===
+
+==== GFX Power States
+// TODO: If using the color scheme, need to update this table accordingly to match
+[width="99%",cols="10%,13%,8%,7%,6%,8%,8%,9%,9%,13%,6%,6%",options="header",]
+|===
+2+^| *GFX* 3+^|*Clock Gating* 4+^|*Power Gating* 3+^|*Misc* 
+|*P-state* |*Alias* |*GFX3D* |*CGCG* |*AON* |*GFX_BE* |*GFX_FE* |*VDDGFX* |*VDDSOC* |*GFXCLK_DS* |*ULV* | *DLDO*
+|P0 |GFX ON |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.red]#OFF# |[.red]#OFF# |[.green]#IPS0#
+|P1.0 |GFX Idle |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.red]#OFF# |[.green]#IPS0#
+|P1.1 |GFX3D CG |[.red]#OFF# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.red]#OFF# |[.green]#IPS0#
+|P1.2 |GFX CGCG |[.red]#OFF# |[.red]#OFF# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.red]#OFF# |[.green]#IPS0#
+|P2 |GFX ULV |[.red]#OFF# |[.red]#OFF# |[.green]#ON# |[yellow]#ULV# |[yellow]#ULV# |[yellow]#ULV# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#IPS0#
+|P3 |GFX_BE OFF |[.red]#OFF# |[.red]#OFF# |[.green]#ON# |[.red]#OFF# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.green]#ON# |[.red]#OFF# |[.green]#IPS1#
+|P4 |GFX Retention |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[yellow]#RET# |[yellow]#RET# |[.green]#ON# |N/A |[.red]#OFF# |[.green]#IPS1#
+|P5 |GFX_FE OFF |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[yellow]#RET/ON# |[.green]#ON# |N/A |[.red]#OFF# |[.green]#IPS2#
+|P6 |VDDGFX OFF |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.green]#ON# |N/A |N/A |N/A
+|P7 |SOC Retention |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[yellow]#RET# |N/A |N/A |N/A
+|P8 |OFF |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |[.red]#OFF# |N/A |N/A |N/A
+|===
+
+ifdef::PROGRAM_CANIS[]
+==== IMU-RLC Mutex
+
+The IMU-RLC mutex must be acquired before:
+
+- IMU reads *RLC_STATUS* and/or modifies *IMU_STATUS*
+- RLC reads *IMU_STATUS* and/or modifies *RLC_STATUS*
+
+The IMU-RLC mutex must be released immediately after any of the above actions are completed. This is required to prevent any deadlock between IMU and RLC.
+
+IMU and RLC will attempt to acquire the mutex indefinitely. This is why it is critical for the FW to only hold on to the mutex long enough to read/modify the STATUS sidebands. Messages must not be sent while the mutex is acquired.
+
+RLC will always be able to send messages to IMU.
+
+IMU can only send messages to RLC when *RLC_STATUS.PWR_DOWN_ACTIVE* == 0. If *RLC_STATUS.PWR_DOWN_ACTIVE* == 1, then RLC is in the middle of GFXOFF Entry and IMU must wait for the *GFXOFF_ENTRY* message to be sent from RLC.
+
+Before IMU sends any message to RLC, IMU must set *IMU_STATUS.ALLOW_GFXOFF* = 0 to prevent RLC from entering GFXOFF. After the message is acknowledge by RLC, IMU can restore *IMU_STATUS.ALLOW_GFXOFF* to its previous value.
+
+*IMU_STATUS* and *RLC_STATUS* sidebands are only to be used by IMU and RLC. [.underline]#It is invalid for any other entity to read or make any use of these sideband values.#
+endif::PROGRAM_CANIS[]
+
+==== GFXIP Initialization
+
+===== SOC Domain Initialization
+// TODO: Need to have an internal flag here - only include this section for AMD only
+For GFXIP DV, force these signals from SOC.
+
+For SOC DV / HW-EMU / post-Si, contact the SOC team to get the proper SOC initialization sequence.
+
+[arabic]
+. Set SOC_PWROKRAW = 1
+. Set SOC_PWROK = 1
+// Formatting for "Engine enablement change"
+. [.orange]#Set SOC_RESETn = 1 (for RSMU)#
+. Set SOC_AEB[2:0]
+* 3’b111: Unsecure
+* Any other: Secure
+. Initialize GAP REFCLK (100MHz REFCLK for GTS)
+[loweralpha]
+.. Set SOC_GAP_REFCLK = 0
+.. 16 REFCLK cycles elapse
+.. Set SOC_GAP_PWROK = 1
+.. 16 REFCLK cycles elapse
+.. SOC_GAP_REFCLK toggles
+. Go to *<<RSMU Initialization>>*
+
+===== RSMU Initialization
+
+Executed by MP0 (PSP) and MP5.
+
+// TODO: Where is RSUM spec? What do we do if this spec is released to customer?
+Refer to RSMU spec for detailed sequences.
+
+[arabic]
+. Load GC fuses
+. Load SMS repair fuses
+. Trigger SMS repair (for IMU SRAMs)
+. Load RSMU security policy
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void SET_RSMU_SECURITY_GC ()
+|===
+
+[arabic, start=5]
+. Go to *<<IMU Initialization>>*
+
+===== IMU Initialization
+
+Executed by MP0 (PSP) and MP1 (PMFW).
+
+[arabic]
+. Disable IMU hard-reset
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_ReleaseImuReset ()
+|===
++
+[arabic, start=2]
+. [.tan-background]#Set AID configuration (DIE_ID, AIDFE_ID, TOTAL_AIDS, PARTITION_MODE)#
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_SetAidConfig (uint8_t aidfe_id, uint8_t total aids, uint8_t partition_mode)
+|===
++
+[arabic, start=3]
+. Synchronize IMU GTS with SMUIO GTS
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_SetImuGts (uint32_t hi, uint32_t lo)
+|===
++
+[arabic, start=4]
+. Load content for RLC to execute
+[loweralpha]
+.. Load IMU-RLC Transfer RAM with register settings to enable memory data path
+[lowerroman]
+... GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_LoadImuCfgRam (uint64_t addr[], uint32_t data[], uint32_t size)
+|===
++
+[lowerroman, start=2]
+... Required Registers
+[arabic]
+.... Down Config
++
+GC_USER_SA_UNIT_DISABLE +
+GC_USER_GL2C_DISABLE_0 +
+GC_USER_GL2C_DISABLE_1 +
+GC_USER_EA_DISABLE_0 +
+GC_USER_EA_DISABLE_1 +
+GC_USER_RB_BACKEND_DISABLE +
+GC_USER_SHADER_ARRAY_CONFIG +
+GC_USER_SHADER_RATE_CONFIG
++
+[arabic, start=2]
+.... Memory Config
++
+CH_PIPE_STEER +
+GL1_PIPE_STEER +
+GL2_PIPE_STEER_0 +
+GL2_PIPE_STEER_1 +
+GL2_PIPE_STEER_2 +
+GL2_PIPE_STEER_3 +
+GL2A_CHANNEL_HASH_CTRL
++
+[arabic, start=3]
+.... Memory Aperture Config
++
+GCMC_VM_FB_LOCATION_BASE +
+GCMC_VM_FB_LOCATION_TOP +
+GCMC_VM_AGP_BASE +
+GCMC_VM_AGP_BOT +
+GCMC_VM_AGP_TOP +
+GCMC_VM_SYSTEM_APERTURE_LOW_ADDR +
+GCMC_VM_SYSTEM_APERTURE_HIGH_ADDR +
+GCMC_VM_CACHEABLE_DRAM_ADDRESS_START +
+GCMC_VM_CACHEABLE_DRAM_ADDRESS_END +
+GCMC_VM_APT_CNTL
++
+[arabic, start=4]
+.... Memory Security
++
+GC_EA_CPWD_SECURE_CTRL +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP0 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP1 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP2 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP3 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP4 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP5 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP6 +
+GC_EA_CPWD_SDP_SECLEVEL_IO_MAP7 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP0 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP1 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP2 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP3 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP4 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP5 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP6 +
+GC_EA_CPWD_SDP_SECLEVEL_NONIO_MAP7 +
+GC_EA_SE_SECURE_CTRL +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP0 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP1 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP2 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP3 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP4 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP5 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP6 +
+GC_EA_SE_SDP_SECLEVEL_IO_MAP7 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP0 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP1 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP2 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP3 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP4 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP5 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP6 +
+GC_EA_SE_SDP_SECLEVEL_NONIO_MAP7
++
+[arabic, start=5]
+.... Memory Access
+[loweralpha]
+..... These values are specific to each project variant and can be found in “GC EA INI” reference location: gcea.<variant>.ini
++
+GC_EA_CPWD_SDP_CREDITS +
+GC_EA_CPWD_SDP_TAG_RESERVE0 +
+GC_EA_CPWD_SDP_TAG_RESERVE1 +
+GC_EA_CPWD_SDP_TAG_RESERVE2 +
+GC_EA_CPWD_SDP_VCC_RESERVE0 +
+GC_EA_CPWD_SDP_VCC_RESERVE1 +
+GC_EA_CPWD_SDP_PRIORITY +
+GC_EA_CPWD_SDP_ARB_FINAL +
+GC_EA_CPWD_SDP_ENABLE +
+GC_EA_SE_SDP_CREDITS +
+GC_EA_SE_SDP_TAG_RESERVE0 +
+GC_EA_SE_SDP_TAG_RESERVE1 +
+GC_EA_SE_SDP_TAG_RESERVE2 +
+GC_EA_SE_SDP_VCC_RESERVE0 +
+GC_EA_SE_SDP_VCC_RESERVE1 +
+GC_EA_SE_SDP_PRIORITY +
+GC_EA_SE_SDP_ARB_FINAL +
+GC_EA_SE_SDP_ENABLE
++
+[loweralpha, start=2]
+.. Set IMU RLC_SEC_POLICY_ADDR/SIZE sidebands (GFX Firewalls)
+[lowerroman]
+... GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_SetSecPolicySb (uint64_t addr, uint32_t size)
+|===
++
+[loweralpha, start=3]
+.. Set IMU RLC_BOOTLOAD_ADDR/SIZE sidebands (GFX TOC content)
+[lowerroman]
+... GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_SetBootloadSb (uint64_t addr, uint32_t size)
+|===
++
+[loweralpha, start=4]
+// Format as "Chiplet Only"
+.. [.tan-background]#Set RSMU_SE RLC_BOOTLOAD_ADDR_LO/HI fuses (RLC_SE content)#
+[lowerroman]
+... GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_SE_SetBootloadSb (uint64_t addr)
+|===
++
+[arabic, start=5]
+. Load IMU FW
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_LoadImuFw (uint32_t iram_data[], uint32_t dram_data[])
+|===
++
+[arabic, start=6]
+// Formatting for "Engine enablement change"
+. [.orange]#Disable IMU MCU core reset#
+[loweralpha]
+.. GFX API function
++
+[width="100%",cols="100%",]
+|===
+m|void GFX_ReleaseImuCoreReset ()
+|===
++
+[arabic, start=7]
+. Go to *<<IMU-GFX Initialization / IMU-GFXOFF Exit,IMU-GFX Initialization>>*
+
+[#imu-gfx-init]
+===== IMU-GFX Initialization / IMU-GFXOFF Exit
+
+Executed by IMU FW
+
+Triggered by:
+
+* Cold-Boot (from MP1 message)
+* GFXOFF Exit
+** GFX doorbell interrupt
+** GFX register interrupt
+** *GFXOFF_DISALLOW* message from MP1
+** *GFXOFF_EXIT* message from MP1
+* Mode-n Reset
+
+On APUs, IMU will not directly trigger *GFXOFF Exit* on GFX doorbell/register interrupts. Instead, IMU will notify MP1 of any GFX doorbell/register interrupts and will wait for *GFXOFF_EXIT* message from MP1 before proceeding with *GFXOFF Exit*.
+
+ifdef::PROGRAM_CANIS[]
+IMU will set *THROTTLE_GFX* when entering *Emergency GFX Throttle* state, or when AC Mode switches to *DC Mode*. IMU will leave *THROTTLE_GFX* set until it has successfully sent RLC valid V/F operating points for the current mode of operation.
+endif::PROGRAM_CANIS[]
+
+[arabic]
+. Acquire MP1-IMU mutex
+. Set *GFX_CORE_STATUS = PWR_UP_START*
+. Release MP1-IMU mutex
+. If *Emergency GFX Throttle* -OR- *DC Mode*
+[loweralpha]
+ifdef::PROGRAM_CANIS[]
+.. Set *THROTTLE_GFX* = 1
+endif::PROGRAM_CANIS[]
+.. Set V~init~ = V~throttle~
+.. Set F~init~ = F~throttle~
+// Format as "Clock gating -OR- Voltage/Frequency change"
+. [.magenta]#Enable GFXCLK_BYPASS (pre_Cpl_GFXCLK) to F~init~#
+. [.magenta]#Set VDDGFX to V~init~#
+. If DLDO present
+[loweralpha]
+.. Disable VDDGFX_AON\->VDDSOC isolation
+[lowerroman]
+... Wait 60ns
+.. Disable DLDO\<\->SOC VDCI resets
+[lowerroman]
+... Wait 60ns
+.. Set DLDO_PWROKRAW = 1
+[lowerroman]
+... Wait 60ns
+.. Set DLDO_PWROK = 1 (for RSMU_IPX_DLDO)
+[lowerroman]
+... Wait 60ns
+.. Set DLDO_hard_resetb = 1 (RSMU_IPX_DLDO Cpl_RESETn)
+[lowerroman]
+... Wait 100ns
+. If DLDO present
+[loweralpha]
+.. Send message to PSP to load RSMU_IPX_DLDO security policy
+[lowerroman]
+... Wait for ACK
+// Format as "Clock gating -OR- Voltage/Frequency change"
+.. [.magenta]#Enable GFX_FE (LONO) and GFX_BE (ONO) power domains (if DLDO is in IPS2 state)#
+[lowerroman]
+... Sequence provided by LPAD
+.. Enable IP\->DLDO sideband (disable register override)
+. Disable forced SOCCLK_DS (if applicable)
+. Disable VDDGFX\->VDDSOC isolation
+[loweralpha]
+.. Wait 60ns
+. Disable GFX\<\->SOC VDCI resets
+[loweralpha]
+.. Wait 60ns
+. Set GFX_PWROKRAW = 1
+[loweralpha]
+.. Wait 60ns
+. Set GFX_PWROK = 1
+[loweralpha]
+.. Wait 60ns
+// Format as "Engine enablement change"
+. [.orange]#Set GFX_RESETn = 1 (for DFLL/RTAVFS)#
+[loweralpha]
+.. Wait 100ns
+// Format as "Clock gating -OR- Voltage/Frequency change"
+. [.magenta]#Set RLC sideband: FORCE_CGCG = 1#
+. Trigger GFX SMS memory repair
+[loweralpha]
+.. Set GFX_IMU_FUSE_CTRL
+.. Refer to RSMU MAS: SMS fuse distribution
+// Format as "Chiplet Only"
+. [.tan-background]#Trigger GFX SSBDCI link training#
+[loweralpha]
+// TODO: Define TBD
+.. #TBD#
+ifndef::PROGRAM_CANIS[]
+// Format as "Clock gating -OR- Voltage/Frequency change"
+. [.magenta]#Initialize DFLL/MSFLL to F~init~#
+[loweralpha]
+.. [.magenta]#Switch GFXCLK_BYPASS to GFXCLK (DFLL/MSFLL) source#
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+. Switch VIDCHG mux source to RLC
+endif::PROGRAM_CANIS[]
+. Set RLC sideband: EARLY_MGCG = 1
+. Set RLC sideband: COLD_VS_GFXOFF
+* 0: Cold-Boot Exit
+* 1: GFXOFF Exit
+. Synchronize RLC GTS with IMU GTS
+[loweralpha]
+.. Set GFX_GAP_PWROK = 1
+[lowerroman]
+... Wait 150ns
+.. RLC GTS offset = IMU GTS offset
+.. Write RLC GTS offset into IMU-RLC Transfer RAM
+ifdef::PROGRAM_CANIS[]
+. [.magenta]#Set RLC sideband: FORCE_CGCG = 0#
+[loweralpha]
+.. Wait 200 GFXCLK cycles
+endif::PROGRAM_CANIS[]
+. Enable RLC interrupt
+// Format as "Fence Change"
+. [.aqua]#Set IMU\->GFX doorbell fence to monitor-only mode#
+// Format as "Engine enablement change"
+ifdef::PROGRAM_CANIS[]
+. [.orange]#Disable GFX resets (including DFLL soft-reset)#
+endif::PROGRAM_CANIS[]
+ifndef::PROGRAM_CANIS[]
+. [.orange]#Disable GFX resets#
+endif::PROGRAM_CANIS[]
+[loweralpha]
+.. Note: Triggers *<<RLC-GFX Initialization>>*
+. Enable telemetry to RLC
+// Format as "Checkpoiunt"
+. [.green]#Wait for *GFX_READY* message from RLC#
+ifndef::PROGRAM_CANIS[]
+// Format as "Clock gating -OR- Voltage/Frequency change"
+. [.magenta]#Set RLC sideband: FORCE_CGCG = 0#
+endif::PROGRAM_CANIS[]
+. If *Cold-Boot Exit*
+[loweralpha]
+.. Enable GPM-RLC power features
+. Acquire MP1-IMU mutex
+. Set *GFX_CORE_STATUS = ALIVE*
+. Release MP1-IMU mutex
+
+===== RLC-GFX Initialization
+
+Executed by RLC IROM and RLC IRAM (FW)
+
+====== Common – RLC / RLC_SE F32 IROM
+
+Always executes when GFX exits hard-reset
+
+[width="100%",cols="50%,50%",options="header",]
+|===
+|*CPWD: RLC ROM* |*SE: RLC_SE ROM (if present [2])*
+a|
+[arabic]
+. Wait RLC_ROM_DELAY
+
+a|
+[arabic]
+. Wait RLC_ROM_DELAY
+
+a|
+[arabic, start=2]
+. Distribute fuses for CPWD
+
+a|
+[arabic, start=2]
+. Distribute fuses for SE
+
+| a|
+[arabic, start=3]
+. [.aqua]#Disable RSMU_SE-GRBMH path. Enable GRBM-GRBMH path.#
+
+a|
+[arabic, start=3]
+. [.green]#Wait for RLC_SE ROM status: *STAGE_1_DONE* (if present)#
+
+a|
+[arabic, start=4]
+. [.green]#Set ROM status: *STAGE_1_DONE*#
+
+a|
+[arabic, start=4]
+. Distribute fuses for SE (if applicable [1])
+
+|
+a|
+[arabic, start=5]
+. [.aqua]#Disable RSMU-GRBM fence#
+
+|
+a|
+[arabic, start=6]
+. [.green]#Set ROM status: *STAGE_1_DONE*#
+
+|
+a|
+[arabic, start=7]
+. Enable MGCG for CPWD (if EARLY_MGCG sideband set)
+
+|
+a|
+[arabic, start=8]
+. Enable MGCG for SE (if EARLY_MGCG sideband set) (if applicable [2])
+
+a|
+[arabic, start=5]
+. Enable MGCG for SE (if EARLY_MGCG sideband set)
+
+a|
+[arabic, start=9]
+. Bootload GFX
+
+a|
+[arabic, start=6]
+. Bootload SE
+
+a|
+[loweralpha]
+. Initialize GFX registers (from IMU-RLC Transfer RAM)
+
+|
+a|
+[loweralpha, start=2]
+. Load GFX security policy (if SEC_POLICY_SIZE != 0)
+
+|
+a|
+[loweralpha, start=3]
+. [.green]#Send RLC_SE bridge message: *GO* (if present)#
+
+a|
+[loweralpha]
+. [.green]#Wait for bridge message: *GO*#
+
+| a|
+[lowerroman]
+. ACK bridge message
+
+a|
+[loweralpha, start=4]
+. Load F32 IRAM (if BOOTLOAD_SIZE != 0 *-AND-* RESET_VECTOR[7:2] == 0)
+
+a|
+[loweralpha, start=2]
+. Load F32 IRAM (if BOOTLOAD_ADDR != 0)
+
+a|
+[loweralpha, start=5]
+. Wait for RLC_SE bridge ready (ACK) (if present)
+
+|
+a|
+[arabic, start=10]
+. [.green]#Wait for RLC_SE ROM status: *STAGE_2_DONE* (if present)#
+
+a|
+[arabic, start=7]
+. [.green]#Set ROM status: *STAGE_2_DONE*#
+
+a|
+[arabic, start=11]
+. If *RESET_VECTOR.COLD_BOOT_EXIT*
+[loweralpha]
+.. [.aqua]#Disable IMU\->GFX register fence#
+
+|
+a|
+[arabic, start=12]
+. [.green]#Set ROM status: *STAGE_2_DONE*#
+
+|
+a|
+[arabic, start=13]
+. If F32 IRAM is loaded
+[loweralpha]
+.. Execute [.orange-background]#*<<Common – RLC F32 IRAM,RLC F32 IRAM>>*#
+. Else
+[loweralpha]
+.. [.orange]#Self-Halt#
+
+a|
+[arabic, start=8]
+. If RLC F32 IRAM is loaded
+[loweralpha]
+.. Execute [.orange-background]#*<<_common_rlc_se_f32_iram,RLC_SE F32 IRAM>>*#
+. Else
+[loweralpha]
+.. [.orange]#Self-Halt#
+
+|===
+
+[1] If (GFX_CPWD\__RLC__SE_FUSE_PRESENT == 1) +
+[2] If (GFX_CPWD\__RLC_SE__MCU_PRESENT == 0)
+
+====== Common – RLC F32 IRAM
+
+[arabic]
+// Format Chiplet
+. [.tan-background]#Wait for all CPWD RLC ROMs to complete (if present)#
+. Calibrate SPM
+// Format Chiplet
+. [.tan-background]#Initialize RLC_SE GTS (if present)#
+. Enable SE/SA GRBM index remapping
+. Initialize GOLDEN registers
+. Process TOC (Table of Content) to load content from memory
+[loweralpha]
+.. Load RLC components
+// Format as "Engine enablement change"
+.. [.orange]#Enable RLC engines#
+.. Initialize other GFX engines (FW memory pointers)
+. If *RESET_VECTOR.COLD_BOOT_EXIT*
+[loweralpha]
+.. Execute [.orange-background]#*<<Cold-Boot Exit>>*#
+. Else (*RESET_VECTOR.GFXOFF_EXIT*)
+[loweralpha]
+.. Execute [.orange-background]#*<<RLC-GFXOFF Exit>>*#
+
+// Format as "Chiplet only"
+
+[#_common_rlc_se_f32_iram]
+====== [.tan-background]#Common – RLC_SE F32 IRAM#
+
+[.tan-background]#Only present if (RLC_SE__MCU_PRESENT == 1)#
+
+[arabic]
+. [.tan-background]#Bootload RLC_SE (if BOOTLOAD_ADDR != 0)#
+[loweralpha]
+.. [.tan-background]#Load XT IRAM#
+.. [.tan-background]#Load XT DRAM#
+.. [.tan-background]#Enable XT MCU#
+// Format "Checkpoint + Format as Chiplet only"
+. [.green-tan-background]#*Wait for interrupt*#
+
+====== Cold-Boot Exit
+
+[arabic]
+. Program CG overrides
+// Format as "Fenca change"
+. [.aqua]#Disable IMU\->GFX doorbell monitor#
+. Send *GFX_READY* message to IMU
+// Format "Checkpoint"
+. [.green]#*Wait for interrupt*#
+[loweralpha]
+// Format as "Engine enablement change"
+.. [.orange]#Note: Driver will enable CP/SDMA engines after this point#
+.. Note: Power features will be enabled by driver/IMU after this point
+
+==== GC Idle / GC Busy
+
+===== GC Idle
+
+Entry points of *GC Idle* are:
+
+* *Full Idle* – ALL the following have happened (logical AND)
+** CP – CTX_EMPTY (GFX + Compute Idle) interrupt
+** GRBM – GC Idle status
+** SDMA – Idle interrupt
+* *GFX3D Idle* (GFX3D Idle, but Compute Busy)
+** CP – GFX_IDLE interrupt
+
+[.underline]#Sequence:#
+
+[arabic]
+. If SAFE_MODE *-OR-* SPM is enabled
+[loweralpha]
+.. Do nothing
+. If *GFX3D IDLE* state (GFX Idle and Common/Compute Busy)
+[loweralpha]
+.. Execute [.orange-background]#*<<GFX3D CG Entry>>*#
+. If *FULL IDLE* state (GFX Idle and Common/Compute Idle)
+[loweralpha]
+// Format as "Abort point"
+.. [.red]#Enable# [.orange-background]#*<<CGCG Entry>>*# [.red]#hysteresis timer#
+
+[.underline]#Flow Chart:#
+
+image:mi450-gpm-sequences-image1.svg[mi450-gpm-sequences-image1,width=75%]
+
+===== GC Busy
+
+Entry points of *GC Busy* are:
+
+* *Full Busy* – ANY of the following have happened (logical OR)
+** CP – CTX_BUSY interrupt
+** GRBM – RSMU-GRBM fence violation
+** SDMA – Busy interrupt
+** UTCL2 – Busy interrupt
+** RLC – SAFE_MODE enabled
+** ACV – Busy interrupt
+* *Compute Busy* (GFX3D Idle)
+** CP – CMP_BUSY interrupt
+
+[.underline]#Sequence:#
+
+[arabic]
+// Format as "Abort point"
+. [.red]#Disable *Sequence* hysteresis timer#
+ifndef::PROGRAM_CANIS[]
+. If *IDLE_STATE_HOLD* flag is set
+[loweralpha]
+// Format as "Abort point"
+.. [.red]#ABORT – Exit#
+endif::PROGRAM_CANIS[]
+. If in *BEOFF*
+[loweralpha]
+.. Execute [.orange-background]#*<<GFX-BE Power Up>>*#
+.. Execute [.orange-background]#*<<BEOFF Exit>>*#
+. If *GFX3D IDLE* state (GFX Idle and Common/Compute Busy)
+[loweralpha]
+.. Execute [.orange-background]#*<<GFX3D CG Entry>>*#
+. If *FULL BUSY* state (GFX Busy and Common/Compute Busy)
+[loweralpha]
+.. Execute [.orange-background]#*<<CGCG Exit>>*#
+// Format as "Fence change"
+.. [.aqua]#Disable ALL GC fences#
+
+[.underline]#Flow Chart:#
+
+image:mi450-gpm-sequences-image2.svg[mi450-gpm-sequences-image2,width=50%]
+
+==== Coarse Grain Clock Gating (CGCG)
+
+===== CGCG Entry
+
+[arabic]
+// Format as "Fence Change"
+. [.aqua]#Enable ALL GC fences# [.red]#(ABORT)#
+. [.red]#If ABORT#
+[loweralpha]
+.. Execute [.orange-background]#*<<CGCG Exit>>*#
+.. [.aqua]#Disable ALL GC fences#
+.. [.red]#ABORT – Exit#
+. [.red]#Else (no ABORT)#
+[loweralpha]
+.. Stall Debug Logging to memory
+// Format as "Clock gating -OR- Voltage/Frequency change"
+.. [.magenta]#Disable ALL domain clocks#
+.. Enable ALL Mem LS
+.. Enable GFXCLK DS
+// Format as "Chackpoint"
+.. [.green]#*CGCG is engaged*#
+.. If BEOFF enabled
+[lowerroman]
+// Format as "Abort"
+... [.red]#Enable# [.orange-background]#*<<BEOFF Entry>>*# [.red]#hysteresis timer#
+ifdef::PROGRAM_CANIS[]
+.. Else-If ULV enabled
+[lowerroman]
+... [.red]#Enable# [.orange-background]#*<<ULV Entry>>*# [.red]#hysteresis timer#
+endif::PROGRAM_CANIS[]
+
+===== CGCG Exit
+
+[arabic]
+. Disable GFXCLK DS
+ifdef::PROGRAM_CANIS[]
+. Execute [.orange-background]#*<<ULV Exit>>*#
+endif::PROGRAM_CANIS[]
+ifndef::PROGRAM_CANIS[]
+. [.line-through]#Execute{sp}# [.orange-background.line-through]#*Idle State Exit Request*#
+endif::PROGRAM_CANIS[]
+. Disable ALL Mem LS
+// Format as "Clock gating -OR- Voltage/Frequency change"
+. [.magenta]#Enable ALL domain clocks#
+. Un-Stall Debug Logging to memory
+// Format as "Checkpoint"
+. [.green]#*CGCG is disengaged*#
+
+==== GFX3D Pipeline Clock Gating (CG3D / 3DCG)
+
+===== GFX3D CG Entry
+
+[arabic]
+. If in CGCG (*FULL IDLE*)
+[loweralpha]
+.. Disable GFXCLK DS
+ifdef::PROGRAM_CANIS[]
+.. Execute [.orange-background]#*<<ULV Exit>>*#
+endif::PROGRAM_CANIS[]
+ifndef::PROGRAM_CANIS[]
+.. [.line-through]#Execute# [.orange-background.line-through]#*Idle State Exit Request*#
+endif::PROGRAM_CANIS[]
+.. Disable common/compute Mem LS
+[lowerroman]
+... Leave GFX3D Mem LS enabled
+[loweralpha]
+.. [.magenta]#Enable CGCG domain clocks#
+[lowerroman]
+... [.magenta]#Leave GFX3D domain clocks disabled#
+[loweralpha]
+.. Un-Stall Debug Logging to memory
+.. [.green]#*GFX3D CG is engaged*#
+. [.aqua]#Enable GFX3D GC fences only# [.red]#(ABORT)#
+[loweralpha]
+.. [.aqua]#Disable common/compute GC fences only#
+. [.red]#If ABORT#
+[loweralpha]
+.. Execute [.orange-background]#*<<CGCG Exit>>*#
+.. [.aqua]#Disable ALL GC fences#
+.. [.red]#ABORT – Exit#
+. [.red]#Else (no ABORT)#
+[loweralpha]
+.. If not in CGCG (*FULL BUSY*)
+[lowerroman]
+... [.magenta]#Enable CGCG domain clocks#
+... [.magenta]#Disable GFX3D domain clocks#
+... Enable GFX3D Mem LS
+.. Un-Stall Debug Logging to memory
+.. [.green]#*GFX3D CG is engaged*#
+
+===== GFX3D CG Exit
+
+This is listed for completeness. This is the same as [.orange-background]#*<<CGCG Exit>>*#.
+
+ifdef::PROGRAM_CANIS[]
+==== Ultra-Low Voltage (ULV)
+
+===== ULV Entry
+. [.magenta]#Force ULV V/F#
+. Set VR PSI
+. [.green]#*ULV is engaged*#
+
+===== ULV Exit
+. Clear VR PSI
+. [.magenta]#Unforce ULV V/F#
+. [.green]#*ULV is disengaged*#
+endif::PROGRAM_CANIS[]
+
+ifndef::PROGRAM_CANIS[]
+==== Idle State Hold / Exit
+
+===== Idle State Hold Request
+IMU FW will detect ULV and/or RETENTION state conditions and must send *IDLE_STATE_HOLD_REQ* message to RLC FW prior to entering the state.
+
+RLC FW will respond to IMU FW with *IDLE_STATE_HOLD_RSP* message.
+
+RLC FW will ACCEPT request if CGCG (or BEOFF) is already engaged.
+
+RLC FW will REJECT request if CGCG is NOT engaged.
+
+RLC FW will hold GFX in current IDLE state (i.e., CGCG already engaged) and prevent any transition to BUSY state.
+
+====== IMU
+[arabic]
+. If *REQ* == 0 (Release Hold)
+[loweralpha]
+.. Send *IDLE_STATE_HOLD_REQ* message to RLC
+.. Wait for *IDLE_STATE_HOLD_RSP* message from RLC
+[arabic]
+. If *REQ* == 1 (Request Hold)
+[loweralpha]
+.. [.aqua]#Enable override IMU\->GFX doorbell monitor#
+.. Send *IDLE_STATE_HOLD_REQ* message to RLC
+.. Wait for *IDLE_STATE_HOLD_RSP* message from RLC
+[lowerroman]
+... If REJECTED
+[arabic]
+.... [.aqua]#Disable override IMU\->GFX doorbell monitor#
+[lowerroman]
+... If ACCEPTED
+[arabic]
+.... Wait for register/doorbell fence interrupt to trigger
+
+====== RLC
+[arabic]
+. If *REQ* == 0 (Release Hold)
+[loweralpha]
+.. If *IDLE_STATE_HOLD* is engaged
+[lowerroman]
+... Accept REQ
+... [.aqua]#Disable IMU\->GFX doorbell monitor#
+... [.aqua]#Disable IMU\->GFX register fence#
+... Clear *IDLE_STATE_HOLD* flag
+... [.green]#*IDLE_STATE_HOLD is disengaged*#
+... Execute [.orange-background]#*<<GC Busy>>*#
+[arabic]
+. If *REQ* == 1 (Request Hold)
+[loweralpha]
+.. If CGCG is engaged *-AND-* if GFX (CP/SDMA/GRBM) is NOT busy
+[lowerroman]
+... Accept REQ
+... [.aqua]#Enable IMU\->GFX doorbell monitor#
+... [.aqua]#Enable IMU\->GFX register fence#
+... Set *IDLE_STATE_HOLD* flag
+... [.green]#*IDLE_STATE_HOLD is engaged*#
+[arabic]
+. Send IDLE_STATE_HOLD_RSP message to IMU
+[loweralpha]
+.. 0: Rejected
+.. 1: Accepted
+endif::PROGRAM_CANIS[]
+
+==== GFX Back-End Power Gating (BEOFF)
+
+===== BEOFF Entry
+
+[arabic]
+ifndef::PROGRAM_CANIS[]
+. If *BEOFF_DISALLOW* flag is set
+[loweralpha]
+.. [.red]#Enable# [.orange-background]#*<<BEOFF Entry>>*# [.red]#hysteresis timer#
+.. [.red]#ABORT – Exit#
+endif::PROGRAM_CANIS[]
+. Execute [.orange-background]#*<<CGCG Exit>>*#
+[loweralpha]
+.. [.magenta]#Enable ALL domain clocks#
+.. [.aqua]#Leave ALL GC fences enabled#
+. [.aqua]#Disable GRBM-TARG fence only#
+. [.orange]#Halt SQTT (ENTER_POWEROFF = 1)#
+. Save GFX_BE registers
+[loweralpha]
+.. [.red]#ABORT SRM if GFX becomes busy#
+. Save NO_REMAP registers
+. Check if GFX has become busy [.red]#(ABORT)#
+. [.red]#If ABORT#
+[loweralpha]
+.. [.orange]#Unhalt SQTT (ENTER_POWEROFF = 0)#
+.. [.aqua]#Disable ALL GC fences#
+.. [.red]#ABORT – Exit#
+. Flush GC data caches (GCR)
+. Check for EAs to disconnect from DF
+. [.aqua]#Enable ALL GC fences (Enable GRBM-TARG fence)# [.red]#(ABORT) [1]#
+. [.red]#If no ABORT#
+[loweralpha]
+.. If ATCL2 present
+[lowerroman]
+... [.aqua]#Enable ATHUB\->GFX UTC invalidation stall fence#
+... Poll for outstanding ATHUB\->GFX UTC invalidations to complete
+[arabic]
+.... Check if GFX becomes busy [.red]#(ABORT) [2]#
+... [.red]#If no ABORT#
+[arabic]
+.... [.orange]#Disable ATHUB\->GFX UTC invalidations#
+... [.aqua]#Disable ATHUB\->GFX UTC invalidation stall fence#
+. [.red]#If ABORT –# +
+[.red]#[1] GRBM-TARG fence REJECTED# +
+[.red]#*-OR-*# +
+[.red]#[2] GFX becomes busy while polling for ATHUB\->GFX UTC invalidations to complete#
+[loweralpha]
+.. [.orange]#Unhalt SQTT (ENTER_POWEROFF = 0)#
+.. [.aqua]#Disable ALL GC fences#
+.. [.red]#ABORT – Exit#
+[arabic, start=13]
+. [.red]#Else (no ABORT)#
+[loweralpha]
+.. #*** POINT OF NO RETURN ***#
+.. Execute [.orange-background]#*<<GFX-BE Power Down>>*#
+[lowerroman]
+... [.magenta]#Disable ALL domain clocks#
+.. [.green]#*BEOFF is engaged*#
+
+===== BEOFF Exit
+
+[arabic]
+. [.aqua]#Disable GRBM-TARG fence only#
+. Restore NO_REMAP registers
+. Calibrate SPM
+[loweralpha]
+.. Note: Must be done after NO_REMAP (harvesting) registers are restored
+. [.orange]#Halt SQTT (ENTER_CGCG = 1)#
+. Restore GFX_BE registers
+. Restore CG overrides (including GFX_FE REP_FGCG)
+. [.orange]#Unhalt SQTT (ENTER_CGCG = 0)#
+. If ATCL2 present
+[loweralpha]
+.. Invalidate GC address caches (UTC)
+.. Invalidate CP/SDMA [line-through]#I-caches and# D-caches (MCUs)
+.. [.aqua]#Enable ATHUB\->GFX UTC invalidation stall fence#
+.. [.orange]#Enable ATHUB\->GFX UTC invalidations#
+.. [.aqua]#Disable ATHUB\->GFX UTC invalidation stall fence#
+. Restore CP Clear State
+. [.green]#*BEOFF is disengaged*#
+
+===== GFX-BE Power Down
+
+[arabic]
+ifndef::PROGRAM_CANIS[]
+// Format "Sequence"
+. Execute [.orange-background]#*DFLL/MSFLL CGPG Entry*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. #TODO: RLC must tell IMU to switch OFF VDDSLV for DFLL#
+.. #TODO: RLC must tell IMU to mask OFF GFX_BE RS for MSFLL#
+.. [.magenta]#Power off VDDSLV (GFX_BE)#
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+. Execute [.orange-background]#*DFLL CGPG Entry*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. [.magenta]#Power off VDDSLV#
+endif::PROGRAM_CANIS[]
+. Disable GFX-BE domain power
+[loweralpha]
+.. Enable retention (if retention is present)
+.. Enable reset
+.. Enable isolation
+.. Disable power from DLDO to GFX-BE domain
+. Enable GFX_FE Mem DS
+. [.magenta]#Disable ALL domain clocks#
+. Enable GFXCLK DS
+
+===== GFX-BE Power Up
+
+[arabic]
+. Disable GFXCLK DS
+. [.magenta]#Enable ALL domain clocks#
+. Disable GFX_FE Mem DS
+. Disable GFX_FE REP_FGCG (set override)
+. [line-through]#Disable DF C-state#
+. Enable GFX-BE domain power
+[loweralpha]
+.. Enable power from DLDO to GFX-BE domain
+.. Disable isolation
+.. Disable reset
+.. Disable retention (if retention is present)
+. [line-through]#Enable DF C-state#
+ifndef::PROGRAM_CANIS[]
+// Format "Sequence"
+. Execute [.orange-background]#*DFLL/MSFLL CGPG Exit*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. #TODO: RLC must tell IMU to switch ON VDDSLV for DFLL#
+.. #TODO: RLC must tell IMU to mask ON GFX_BE RS for MSFLL#
+.. [.magenta]#Power on VDDSLV (GFX_BE)#
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+. Execute [.orange-background]#*DFLL CGPG Exit*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. [.magenta]#Power on VDDSLV#
+endif::PROGRAM_CANIS[]
+
+ifndef::PROGRAM_CANIS[]
+===== BEOFF Disallow Request
+IMU FW must send BEOFF_DISALLOW_REQ message to RLC FW before it accesses BPM network.
+
+RLC FW will respond to IMU FW with BEOFF_DISALLOW_RSP message.
+
+RLC FW will ACCEPT request if NOT in BEOFF and prevent entry to BEOFF while BEOFF is disallowed.
+
+RLC FW will REJECT request if BEOFF is already engaged.
+
+[arabic]
+. If *REQ* = 0 (Release Access)
+[loweralpha]
+.. Accept REQ
+.. Clear *BEOFF_DISALLOW* flag
+. If *REQ* = 1 (Request Access)
+.. If BEOFF is NOT engaged
+[lowerroman]
+... Accept REQ
+... Set *BEOFF_DISALLOW* flag
+. Send *BEOFF_DISALLOW_RSP* message to IMU
+[loweralpha]
+.. 0: Rejected
+.. 1: Accepted
+endif::PROGRAM_CANIS[]
+
+==== GFX Voltage Domain Power Down (GFXOFF / VDDGFX)
+
+Flow Summary
+ifndef::PROGRAM_CANIS[]
+[width="100%",cols="21%,10%,24%,18%,27%",options="header",]
+|===
+|*GFXOFF Flavor* |*Initiator* |*IMU Trigger* |*RLC Trigger* |*RLC Response*
+|Static |MP1 |*STATIC_GFXOFF_ENTRY* +
+message from MP1 |*GFX_SHUTDOWN* +
+message from IMU |ACK on message complete
+|Dynamic (GC Idle) |IMU |DPM cycle +
+triggered reads of +
+RLC Residency Counters |*GFXOFF_ENTRY_REQ* +
+message from IMU a|
+{empty}1) ACK on message received +
+{empty}2) *GFXOFF_ENTRY_RSP* +
+message to IMU
+
+|Forced (Async-DCS) |MP1 |*DCS* +
+message from MP1 |*DCS_START* +
+message from IMU a|
+{empty}1) ACK on message received +
+{empty}2) *GFXOFF_ENTRY_RSP* +
+message to IMU
+
+|Forced (FA-DCS) |CP |N/A |*RLC_CP_EOF_INT* +
+register write |*GFXOFF_ENTRY_RSP* +
+message to IMU
+|===
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+[width="100%",cols="21%,10%,24%,18%,27%",options="header",]
+|===
+|*GFXOFF Flavor* |*Initiator* |*IMU Trigger* |*RLC Trigger* |*RLC Response*
+|Static |MP1 |*STATIC_GFXOFF_ENTRY* +
+message from MP1 |*GFX_SHUTDOWN* +
+message from IMU |ACK on message complete
+|Dynamic (GC Idle) |IMU |DPM cycle +
+triggered reads of +
+RLC Residency Counters |*GFXOFF_REQ* +
+message from IMU a|
+{empty}1) ACK on message received +
+{empty}2) *GFXOFF_ENTRY* +
+message to IMU
+
+|Forced (Async-DCS) |MP1 |*DCS* +
+message from MP1 |*DCS_START* +
+message from IMU a|
+{empty}1) ACK on message received +
+{empty}2) *GFXOFF_ENTRY* +
+message to IMU
+
+|Forced (FA-DCS) |CP |N/A |*RLC_CP_EOF_INT* +
+register write |*GFXOFF_ENTRY* +
+message to IMU
+|===
+endif::PROGRAM_CANIS[]
+
+GFXOFF_ENTRY.GFXOFF_ENTRY_TYPE Definition
+
+[width="70%",cols="8%,28%,64%",options="header",]
+|===
+|*ID* |*Name* |*Description*
+|0 |INVALID |Invalid
+|1 |[.red]#ABORT_NO_ENTRY# |[.red]#GFX busy before PONR#
+|2 |SUCCESS |No CP/SDMA busy interrupt pending after PONR
+|3 |[.red]#ABORT# |[.red]#CP/SDMA busy interrupt pending after PONR#
+|===
+
+
+===== Idle-GFXOFF Entry [DEPRECATED]
+
+#This is deprecated in GFX13.# Use [.orange-background]#*<<Req-GFXOFF Entry,Req-GFXOFF>>*# instead.
+
+ifndef::PROGRAM_CANIS[]
+Triggered by *GC Idle* hysteresis timer expiration interrupt in RLC.
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+Triggered by *GC Idle* hysteresis timer expiration interrupt.
+[arabic]
+. Acquire IMU-RLC mutex
+. If *IMU_STATUS.ALLOW_GFXOFF* == 0 [.red]#(ABORT)#
+[loweralpha]
+.. Release IMU-RLC mutex
+.. [.red]#Enable# [.orange-background]#*<<Idle-GFXOFF Entry [DEPRECATED],Idle-GFXOFF Entry>>*# [.red]#Entry hysteresis timer#
+.. [.red]#ABORT – Exit#
+. If GFX (CP/SDMA/GRBM) is busy [.red]#(ABORT)#
+[loweralpha]
+.. Release IMU-RLC mustex
+.. [.red]#ABORT – Exit#
+. #*** POINT OF NO RETURN ***#
+// Format as "Sequence"
+. Execute [.orange-background]#*<<Common-GFXOFF Entry>>*#
+[loweralpha]
+.. *GC Save* Parameters
+
+[width="50%",cols="25%,25%,30%,20%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |IDLE |IDLE |0x1
+|CP |SAVE |SAVE |0x2
+|CP |CLEANUP |[.red]#SKIP# |0x0
+|SDMA |IDLE |[.red]#SKIP# |0x0
+|SDMA |SAVE |[.red]#SKIP# |0x0
+|===
+endif::PROGRAM_CANIS[]
+
+===== Req-GFXOFF Entry
+
+ifndef::PROGRAM_CANIS[]
+Triggered by *GFXOFF_ENTRY_REQ* message from IMU.
+
+[arabic]
+. If GFX (CP/SDMA/GRBM) is busy [.red]#(ABORT)#
+[loweralpha]
+.. Send *GFXOFF_ENTRY_RSP* message to IMU
+[lowerroman]
+... GFXOFF_ENTRY_TYPE = [.red]#ABORT_NO_ENTRY#
+... Wait for ACK
+.. [.red]#ABORT – Exit#
+. #*** POINT OF NO RETURN ***#
+// Format as "Sequence"
+. Execute [.orange-background]#*<<Common-GFXOFF Entry>>*#
+[loweralpha]
+.. *GC Save* Parameters
+
+[width="50%",cols="25%,25%,30%,20%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |IDLE |IDLE |0x1
+|CP |SAVE |SAVE |0x2
+|CP |CLEANUP |[.red]#SKIP# |0x0
+|SDMA |IDLE |[.red]#SKIP# |0x0
+|SDMA |SAVE |[.red]#SKIP# |0x0
+|===
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+Triggered by *GFXOFF_REQ* message from IMU.
+
+[arabic]
+. Acquire IMU-RLC mutex
+. If GFX (CP/SDMA/GRBM) is busy [.red]#(ABORT)#
+[loweralpha]
+.. Release IMU-RLC mutex
+.. Send *GFXOFF_ENTRY* message to IMU
+[lowerroman]
+... GFXOFF_ENTRY_TYPE = [.red]#ABORT_NO_ENTRY#
+... Wait for ACK
+.. [.red]#ABORT – Exit#
+. #*** POINT OF NO RETURN ***#
+// Format as "Sequence"
+. Execute [.orange-background]#*<<Common-GFXOFF Entry>>*#
+[loweralpha]
+.. *GC Save* Parameters
+
+[width="50%",cols="25%,25%,30%,20%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |IDLE |IDLE |0x1
+|CP |SAVE |SAVE |0x2
+|CP |CLEANUP |[.red]#SKIP# |0x0
+|SDMA |IDLE |[.red]#SKIP# |0x0
+|SDMA |SAVE |[.red]#SKIP# |0x0
+|===
+endif::PROGRAM_CANIS[]
+
+===== Force-GFXOFF Entry
+
+[arabic]
+. #*** POINT OF NO RETURN ***#
+. Execute [.orange-background]#*<<Common-GFXOFF Entry>>*#
+[loweralpha]
+.. *GC Save* Parameters
+
+[width="50%",cols="25%,25%,30%,20%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |IDLE |IDLE |0x1
+|CP |SAVE |SAVE |0x2
+|CP |CLEANUP |[.red]#SKIP# |0x0
+|SDMA |IDLE |DCS_IDLE |0x7
+|SDMA |SAVE |[.red]#SKIP# |0x0
+|===
+
+===== Common-GFXOFF Entry
+
+[arabic]
+. #*** POINT OF NO RETURN ***#
+ifdef::PROGRAM_CANIS[]
+. Set *RLC_STATUS.PWR_DOWN_ACTIVE* = 1
+. Release IMU-RLC mutex
+endif::PROGRAM_CANIS[]
+. [.aqua]#Enable IMU\->GFX doorbell monitor#
+. If in *BEOFF*
+[loweralpha]
+// TODO: Format as "Sequence"
+.. Execute [.orange-background]#*<<GFX-BE Power Up>>*#
+. Execute [.orange-background]#*<<CGCG Exit>>*#
+. [.aqua]#Disable GRBM-TARG fence only#
+ifdef::PROGRAM_CANIS[]
+. If *THROTTLE_GFX* == 1
+[loweralpha]
+.. [.magenta]#Force THROTTLE_GFX V/F#
+. Else
+[loweralpha]
+.. [.magenta]#Force GFXOFF Entry/Exit V/F#
+. Capture effective GFXCLK freq
+endif::PROGRAM_CANIS[]
+. If *Req-GFXOFF Entry*
+[loweralpha]
+.. [.aqua]#Force Idle CP Queue Managers#
+. Check for pending CP/SDMA busy interrupt [.red]#(ABORT)#
+[loweralpha]
+.. Do not abort
+.. Save abort flag to use for GFXOFF_ENTRY_TYPE
+. If in *BEOFF*
+[loweralpha]
+.. Execute [.orange-background]#*<<BEOFF Exit>>*#
+. Execute [.orange-background]#*<<GC Save>>*#
+. [.aqua]#Enable IMU\->GFX register fence#
+. Flush and disable Debug Logging to memory
+. Poll for all EAs to disconnect from DF
+ifdef::PROGRAM_CANIS[]
+. Execute [.orange-background]#*DFLL Power Down*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. [.magenta]#Switch GFXCLK to REFCLK source#
+endif::PROGRAM_CANIS[]
+. Send *GFXOFF_ENTRY_RSP* message to IMU
+[loweralpha]
+.. GFXOFF_ENTRY_TYPE = SUCCESS or [red]#ABORT#
+ifdef::PROGRAM_CANIS[]
+.. Send captured effective GFXCLK freq
+endif::PROGRAM_CANIS[]
+.. Do not wait for ACK
+. [.orange]#Self-Halt#
+. [.green]#*GFXOFF is engaged*#
+. Handoff to IMU
+[loweralpha]
+.. Go to *<<IMU-GFXOFF Entry>>*
+
+===== IMU-GFXOFF Entry
+
+ifndef::PROGRAM_CANIS[]
+Triggered by *GFXOFF_ENTRY_RSP* message from RLC (for Dynamic-GFXOFF).
+endif::PROGRAM_CANIS[]
+ifdef::PROGRAM_CANIS[]
+Triggered by *GFXOFF_ENTRY* message from RLC (for Dynamic-GFXOFF).
+endif::PROGRAM_CANIS[]
+
+Triggered by *STATIC_GFXOFF_ENTRY* message from MP1 (for Static-GFXOFF). This must happen after driver/OS has idled GFX.
+
+[arabic]
+. Acquire MP1-IMU mutex
+. Set *GFX_CORE_STATUS = PWR_DOWN_START*
+. Release MP1-IMU mutex
+. If *STATIC_GFXOFF_ENTRY* (MP1-triggered Static-GFXOFF)
+[loweralpha]
+.. Send *GFX_SHUTDOWN* message to RLC
+.. Wait for ACK
+[arabic]
+. Disable RLC interrupt
+. Disable SOCCLK DS (if applicable)
+. Disable telemetry to RLC
+. [.orange]#Enable GFX hard-resets#
+. [.magenta]#Set GFXCLK_BYPASS to F~init~#
+ifndef::PROGRAM_CANIS[]
+. Execute [.orange-background]#*DFLL/MSFLL Power Down*#
+[loweralpha]
+.. Sequence provided by LPAD
+[arabic]
+endif::PROGRAM_CANIS[]
+. [.orange]#Set GFX_RESETn = 0 (for DFLL/MSFLL)#
+[loweralpha]
+.. [.magenta]#Note: Switches GFXCLK to GFXCLK_BYPASS source#
+.. Wait 100ns
+[arabic]
+. Set GFX_PWROK = 0
+. Set GFX_GAP_PWROK = 0
+. Switch VIDCHG mux source to IMU
+. Enable GFX\<\->SOC VDCI resets
+[loweralpha]
+.. Wait 60ns
+[arabic]
+. Enable VDDGFX\->VDDSOC isolation
+[loweralpha]
+.. Wait 60ns
+[arabic]
+. Set GFX_PWROKRAW = 0
+[loweralpha]
+.. Wait 60ns
+[arabic]
+. If *GFXOFF_ENTRY* (RLC-triggered Dynamic-GFXOFF)
+[loweralpha]
+.. If DCS disabled (if Req-GFXOFF Entry)
+[lowerroman]
+... If *GFXOFF_ENTRY_TYPE* == [.red]#ABORT#
+[arabic]
+.... Trigger [.orange-background]#*<<IMU-GFX Initialization / IMU-GFXOFF Exit,IMU-GFXOFF Exit>>*#
+.... [.red]#ABORT – Exit#
+[lowerroman]
+... Check for pending GFX doorbell interrupt [.red]#(ABORT)#
+[arabic]
+.... [.red]#ABORT – Exit#
+.... Note: GFX doorbell interrupt will trigger [.orange-background]#*<<IMU-GFX Initialization / IMU-GFXOFF Exit,IMU-GFXOFF Exit>>*#
+[loweralpha]
+.. If *DCS* enabled (if *Force-GFXOFF Entry*)
+[lowerroman]
+... Disable and clear GFX doorbell interrupt
+... Note: MP1 message will trigger [.orange-background]#*<<IMU-GFX Initialization / IMU-GFXOFF Exit,IMU-GFXOFF Exit>>*#
+[arabic]
+. If DLDO present
+[loweralpha]
+.. Disable IP\->DLDO sideband (enable register override)
+[arabic]
+. If DLDO present (GFX_FE OFF)
+[loweralpha]
+.. [.magenta]#Disable GFX_FE (LONO) and GFX_BE (ONO) power domains#
+[lowerroman]
+i)	Sequence provided by LPAD
+[arabic]
+. If DLDO present (GFXOFF)
+[loweralpha]
+.. Set DLDO_hard_resetb = 0 (RSMU_IPX_DLDO Cpl_RESETn)
+[lowerroman]
+... Wait 100ns
+[loweralpha]
+.. Set DLDO_PWROK = 0 (for RSMU_IPX_DLDO)
+[lowerroman]
+... Wait 60ns
+[loweralpha]
+.. Set DLDO_PWROKRAW = 0
+[lowerroman]
+... Wait 60ns
+[loweralpha]
+.. Enable DLDO\<\->SOC VDCI resets
+[lowerroman]
+... Wait 60ns
+[loweralpha]
+.. Enable VDDGFX_AON\->VDDSOC isolation
+[lowerroman]
+... Wait 60ns
+[arabic]
+. [.magenta]#Set VDDGFX to OFF#
+. [.magenta]#Set GFXCLK_BYPASS to OFF#
+. Acquire MP1-IMU mutex
+. Set *GFX_CORE_STATUS = OFF*
+. Release MP1-IMU mutex
+. If *DCS* enabled
+[loweralpha]
+.. Send *GFXOFF_ENTRY* message to MP1
+[arabic]
+. [.green]#*GFXOFF is engaged*#
+
+===== RLC-GFXOFF Exit
+[arabic]
+ifdef::PROGRAM_CANIS[]
+. Restore RTAVFS
+. Restore DFLL
+. If *THROTTLE_GFX* == 1
+[loweralpha]
+.. [.magenta]#Force THROTTLE_GFX V/F#
+[arabic]
+. Else
+[loweralpha]
+.. [.magenta]#Force GFXOFF Entry/Exit V/F#
+[arabic]
+. Capture effective GFXCLK freq
+endif::PROGRAM_CANIS[]
+. Execute [.orange-background]#*<<GC Restore>>*#
+[loweralpha]
+.. Parameters
+
+[width="50%",cols="26%,21%,32%,21%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |LOAD |LOAD |0x3
+|CP |RUN |RUN |0x4
+|SDMA |LOAD |[.red]#SKIP# |0x0
+|SDMA |RUN |[.red]#SKIP# |0x0
+|===
+
+ifdef::PROGRAM_CANIS[]
+[arabic, start=7]
+endif::PROGRAM_CANIS[]
+ifndef::PROGRAM_CANIS[]
+[arabic, start=2]
+endif::PROGRAM_CANIS[]
+. Send *GFX_READY* message to IMU
+ifdef::PROGRAM_CANIS[]
+[loweralpha]
+.. Send captured effective GFXCLK freq
+[arabic]
+endif::PROGRAM_CANIS[]
+. [.green]#*GFX workload is executing*#
+
+ifdef::PROGRAM_CANIS[]
+
+===== RLC-GFX Shutdown
+
+Triggered by *GFX_SHUTDOWN* message from IMU.
+
+[arabic]
+. Execute [.orange-background]#*DFLL Power Down*#
+[loweralpha]
+.. Sequence provided by LPAD
+.. [.magenta]#Switch GFXCLK to REFCLK source#
+. Respond with ACK
+. [.orange]#Self-Halt#
+
+endif::PROGRAM_CANIS[]
+
+==== Duty Cycle Scaling (DCS)
+
+There are 2 flavors of DCS:
+
+* Frame Aligned (FA-DCS)
+* Asynchronous (Async-DCS)
+
+===== FA-DCS Entry
+
+Triggered by *RLC_CP_EOF_INT* register write interrupt (register is written by CP/SDMA).
+
+[arabic]
+. If FA-DCS enabled
+ifdef::PROGRAM_CANIS[]
+[loweralpha]
+.. Acquire IMU-RLC mutex
+.. If *IMU_STATUS.ALLOW_GFXOFF* == 0 [.red]#(ABORT)#
+[lowerroman]
+... Release IMU-RLC mutex
+... [.red]#ABORT – Exit#
+endif::PROGRAM_CANIS[]
+[loweralpha]
+.. Execute [.orange-background]#*<<Force-GFXOFF Entry>>*#
+
+===== Async-DCS Entry
+
+Triggered by *DCS_START* message from IMU.
+
+[arabic]
+. Execute [.orange-background]#*<<Force-GFXOFF Entry>>*#
+
+==== Virtualization World Switch (SRIOV-WS)
+
+===== SRIOV-WS Entry
+
+Triggered by virtualization world-switch command (SRIOV-WS).
+
+[arabic]
+. Execute [.orange-background]#*<<CGCG Exit>>*#
+. [.aqua]#Disable GRBM-TARG fence only#
+. Execute [.orange-background]#*<<GC Save>>*#
+[loweralpha]
+.. Parameters
++
+[width="50%",cols="25%,25%,30%,20%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |IDLE |IDLE |0x1
+|CP |SAVE |SAVE |0x2
+|CP |CLEANUP |CLEANUP |0x5
+|SDMA |IDLE |VIRT_IDLE |0x1
+|SDMA |SAVE |SAVE |0x2
+|===
+
+// TODO: Include defintion
+[arabic, start=4]
+. #TBD#
+
+===== SRIOV-WS Exit
+
+Triggered by virtualization world-switch command (SRIOV-WS).
+
+[arabic]
+. Execute [.orange-background]#*<<CGCG Exit>>*#
+. [.aqua]#Disable GRBM-TARG fence only#
+. GRBM soft-reset GFX and CP
+. Invalidate CP I-caches and D-caches
+. Execute [.orange-background]#*<<GC Restore>>*#
+[loweralpha]
+.. Parameters
++
+[width="50%",cols="26%,21%,32%,21%",options="header",]
+|===
+|*Engine* |*Stage* |*Command* |*Value*
+|CP |LOAD |LOAD |0x3
+|CP |RUN |RUN |0x4
+|SDMA |LOAD |LOAD |0x3
+|SDMA |RUN |RUN |0x4
+|===
+
+// TODO: Include definition
+[arabic, start=6]
+. #TBD#
+
+==== GC Save / GC Restore
+
+===== GC Save
+
+[arabic]
+. Enable UTCL2 interrupt auto-ACK
+[loweralpha]
+.. ACK any pending UTCL2 interrupt
+. If *CP IDLE* or *SAVE* command != [.red]#SKIP#
+[loweralpha]
+.. Enable CP interrupt auto-ACK
+[lowerroman]
+... ACK any pending CP interrupt
+. If *SDMA IDLE* or *SAVE* command != [.red]#SKIP#
+[loweralpha]
+.. Enable SDMA interrupt auto-ACK
+[lowerroman]
+... ACK any pending SDMA interrupt
+. [.aqua]#Disable ALL GC fences#
+. *CP IDLE* command (stage 1)
+[loweralpha]
+.. [.orange]#Send *IDLE*#
+.. Poll *CP_HQD_HQ_STATUS1[4]* == 1 (indicates all CP queues have been dequeued)
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Note: *IDLE* command is not DONE yet
+. If *SDMA IDLE* command != [.red]#SKIP#
+[loweralpha]
+.. [.orange]#Send *IDLE*#
+.. Poll *IDLE* DONE
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Note: Do not send *NOP* command here
+. *CP IDLE* command (stage 2)
+[loweralpha]
+.. Poll *IDLE* DONE
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Send *NOP*
+.. Poll *NOP* DONE
+. *CP SAVE* command (stage 1)
+[loweralpha]
+.. [.orange]#Send *SAVE*#
+. If *SDMA SAVE* command != [.red]#SKIP#
+[loweralpha]
+.. Send *NOP*
+.. Poll *NOP* DONE
+.. [.orange]#Send *SAVE*#
+.. Poll *SAVE* DONE
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Send *NOP*
+.. Poll *NOP* DONE
+. *CP SAVE* command (stage 2)
+[loweralpha]
+.. Poll *SAVE* DONE
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Send *NOP*
+.. Poll *NOP* DONE
+. If *CP CLEANUP* command != [.red]#SKIP#
+[loweralpha]
+.. Enter PF mode (save VF/VFID)
+.. [.orange]#Send *CLEANUP*#
+.. Poll *CLEANUP* DONE
+ifdef::PROGRAM_CANIS[]
+[lowerroman]
+... If *THROTTLE_GFX* == 1
+[arabic]
+.... [.magenta]#Force THROTTLE_GFX V/F#
+[loweralpha]
+endif::PROGRAM_CANIS[]
+.. Send *NOP*
+.. Poll *NOP* DONE
+.. Return to VF (or PF) mode (restore VF/VFID)
+. [.orange]#Halt MES#
+. [.orange]#Halt SQTT (ENTER_POWEROFF = 1)#
+. If *GFXOFF Entry*
+[loweralpha]
+.. If ATCL2 present
+[lowerroman]
+... [.aqua]#Enable ATHUB\->GFX UTC invalidation stall fence#
+... Poll for outstanding ATHUB\->GFX UTC invalidations to complete
+... [.orange]#Disable ATHUB\->GFX UTC invalidations#
+... [.aqua]#Disable ATHUB\->GFX UTC invalidation stall fence#
+ifdef::PROGRAM_CANIS[]
+. If *THROTTLE_GFX* == 1
+[loweralpha]
+.. [.magenta]#Force THROTTLE_GFX V/F#
+[arabic]
+endif::PROGRAM_CANIS[]
+. [.aqua]#Enable RSMU-GRBM fence only#
+. Save GFX registers
+[loweralpha]
+ifdef::PROGRAM_CANIS[]
+.. Save RTAVFS state/retention (if *GFXOFF Entry*)
+endif::PROGRAM_CANIS[]
+.. Save SECURITY registers
+.. Save NO_REMAP registers
+.. Save GFX_BE registers (if BEOFF not enabled)
+.. Save GFXOFF_ONLY registers
+.. Save GFXOFF+SRIOV registers
+.. Save SRIOV_ONLY registers (if *SRIOV-WS Entry*)
+.. Save CP MQD registers
+. [.aqua]#Disable RSMU-GRBM fence only#
+. If *GFXOFF Entry*
+[loweralpha]
+.. Set *GC_EA_[CPWD/SE]_MISC.LINKMGR_IDLE_THRESHOLD* = 8
+.. Note: This modified value is not save/restored
+ifdef::PROGRAM_CANIS[]
+. If *THROTTLE_GFX* == 1
+[loweralpha]
+.. [.magenta]#Force THROTTLE_GFX V/F#
+endif::PROGRAM_CANIS[]
+. Process TOC to save content to memory
+
+===== GC Restore
+
+[arabic]
+. Enable UTCL2 interrupt auto-ACK
+[loweralpha]
+.. ACK any pending UTCL2 interrupt
+. If *CP LOAD* or *RUN* command != [.red]#SKIP#
+[loweralpha]
+.. Enable CP interrupt auto-ACK
+[lowerroman]
+... ACK any pending CP interrupt
+. If *SDMA LOAD* or *RUN* command != [.red]#SKIP#
+[loweralpha]
+.. Enable SDMA interrupt auto-ACK
+[lowerroman]
+... ACK any pending SDMA interrupt
+. [.orange]#Halt SQTT (ENTER_CGCG = 1)#
+. Restore GFX registers
+[loweralpha]
+.. Restore SECURITY registers
+.. Restore NO_REMAP registers
+.. Restore GFX_BE registers
+.. Restore GFXOFF_ONLY registers (if *GFXOFF Exit*)
+.. Restore GFXOFF+SRIOV registers
+.. Restore SRIOV_ONLY registers (if *SRIOV-WS Exit*)
+.. Restore CP MQD registers
+. If *GFXOFF Exit*
+[loweralpha]
+.. Restore CG overrides
+.. [.aqua]#Disable IMU\->GFX doorbell monitor#
+.. [.aqua]#Disable IMU\->GFX register fence#
+.. If ATCL2 present
+[lowerroman]
+... [.aqua]#Enable ATHUB\->GFX UTC invalidation stall fence#
+... [.orange]#Enable ATHUB\->GFX UTC invalidations#
+... [.aqua]#Disable ATHUB\->GFX UTC invalidation stall fence#
+. [.orange]#Enable GFX engines#
+. [.orange]#Unhalt SQTT (ENTER_CGCG = 0)#
+. Restore SDMA
+[loweralpha]
+.. [.orange]#Enable SDMA#
+. If *SDMA LOAD* command != [.red]#SKIP#
+[loweralpha]
+.. [.orange]#Send *LOAD*#
+.. Poll *LOAD* DONE
+.. Send *NOP*
+.. Poll *NOP* DONE
+. Restore CP
+[loweralpha]
+.. [.orange]#Enable CPC#
+.. [.orange]#Enable CPC doorbells#
+.. [.orange]#Enable CPG#
+.. [.orange]#Enable CP MES#
+. *CP LOAD* command
+[loweralpha]
+.. [.orange]#Send *LOAD*#
+.. Poll *LOAD* DONE
+.. Send *NOP*
+.. Poll *NOP* DONE
+. If *SDMA RUN* command != [.red]#SKIP#
+[loweralpha]
+.. [.orange]#Send *RUN*#
+.. Poll *RUN* DONE
+.. Send *NOP*
+.. Poll *NOP* DONE
+. *CP RUN* command
+[loweralpha]
+.. [.orange]#Send *RUN*#
+.. Poll *RUN* DONE
+.. Send *NOP*
+.. Poll *NOP* DONE
+. Disable CP/SDMA interrupt auto-ACK
+[loweralpha]
+.. Note: Leave UTCL2 interrupt auto-ACK enabled
+
+==== Appendix
+
+===== GFX Voltage Control
+
+The following table summarizes the voltage control path to use based on project feature set:
+
+[width="100%",cols="18%,21%,31%,30%",options="header",]
+|===
+|*VDDGFX Rail* |*VIDCHG_PRESENT* |*DLDO_SIDE_BAND_PRESENT* |*Control Path*
+|Dedicated |Yes |N/A |VIDCHG sideband
+|Shared |No |Yes |DLDO registers via sideband
+|Shared |No |No |DLDO registers via SMN
+|===
+
+IPX_DLDO Power Domains
+
+[width="90%",cols="27%,26%,18%,29%",options="header",]
+|===
+|*GFX Power Domain* |*DLDO Power Domain* |*Controlled by* |*Control Path*
+|GFX_FE |LONO |IMU |DLDO registers via SMN
+|GFX_BE |ONO |RLC (BEOFF) |DLDO-IP sideband
+|===
+
+===== GC Engine Handshakes
+
+[width="80%",cols="14%,43%,43%",options="header",]
+|===
+|*Engine* |*Command Register* |*Response Register*
+|CP |CP_HQD_HQ_CONTROL1 |CP_HQD_HQ_STATUS1
+|SDMA |SDMA[n]_RLC_HANDSHAKE_CMD |SDMA[n]_RLC_HANDSHAKE_STAT
+|===
+
+===== GC Fences / Interrupts
+
+[width="80%",cols="21%,20%,19%,40%",options="header",]
+|===
+|*Name* |*Used in CGCG* |*Used in CG3D* |*Register*
+|RSMU-GRBM |[.green]#Yes# |[.green]#Yes# |GRBM_PWR_CNTL2
+|GRBM-TARG |[.green]#Yes# |[.green]#Yes# |GRBM_PWR_CNTL
+|CP |[.green]#Yes# |[.green]#Yes# |CP_PWR_CNTL
+|SQTT |[.green]#Yes# |No |SQ_THREAD_TRACE_HALT
+|SDMA |[.green]#Yes# |No |N/A – Interrupt Handshake Only
+|UTCL2 |[.green]#Yes# |No |N/A – Interrupt Handshake Only
+|ACV |[.green]#Yes# |No |ACV_RLC_CTRL
+|===
+
+The GRBM-TARG fence enablement is a handshake with ACCEPTED / [.red]#REJECTED# return status that is based on current idle (ACCEPTED) / busy ([.red]#REJECTED#) status from ALL / GFX3D blocks. [.red]#REJECTED# return status equates to an [.red]#ABORT# point.
+
+[.underline]#Enable ALL GC fences:#
+
+[arabic]
+. [.aqua]#Enable *RSMU-GRBM* fence#
+. [.aqua]#Enable ALL *CP* fences#
+. [.aqua]#Enable *ACV* fence#
+. [.orange]#Halt *SQTT* (ENTER_CGCG = 1)#
+. [.aqua]#Enable *UTCL2* Busy interrupt (AUTO_HDSHK = 0)#
+. [.aqua]#Enable ALL *GRBM-TARG* fence# [.red]#(ABORT)#
+
+[.underline]#Disable ALL GC fences:#
+
+[arabic]
+. [.aqua]#Disable ALL *GRBM-TARG* fence#
+. [.aqua]#Disable *UTCL2* Busy interrupt (AUTO_HDSHK = 1)#
+. [.orange]#Unhalt *SQTT* (ENTER_CGCG = 0)#
+. [.aqua]#Disable *ACV* fence#
+. [.aqua]#Disable ALL *CP* fences#
+. [.aqua]#Disable *RSMU-GRBM* fence#
+
+===== CP Queue Manager
+
+CP Queue Managers (QMs) must be forced to IDLE state to prevent queues to connect and process packets when the CP fence is disabled.
+
+[.underline]#Force Idle CP Queue Managers:#
+
+Requires ALL CP fences to already be enabled.
+
+[arabic]
+. Set *CP_QM_CMD* = 1
+. Poll *CP_QM_STAT* == 1
+
+[.underline]#Unforce CP Queue Managers:#
+
+[arabic]
+. Set *CP_QM_CMD* = 0
+
+===== CP Clear State
+
+RLC must inform CP to reinitialize/clear state that is lost when exiting BEOFF. This must be done for each CP GFX (ME0) pipe. The CP registers are per-pipe and must be read/written as such.
+
+[.underline]#Restore CP Clear State:#
+
+Requires ALL CP fences to already be enabled.
+
+[arabic]
+. For all CP ME0 Pipes
+[loweralpha]
+.. Reset CP Context Manager and Barrier/State Manager
+[lowerroman]
+... Set *CP_CM_RESET* = 1 (self-clearing)
+... Set *CP_BSM_RESET* = 1 (self-clearing)
+.. Set *CP_PFP_IB_CONTROL* = 1
+. For ME0 Pipe0 (If Back Compat Present)
+[loweralpha]
+.. If *GFX_COMPAT_PIPE0.ENGINE_SEL* == 0 (F32)
+[lowerroman]
+... [.orange]#Halt and reset CP PFP#
+... Set *CP_PFP_LOAD_CONTROL* = 0xFFFFFFFF
+... Set *CP_IB1_PRIV_BASE_HI* = CP_CLR_STATE_ADDR_HI
+... Set *CP_IB1_PRIV_BASE_LO* = CP_CLR_STATE_ADDR
+... Set *CP_IB1_PRIV_BUFSZ* = CP_CLR_STATE_CNTL.SIZE
+... [.orange]#Unhalt CP PFP#
+
+===== ATHUB-GFX UTC (ATCL2) Invalidation Control
+
+The following registers are present in ATHUB (in SOC) only if GFX UTC has ATCL2 present.
+
+[width="100%",cols="28%,30%,42%",options="header",]
+|===
+|*Description* |*Register* |*Field*
+|Enable/disable +
+GFX invalidations |ATC_ATS_GFX_ATCL2_STATUS |POWERED_DOWN
+|Outstanding invalidations |ATC_ATS_STATUS |FLUSH_INVALIDATION_OUTSTANDING +
+NONFLUSH_INVALIDATION_OUTSTANDING
+|Enable/disable +
+invalidation stall fence |ATC_ATS_DEBUG2 |INVALIDATION_STALL
+|===
+
+ifndef::PROGRAM_CANIS[]
+===== IMU-RLC Mutex [DEPRECATED]
+
+#IMU-RLC Mutex is deprecated. All IMU/RLC FW communication is achieved by message passing only.#
+
+The IMU-RLC mutex must be acquired before:
+
+* IMU reads *RLC_STATUS* and/or modifies *IMU_STATUS*
+* RLC reads *IMU_STATUS* and/or modifies *RLC_STATUS*
+
+The IMU-RLC mutex must be released immediately after any of the above actions are completed. This is required to prevent any deadlock between IMU and RLC.
+
+IMU and RLC will attempt to acquire the mutex indefinitely. This is why it is critical for the FW to only hold on to the mutex long enough to read/modify the STATUS sidebands. Messages must not be sent while the mutex is acquired.
+
+RLC will always be able to send messages to IMU.
+
+IMU can only send messages to RLC when *RLC_STATUS.PWR_DOWN_ACTIVE* == 0. If *RLC_STATUS.PWR_DOWN_ACTIVE* == 1, then RLC is in the middle of *GFXOFF Entry* and IMU must wait for the *GFXOFF_ENTRY* message to be sent from RLC.
+
+Before IMU sends any message to RLC, IMU must set *IMU_STATUS.ALLOW_GFXOFF* = 0 to prevent RLC from entering GFXOFF. After the message is acknowledge by RLC, IMU can restore *IMU_STATUS.ALLOW_GFXOFF* to its previous value.
+
+*IMU_STATUS* and *RLC_STATUS* sidebands are only to be used by IMU and RLC. [.underline]#It is invalid for any other entity to read or make any use of these sideband values.#
+endif::PROGRAM_CANIS[]

@@ -1,0 +1,37 @@
+ifndef::imagesdir[]
+:imagesdir: ../images
+endif::[]
+
+:doctype: book
+:sectnums:
+
+== Graphics Power Management Programming
+
+This chapter describes the graphics power management programming for MI400 devices. 
+
+=== Reset Sequences
+TBD
+
+=== GPM Sequences
+TBD
+
+include::MI400_CAC_Programming_Guide.adoc[leveloffset=+2]
+include::MI400_EDC_Controller_Programming_Guide.adoc[leveloffset=+2]
+//include::MI400_AIGC_CAC_Programming_Guide.adoc[leveloffset=+2]
+include::MI400_AIGC_EDC_Controller_Programming_Guide.adoc[leveloffset=+2]
+include::MI400_XCAC_Programming_Guide.adoc[leveloffset=+2]
+
+=== DIDT Controller Programming
+TBD
+
+ifdef::NEVER[]
+
+=== List of *OLD* CAC Docs converted from RDNA5->MI450 for place holder
+include::mi450-gpm-reset-sequences.adoc[]
+include::mi450-gpm-sequences.adoc[]
+include::mi450-gpm-cac.adoc[]             // Replaced by MI400_CAC_Programming_Guide.adoc
+include::mi450-gpm-edc-controller.adoc[]  // Replaced by MI400_AIGC_EDC_Controller_Programming_Guide.adoc
+include::mi450-gpm-didt-controller.adoc[]
+
+endif::NEVER[]
+

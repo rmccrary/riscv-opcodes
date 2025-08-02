@@ -1,0 +1,15 @@
+name: programming-guide
+title: Programming Guide
+version: 0.1
+prerelease: -beta.1
+
+
+nav:
+- modules/ROOT/nav.adoc
+#- modules/gpm/nav.adoc
+#- modules/memory/nav.adoc
+#- modules/graphics/nav.adoc
+#- modules/control/nav.adoc
+#- modules/scheduler/nav.adoc
+#- modules/rt/nav.adoc
+

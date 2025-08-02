@@ -1,0 +1,259 @@
+# Base theme for all ISA and Programming Guide specs
+extends: default
+
+page:
+  # CONFIDENTIAL VERSION: uncomment next line
+  # background_image: image:AMD_CONFIDENTIAL2.png[]
+  margin: [1.5in, 1.2in, 1.5in, 1.2in] # top right bottom left
+  margin_inner: 3.2in
+  margin_outer: 3.3in
+  size: letter
+  numbering-start-at: after-toc
+base:
+  text_align: left
+  font_color: 000000
+  font_family: Helvetica
+  font_size: 10
+  line_height_length: 10.5
+  line_height: $base_line_height_length / $base_font_size
+
+# BDE: this affects monospace type in backticks (i.e. `my text`), and tables with monospace (i.e. ,33m,10m, )
+codespan:
+  font_color: 101010
+  font_size: $base_font_size * 0.80
+  #font_family: RobotoMono
+heading:
+  text_align: left
+  font_family: $base_font_family
+  font_color: 101010
+  font_style: bold
+  margin_bottom: $vertical_rhythm * 0.5
+  # h1 is used for part titles (book doctype) or the doctitle (article doctype)
+  h1_font_size: floor($base_font_size * 2.6)
+  # h2 is used for chapter titles (book doctype only)
+  h2_font_size: floor($base_font_size * 1.9)
+  h3_font_size: round($base_font_size * 1.6)
+  h3_font_color: 101010
+  h4_font_size: round($base_font_size * 1.4)
+  h4_font_color: 101010
+  h5_font_size: round($base_font_size * 1.32)
+  h5_font_color: 101010
+  h6_font_size: round($base_font_size * 1.2)
+  h6_font_color: 101010
+  h7_font_size: round($base_font_size * 1.15)
+  h7_font_color: 101010
+  margin_top: $vertical_rhythm * 1.2
+title_page:
+  logo:
+    top: 10%
+    image: 'image:amd-logo.png[width=250]'
+  title:
+    font_color: 101010
+  subtitle:
+    font_color: 101010ff
+  authors:
+    margin_top: $base_font_size * 2.25
+    font_color: 666666
+  revision:
+    margin_top: $base_font_size * 2.25
+    font_size: $base_font_size_large
+    font_color: 666666
+caption:
+  align: center
+quote:
+  font_size: $base_font_size
+  caption-align: left
+  caption-font_style: normal
+  caption-font_size: $base_font_size * 1.0
+# code is used for source blocks (perhaps change to source or listing?)
+# BDE : also affects "L" type table cells
+code:
+  font_color: 101010
+  font_family: $codespan_font_family
+  font_size: $base_font_size * 0.75
+  caption-align: left
+  caption-font_style: bold
+  caption-font_size: $base_font_size * 1.0
+conum:
+  font_family: M+ 1mn
+thematic_break:
+  border_color: dd0330
+  margin_top: $vertical_rhythm * 0.4
+  margin_bottom: $vertical_rhythm * 0.05
+description_list:
+  term_spacing: $vertical_rhythm / 8
+list:
+  caption-align: left
+  caption-font_style: normal
+  caption-font_size: $base_font_size * 1.0
+    # caption-margin-inside is used for titles (e.g. list titles) vertical spacing
+  caption-margin-inside: 2
+  # bullet and numbered list vertical spacing.
+  item_spacing: $vertical_rhythm / 10
+  #item_spacing: 0
+table:
+  font_size: $base_font_size_small 
+  border_color: c8c8c8  # default is DDDDDD
+  grid_width: 0.6 # $base_border_width = 0.5
+  head_background_color: e0e0e0
+  head_font_style: bold
+  body_stripe_background_color: f0f0f0
+  foot_background_color: f0f0f0
+  cell_padding: [1,2,1,2]  # top, right, bot, left
+header:
+  border_color: 999999
+  border_width: 0.25
+  height: $base_line_height_length * 4.0
+  padding: [$base_line_height_length / 2, 2, 1, 2]
+  #image_vertical_align: 2  # not sure this helps get logo image in the right spot (vertical position)
+  image_vertical_align: bottom  # not sure this helps get logo image in the right spot (vertical position)
+  vertical_align: bottom  
+  recto:
+    right_content: 'image:amd-logo.png[width=80, align="right"]'
+    left_content: '{document-title}'
+    center_content: ''
+  verso:
+    right_content: $header_recto_right_content
+    left_content:  $header_recto_left_content
+    center_content: $header_recto_center_content
+footer:
+  border_color: 999999
+  height: $base_line_height_length * 4.0
+  recto:
+    left_content: '{section-title}'
+    right_content: '{page-number} of {page-count} '
+    center_content: 'AMD Internal Use Only'
+  verso:
+    left_content: $footer_recto_left_content
+    right_content: $footer_recto_right_content
+    center_content: $footer_recto_center_content
+running_content:
+  start_at: title_page
+
+# Change default "flame" to a simple exclamation for [CAUTION], in "caution-yellow" color
+admonition:
+  icon:
+    caution:
+      name: fas-exclamation
+      stroke_color: FDD800
+      size: 24
+
+# Brian's custom "roles" to create colored or larger/smaller text
+# Note: roles are case-sensitive and may not have dashes or underscores in the name
+role:
+  instname:
+    font-color: dd0330
+    font_size: $base_font_size * 1.00
+    font_style: bold
+  largetext:
+    font_size: $base_font_size * 1.30
+  smalltext:
+    font_size: $base_font_size * 0.90
+  verysmalltext:
+    font_size: $base_font_size * 0.70
+  red:
+    font-color: ff0000
+  redWhiteBg:          # red with a white solid background (for footer "confidential" text)
+    font-color: dd0330
+    background_color: $page_background_color
+  green:
+    font-color: 00aa00
+  purple:
+    font-color: 7e3090
+  blue:
+    font-color: 30c0b0
+    role:
+  balck:
+    font-color: #000000
+  gray:
+    font-color: #888888
+  white:
+    font-color: #BBBBBB
+  red:
+    font-color: #BB0000
+  green:
+    font-color: #008800
+  blue:
+    font-color: #0000BB
+  yellow:
+    font-color: #BBBB00
+  cyan:
+    font-color: #00CCCC
+  magenta:
+    font-color: #CC00CC
+  aqua:
+    font-color: #00AAAA
+  purple:
+    font-color: #AA00AA    
+  black:
+    font-color: #000000
+  gray:
+    font-color: #888888
+  white:
+    font-color: #BBBBBB
+  red:
+    font-color: #BB0000
+  green:
+    font-color: #008800
+  blue:
+    font-color: #0000BB
+  yellow:
+    font-color: #BBBB00
+  cyan:
+    font-color: #00CCCC
+  magenta:
+    font-color: #CC00CC
+  aqua:
+    font-color: #00AAAA
+  purple:
+    font-color: #AA00AA
+  orange:
+    font-color: #ED7D31 
+  green-tan-background:
+    background-color: #FFF2CC
+    font-color: #008800
+  tan-background:
+    background-color: #FFF2CC
+    font-color: #000000
+  orange-background:
+    background-color: #FFC000
+    font-color: #000000
+
+# Text Colors for certain internal-only callouts
+  amdonly:  # AMD internal-only content so I can spot it in documents
+    font-color: 0320a0
+  bug:
+    font-color: ff0000
+  changed:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedgfx13:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedgfx13_1:
+    font-color: ff0000
+    background-color: f0f0e0  # in case you want a light-yellow highlight
+  changedmi500:
+    font-color: 402020
+    background-color: ffff00  # changedmi500 should not occur in gfx13 docs - highlight as yellow
+  changeBar:                  # doesn't actually draw a changeBar, but is used for changes from previous doc version
+    font-color: ff0000
+    background-color: ccecff  # in case you want a light-yellow highlight
+  fixme:
+    font-color: ff0040
+    background-color: f8e0e0  # in case you want a light-yellow highlight
+  caution:
+    font-color: c03030
+  externalDocRef:
+    font-color: ffa500
+  hardwareNote:
+    font-color: a0a0a0
+    font_size: $base_font_size * 0.90
+  NotaBene:    # "please note"
+    font-color: d08030
+  # Definition for smaller text used for legal page
+  LegalText:
+    font_family: $base_font_family
+    font-color: 222222
+    font-size: 7.7
+

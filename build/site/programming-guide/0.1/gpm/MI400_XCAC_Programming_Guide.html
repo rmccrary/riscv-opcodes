@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MI400 XCAC Programming Guide :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="../index.html">Programming Guide</a></li>
+    <li><a href="MI400_XCAC_Programming_Guide.html">MI400 XCAC Programming Guide</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/MI400_XCAC_Programming_Guide.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<h1 class="page">MI400 XCAC Programming Guide</h1>
+<div class="sect1">
+<h2 id="_introduction"><a class="anchor" href="#_introduction"></a>1. Introduction</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The following document describes MI450 XCAC programming sequence.</p>
+</div>
+<div class="paragraph">
+<p>XCAC takes the CAC aggregated data from 7 different clients and computes the SOC level CAC data. XCAC aggregated data is compared with a programmed threshold to take decision on stretching the DFLL/MSFLL clocks. XCAC sends FCS Stretch values to 4 XCCs, AIGC and DF GDFLL/MSFLLs based on rolling power-delta algorithm.  XCAC is another level of hierarchy in addition to local DIE CACs since MI450 shares the common voltage plane.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cac_controller_programming_sequence"><a class="anchor" href="#_cac_controller_programming_sequence"></a>2. CAC Controller Programming Sequence</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>All XCAC config register settings are static.</p>
+</div>
+<div class="sect2">
+<h3 id="_initialization_sequence"><a class="anchor" href="#_initialization_sequence"></a>2.1. Initialization Sequence</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Set the CAC_WINDOW (Optional):</strong><br>
+XCAC WINDOW is the cac aggregation snap interval in terms of REFCLK (100Mhz).</p>
+<div class="paragraph">
+<p>Write the required 8-bit value to XCAC_CTRL_1.CAC_WINDOW</p>
+</div>
+<div class="paragraph">
+<p>Default value for CAC_WINDOW is 0x8 ( 80 ns). XCAC_WINDOW is expected to be aligned with local cac controller&#8217;s cac_window. Typical cac_window ranges from 80ns to 200ns</p>
+</div>
+</li>
+<li>
+<p><strong>Set the Scaling factor for CAC Data (Required):</strong><br>
+Write 12-bit value to set AIGC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_1. AIGCCAC_SCALE<br>
+Write 12-bit value to set GCCAC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_1. GCCAC_SCALE<br>
+Write 12-bit value to set DF CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_2. DFCAC_SCALE<br>
+Write 12-bit value to set ROC CAC Scaling factor XCAC_CLIENT_SCALING_FACTOR_2. ROCCAC_SCALE</p>
+</li>
+<li>
+<p><strong>Configure P2V module(Required):</strong></p>
+<div class="paragraph">
+<p><strong>TBD : Run time programmed</strong></p>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p>1. Clamp PSM Count value:</p>
+<div class="paragraph">
+<p>Program the upper and lower limit of incoming PSM Count value. Any PSM counter value out of this range is clamped to lower or upper limit respectively.</p>
+</div>
+<div class="paragraph">
+<p>XCAC_PSM_COUNT_LIMIT. MIN_PSM_CLAMP = 14&#8217;hxxxx<br>
+XCAC_PSM_COUNT_LIMIT. MAX_PSM_CLAMP = 14&#8217;hxxxx</p>
+</div>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p>2. Program PSM look-up table:</p>
+<div class="paragraph">
+<p>PSM count value is converted to voltage based on piece-wise linear model, where the 14-bit PSM count range is broken into 9 piece-wise linear equations. Reference PSM Piece-wise look-up table is shown below with values mapped to register fields.</p>
+</div>
+</li>
+</ol>
+</div>
+<table class="tableblock frame-all grid-all" style="width: 99%;">
+<colgroup>
+<col style="width: 12%;">
+<col style="width: 17%;">
+<col style="width: 13%;">
+<col style="width: 16%;">
+<col style="width: 16%;">
+<col style="width: 17%;">
+<col style="width: 9%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top"><strong>Index</strong></th>
+<th class="tableblock halign-center valign-top"><strong>PsmCnt[13:0]</strong></th>
+<th class="tableblock halign-center valign-top"><strong>P2V_m[15:0]</strong></th>
+<th class="tableblock halign-center valign-top"><strong>P2V_b_abs[15:0]</strong></th>
+<th class="tableblock halign-center valign-top"><strong>P2V_b_sign[0:0]</strong></th>
+<th class="tableblock halign-center valign-top"><strong>P2V_m_shift[4:0]</strong></th>
+<th class="tableblock halign-center valign-top">V(mV)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index0_PsmCount">Index0_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1679</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">241</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">550</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index1_PsmCount">Index1_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1845</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">205</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">600</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index2_PsmCount">Index2_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2069</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">151</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">650</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index3_PsmCount">Index3_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2251</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">103</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">700</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index4_PsmCount">Index4_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2592</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">750</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index5_PsmCount">Index5_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2885</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">85</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">800</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index6_PsmCount">Index6_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2926</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">99</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">850</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index7_PsmCount">Index7_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4042</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">480</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">900</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><a href="#MI400_XCAC_Programming_Guide_Index8_PsmCount">Index8_PsmCount</a></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">4741</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">731</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">975</p></td>
+</tr>
+</tbody>
+</table>
+<div class="ulist">
+<ul>
+<li>
+<p>Below 14-bit PsmCnt is reference to determine which linear (mx+b)equation to follow</p>
+<div class="paragraph">
+<p><a id="MI400_XCAC_Programming_Guide_Index0_PsmCount"></a> Index0_PsmCount : XCAC_PSM_COUNT_LOOKUP0. PSMCNT_LOOKUP0 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index1_PsmCount"></a> Index1_PsmCount : XCAC_PSM_COUNT_LOOKUP1. PSMCNT_LOOKUP1 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index2_PsmCount"></a> Index2_PsmCount : XCAC_PSM_COUNT_LOOKUP2. PSMCNT_LOOKUP2 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index3_PsmCount"></a> Index3_PsmCount : XCAC_PSM_COUNT_LOOKUP3. PSMCNT_LOOKUP3 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index4_PsmCount"></a> Index4_PsmCount : XCAC_PSM_COUNT_LOOKUP4. PSMCNT_LOOKUP4 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index5_PsmCount"></a> Index5_PsmCount : XCAC_PSM_COUNT_LOOKUP5. PSMCNT_LOOKUP5 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index6_PsmCount"></a> Index6_PsmCount : XCAC_PSM_COUNT_LOOKUP6. PSMCNT_LOOKUP6 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index7_PsmCount"></a> Index7_PsmCount : XCAC_PSM_COUNT_LOOKUP7. PSMCNT_LOOKUP7 = 14&#8217;hxxx<br>
+<a id="MI400_XCAC_Programming_Guide_Index8_PsmCount"></a> Index8_PsmCount : XCAC_PSM_COUNT_LOOKUP8. PSMCNT_LOOKUP8 = 14&#8217;hxxx</p>
+</div>
+</li>
+<li>
+<p>Below 16-bit value is the mantissa(fixed-point) part of floating point slop for linear (mx+b)equation</p>
+<div class="paragraph">
+<p>XCAC_P2V_M_LOOKUP0. P2V_M_LOOKUP0 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP0. P2V_M_LOOKUP1 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP2. P2V_M_LOOKUP2 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP2. P2V_M_LOOKUP3 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP4. P2V_M_LOOKUP4 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP4. P2V_M_LOOKUP5 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP6. P2V_M_LOOKUP6 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP6. P2V_M_LOOKUP7 = 16&#8217;hxxxx<br>
+XCAC_P2V_M_LOOKUP8. P2V_M_LOOKUP8 = 16&#8217;hxxxx</p>
+</div>
+</li>
+<li>
+<p>Below 5-bit value is the exponent part of floating point slop for linear (mx+b)equation</p>
+<div class="paragraph">
+<p>XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP0 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP1 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP2 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP3 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP4 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP0. P2V_M_SHIFT_LOOKUP5 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP1. P2V_M_SHIFT_LOOKUP6 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP2. P2V_M_SHIFT_LOOKUP7 = 5&#8217;hxx<br>
+XCAC_P2V_M_SHIFT_LOOKUP3. P2V_M_SHIFT_LOOKUP8 = 5&#8217;hxx</p>
+</div>
+</li>
+<li>
+<p>Below 16-bit value is the y-intercept(b) for linear (mx+b)equation</p>
+<div class="paragraph">
+<p>XCAC_P2V_B_VAL_LOOKUP0. P2V_B_VAL_LOOKUP0 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP0. P2V_B_VAL_LOOKUP1 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP2. P2V_B_VAL_LOOKUP2 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP2. P2V_B_VAL_LOOKUP3 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP4. P2V_B_VAL_LOOKUP4 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP4. P2V_B_VAL_LOOKUP5 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP6. P2V_B_VAL_LOOKUP6 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP6. P2V_B_VAL_LOOKUP7 = 16&#8217;hxxxx<br>
+XCAC_P2V_B_VAL_LOOKUP8. P2V_B_VAL_LOOKUP8 = 16&#8217;hxxxx</p>
+</div>
+</li>
+<li>
+<p>Below 1-bit value is determines the sign for the y-intercept(b) for linear (mx+b)equation. 1&#8217;b1 is represents y-intercept as negative while 1&#8217;b0 represents positive y-intercept</p>
+<div class="paragraph">
+<p>XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP0 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP1 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP2 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP3 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP4 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP5 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP6 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP7 = 1&#8217;bx<br>
+XCAC_P2V_B_SIGN_LOOKUP. P2V_B_SIGN_LOOKUP8 = 1&#8217;bx</p>
+</div>
+<div class="paragraph">
+<p>P2V look-up table must be updated atomically ,which means all look-up values should be available to P2V logic in same cycle. After programming all the P2V lookup table set below bit to make the look-up table available for next P2V conversion.</p>
+</div>
+<div class="paragraph">
+<p>XCAC_REG_CNTL. P2V_LOAD_EN = 1&#8217;b1</p>
+</div>
+<div class="paragraph">
+<p>Above bit is auto-cleared by hardware</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="3">
+<li>
+<p>3. Enable P2V voltage scaling:</p>
+<div class="paragraph">
+<p>Enable VDDX CAC scaling for incoming cac data from the clients. VDDX is the current voltage derived from P2V converter. P2V converter takes in PSM count from AVFS and provide voltage (VDDX) with piece-wise linear approximation.</p>
+</div>
+<div class="paragraph">
+<p>By default VDDX scaling is disabled ( P2V conversion value is NOT consider by default)</p>
+</div>
+<div class="paragraph">
+<p>Write XCAC_CTRL_2. VDDX_SCALE1_EN = 0x1 for current calculations ( CAC * V)<br>
+Write XCAC_CTRL_2. VDDX_SCALE2_EN = 0x1 for Power calculations ( CAC * V * V)</p>
+</div>
+</li>
+<li>
+<p><strong>Program THRESHOLD values (Required):</strong></p>
+<div class="paragraph">
+<p><strong>TBD : Run time programmed</strong></p>
+</div>
+<div class="paragraph">
+<p>XCAC has two separate cac-aggregators VDDIN and VDDX.</p>
+</div>
+<div class="paragraph">
+<p>VDDIN Aggregator is aggregates cac data from 4 GCCAC , AIGC CAC, DF CAC and ROC CAC</p>
+</div>
+<div class="paragraph">
+<p>VDDX Aggregator accumulates cad data from 4 GCCAC , AIGC CAC, DFCAC</p>
+</div>
+<div class="paragraph">
+<p>ROC CAC data is only the additional CAC client for VDDIN aggregator.</p>
+</div>
+<div class="paragraph">
+<p>Each aggregator has separate threshold limit which can programmed using below set of registers.</p>
+</div>
+<div class="paragraph">
+<p>Program VDDIN Aggregator Threshold</p>
+</div>
+<div class="paragraph">
+<p>XCAC_VDDIN_AGGR_THRESHOLD_LOW = 32&#8217;hxxxx<br>
+XCAC_VDDIN_AGGR_THRESHOLD_HIGH = 32&#8217;hxxxx</p>
+</div>
+<div class="paragraph">
+<p>Program VDDX Aggregator Threshold</p>
+</div>
+<div class="paragraph">
+<p>XCAC_VDDX_AGGR_THRESHOLD_LOW = 32&#8217;hxxxx<br>
+XCAC_VDDX_AGGR_THRESHOLD_HIGH = 32&#8217;hxxxx</p>
+</div>
+</li>
+<li>
+<p><strong>Program FCS Stretch Levels (Required):</strong></p>
+<div class="paragraph">
+<p>XCAC compares the aggregated value with the expected threshold value . Based on the amount of over-threshold , 32 FCS values(throttle levels) are generated for 3 GDFLL instances (GDFLL in XCD, GDFLL in AIGC , GDFLL in DF ).</p>
+</div>
+<div class="paragraph">
+<p>FCS Stretch levels are same for VDDIN and VDDX aggregators.</p>
+</div>
+<div class="paragraph">
+<p>Program 32 register with FCS level values for each GDFLL client</p>
+</div>
+<div class="paragraph">
+<p>for (i=0 ; i &lt;= 31 ; i++ ) {<br>
+XCAC_GCCAC_FCS_LEVEL_$i. GCCAC_FCS_LEVEL_$i = 5&#8217;hxx;<br>
+XCAC_GCCAC_FCS_LEVEL_$i. AIGCCAC_FCS_LEVEL_$i = 5&#8217;hxx;<br>
+XCAC_GCCAC_FCS_LEVEL_$i. DF_FCS_LEVEL_$i = 5&#8217;hxx;<br>
+}</p>
+</div>
+</li>
+<li>
+<p><strong>Enable XCAC aggregation (Required):</strong></p>
+<div class="paragraph">
+<p>XCAC_CTRL_2. CAC_ENABLE = 1&#8217;b1 kick start the XCAC aggregation.</p>
+</div>
+<div class="paragraph">
+<p>Incoming CAC data is ignored if above bit is not set.</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_reading_fcs_residency_counters"><a class="anchor" href="#_reading_fcs_residency_counters"></a>2.2. Reading FCS Residency Counters</h3>
+<div class="paragraph">
+<p>FCS Residency Counters provide amount of time clock was stretched at a given FCS level.</p>
+</div>
+<div class="paragraph">
+<p>There are 32 Residency counters mapped to each FCS level separately for VDDIN and VDDX aggregators. Residency counters are 32-bit wide and runs on REFCLK. GRBM doesn&#8217;t support DMA reads but counter values make sense when all are captured in single cycle. To make this work below sequence should be followed</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Set XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN = 1&#8217;b1 to read the residency counters</p>
+</li>
+<li>
+<p>XCAC does 3 things when above bit is set</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Loads the counters into GRBM mapped registers</p>
+</li>
+<li>
+<p>Reset the counters and continue with next iteration</p>
+</li>
+<li>
+<p>Clears XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN bit as an acknowledgement.</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Step #2, takes few cycles (~40 xcac clocks) to synchronize counters from REFCLK to XCAC clock domain , hence PMFW should check XCAC_REG_CNTL. RESIDENCY_COUNT_LOAD_EN == '1b0 is cleared before reading residency counters.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_atomic_64_bit_accumulator_reads"><a class="anchor" href="#_atomic_64_bit_accumulator_reads"></a>2.3. Atomic 64-bit Accumulator Reads</h3>
+<div class="paragraph">
+<p>XCAC maintains 64-bit raw aggregation values separately for VDDIN &amp; VDDX. PMFW periodically ( ~ 1ms loop ) reads aggregated values for TDP estimation.</p>
+</div>
+<div class="paragraph">
+<p>These accumulators (VDDIN_AGGR_ACCUMULATOR &amp; VDDX_AGR_ACCUMULATOR) are only reset on XCAC_CTRL_2.CAC_ENABLE toggle. Since GRBM doesn&#8217;t support atomic 64-bit reads following sequence is needed for proper (low and high word)alignment.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Read the lower word first (XCAC_ACCUMULATOR_VDDIN_LOW or XCAC_ACCUMULATOR_VDDX_LOW ). This loads the lower and upper words to GRBM mapped registers.</p>
+</li>
+<li>
+<p>Read the high word later (XCAC_ACCUMULATOR_VDDIN_HIGH or XCAC_ACCUMULATOR_VDDX_HIGH ). This clears the accumulator data latched to GRBM registers. Note that accumulator counters itself are not reset.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_flr_reset_sequence"><a class="anchor" href="#_flr_reset_sequence"></a>2.4. FLR Reset Sequence</h3>
+<div class="paragraph">
+<p>XCAC sends the FCS Stretch data to each XCC (GDFLL block) over credit/debit protocol. During VF FLR reset, only XCC DIE gets reset which might result in credit mis-match and hence dead-lock condition. To avoid this condition PMFW should notify XCAC block to reset FCS credits for that specific DIE and stop sending further FCS data . Following sequence is required during FLR reset</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>PMFW to set below fields based on XCC instance before sending the VF FLR reset message to IMU.</p>
+<div class="paragraph">
+<p>XCAC_CTRL_2.FCS_XCC0_DISABLE = 1&#8217;b1 --&gt; Resets XCC0 FCS credits and disables FCS interface<br>
+XCAC_CTRL_2.FCS_XCC1_DISABLE = 1&#8217;b1 --&gt; Resets XCC1 FCS credits and disables FCS interface<br>
+XCAC_CTRL_2.FCS_XCC2_DISABLE = 1&#8217;b1 --&gt; Resets XCC2 FCS credits and disables FCS interface<br>
+XCAC_CTRL_2.FCS_XCC3_DISABLE = 1&#8217;b1 --&gt; Resets XCC3 FCS credits and disables FCS interface</p>
+</div>
+</li>
+<li>
+<p>PMFW should clear above bit upon acknowledgement from IMU on FLR reset done</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_overflow_status_and_checks"><a class="anchor" href="#_overflow_status_and_checks"></a>2.5. Overflow Status and Checks</h3>
+<div class="paragraph">
+<p>XCAC_ACCUMULATOR_OVERFLOW read-only register captures overflow conditions in XCAC. Since overflow condition can occur multiple times 16-bit counter is maintained to count the overflow occurrence for each aggregator. Reading this register clears the overflow data.</p>
+</div>
+<div class="paragraph">
+<p>XCAC_ACCUMULATOR_OVERFLOW.VDDX_OVERFLOW --&gt; Indicates overflow in VDDX aggregators<br>
+XCAC_ACCUMULATOR_OVERFLOW. VDDX_OVERFLOW_COUNT[15:0] --&gt; Indicates VDDX aggregator overflow count<br>
+XCAC_ACCUMULATOR_OVERFLOW.VDDIN_OVERFLOW --&gt; Indicates overflow in VDDIN aggregators<br>
+XCAC_ACCUMULATOR_OVERFLOW. VDDIN_OVERFLOW_COUNT[15:0] --&gt; Indicates VDDIN aggregator overflow count</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_xcac_register_list"><a class="anchor" href="#_xcac_register_list"></a>3. XCAC Register list</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 35%;">
+<col style="width: 12%;">
+<col style="width: 53%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Register Name</strong></th>
+<th class="tableblock halign-center valign-top"><strong>GRBM reg Address</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_CTRL_1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A300</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC control register for window setting</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_CTRL_2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A304</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC control register for feature enablement</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_CLIENT_SCALING_FACTOR_1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A308</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scaling factor for XCAC GFXIP CLIENTS AGGREGATED CAC data</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_CLIENT_SCALING_FACTOR_2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A30C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>Scaling factor for XCAC SOC CLIENTS AGGREGATED CAC data</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LIMIT</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A310</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Defines upper and lower limit for Average PSM count from AVFS</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LOOKUP0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A314</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16-bit PSM Count values for Piecewise lookup table</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LOOKUP2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A318</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LOOKUP4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A31C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LOOKUP6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A320</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_PSM_COUNT_LOOKUP8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A324</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_LOOKUP0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A328</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16-bit PSM P2V Slope for Piecewise lookup table</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_LOOKUP2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A32C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_LOOKUP4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A330</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_LOOKUP6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A334</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_LOOKUP8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A338</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_VAL_LOOKUP0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A33C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16-bit PSM P2V y-intercept(b) values for Piecewise lookup table</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_VAL_LOOKUP2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A340</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_VAL_LOOKUP4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A344</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_VAL_LOOKUP6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A348</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_VAL_LOOKUP8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A34C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_SHIFT_LOOKUP0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A350</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5-bit PSM P2V slope(m) exponent component for Piecewise lookup table</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_M_SHIFT_LOOKUP1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A354</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_P2V_B_SIGN_LOOKUP</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A358</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Each bit determines the sign for the y-intercept(b) for Piecewise lookup table.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_REG_CNTL</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A35C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Register access Controls the P2V block and Residency Counters</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_AGGR_THRESHOLD_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A360</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>AC CAC Aggregator threshold low word for Vddin rolling power delta</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_AGGR_THRESHOLD_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A364</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>XCAC CAC Aggregator threshold high word for Vddin rolling power delta</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_AGGR_THRESHOLD_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A368</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>AC Aggregator threshold low word for vddx rolling power delta</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_AGGR_THRESHOLD_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A36C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>XCAC CAC Aggregator threshold high word for vddx rolling power delta</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A370</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch value for 32 different threshold levels.<br>
+Each register has 5-bit of FCS stretch value for GCCAC, AIGC_CAC and DF GDFLL instances</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A374</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A378</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A37C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A380</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A384</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A388</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A38C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A390</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A394</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A398</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A39C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3A0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3A4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_14</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3A8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3AC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3B0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_17</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3B4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_18</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3B8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_19</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3BC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_20</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3C0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_21</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3C4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_22</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3C8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_23</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3CC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3D0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_25</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3D4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_26</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3D8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_27</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3DC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_28</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3E0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_29</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3E4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_30</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3E8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_GCCAC_FCS_LEVEL_31</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3EC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ROLLING_POWERDELTA_VDDIN_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3F0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDIN rolling power delta value lower 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ROLLING_POWERDELTA_VDDIN_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3F4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDIN rolling power delta value higher 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ROLLING_POWERDELTA_VDDX_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3F8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDX rolling power delta value lower 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ROLLING_POWERDELTA_VDDX_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A3FC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDX rolling power delta value higher 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ACCUMULATOR_VDDIN_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A400</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDIN cac accumulator value lower 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ACCUMULATOR_VDDIN_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A404</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDIN cac accumulator value higher 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ACCUMULATOR_VDDX_LOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A408</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDX cac accumulator value lower 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ACCUMULATOR_VDDX_HIGH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A40C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>VDDX cac accumulator value higher 32 bits</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_ACCUMULATOR_OVERFLOW</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A410</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>Read Only. Indicates overflow occurance for local_accumulator or rolloing_power accumulator</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A414</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch VDDIN RESIDENCY Counters.<br>
+32 levels of FCS Stretch are mapped to each counter.<br>
+Residency counters are snapped atomically when XCAC_REG_CNTL.RESIDENCY_COUNT_LOAD_EN is written</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A418</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A41C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A420</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A424</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A428</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A42C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A430</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A434</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A438</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A43C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A440</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A444</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A448</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER14</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A44C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A450</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A454</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER17</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A458</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER18</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A45C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER19</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A460</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER20</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A464</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER21</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A468</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER22</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A46C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER23</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A470</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A474</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER25</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A478</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER26</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A47C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER27</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A480</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER28</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A484</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER29</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A488</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER30</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A48C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDIN_RESIDENCY_COUNTER31</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A490</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A494</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FCS Stretch VDDX RESIDENCY Counters.<br>
+32 levels of FCS Stretch are mapped to each counter.<br>
+Residency counters are snapped atomically when XCAC_REG_CNTL.RESIDENCY_COUNT_LOAD_EN is written</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A498</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A49C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER3</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4A0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER4</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4A4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER5</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4A8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4AC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER7</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4B0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER8</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4B4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER9</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4B8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4BC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4C0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER12</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4C4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER13</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4C8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER14</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4CC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER15</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4D0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER16</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4D4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER17</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4D8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER18</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4DC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER19</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4E0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER20</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4E4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER21</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4E8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER22</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4EC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER23</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4F0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER24</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4F4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER25</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4F8</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER26</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A4FC</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER27</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A500</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER28</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A504</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER29</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A508</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER30</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A50C</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_VDDX_RESIDENCY_COUNTER31</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A510</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_SCRATCH</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x1A514</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>Scratch register for FW to read/write to confrim the previous register operations</em></span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">XCAC_CLK_CTRL</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0x190C0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><span class="blue"><em>XCAC clock gating controls</em></span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

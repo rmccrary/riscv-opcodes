@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/gpm/pages/mi450-gpm-reset-sequences.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="paragraph">
+<p><mark>TODO: Placeholder - need to review this for MI450</mark></p>
+</div>
+<div class="sect1">
+<h2 id="_mi450_reset_sequences"><a class="anchor" href="#_mi450_reset_sequences"></a>MI450 Reset Sequences</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_introduction"><a class="anchor" href="#_introduction"></a>Introduction</h3>
+<div class="paragraph">
+<p>This document summarizes the high level resets that are supported by GFXIP.</p>
+</div>
+<div class="sect3">
+<h4 id="_scope"><a class="anchor" href="#_scope"></a>Scope</h4>
+<div class="paragraph">
+<p>This specification includes an enumeration of high level resets, their scope, and sequence of operation. It does not include lower level partial resets that might be supported within various blocks.</p>
+</div>
+<div class="paragraph">
+<p><mark>TODO: Placeholder - need to review this for MI450</mark></p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_overview"><a class="anchor" href="#_overview"></a>Overview</h3>
+<table class="tableblock frame-all grid-all" style="width: 95%;">
+<caption class="title">Table 1. Per-Partition Resets</caption>
+<colgroup>
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3337%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="2"><p class="tableblock"><strong><em>Per-Partition Reset</em></strong></p></td>
+<td class="tableblock halign-center valign-top" rowspan="2"><p class="tableblock"><strong><em>Initiator</em></strong></p></td>
+<td class="tableblock halign-center valign-top" colspan="4"><p class="tableblock"><strong><em>Per-Partition Block Domain Resets</em></strong></p></td>
+<td class="tableblock halign-center valign-top" colspan="6"><p class="tableblock"><strong><em>GCG Block Domain Resets</em></strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>RLC</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GRBM</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GFXFE</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GFXBE</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>IMU</strong> <sup class="footnote" id="_footnote_IMU_Reset">[<a id="_footnoteref_1" class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GDFLL/
+GRTAVFS</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>RLC_GCG</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GL2/EA</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GCG Other</strong> <sup class="footnote" id="_footnote_GCG_Other">[<a id="_footnoteref_2" class="footnote" href="#_footnotedef_2" title="View footnote.">2</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>MCA</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VMID/pipeline Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Partial</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Partial</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Soft Reset (world switch)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RLCV</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Physical partition reset? <sup class="footnote">[<a id="_footnoteref_3" class="footnote" href="#_footnotedef_3" title="View footnote.">3</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VF-FLR/
+VFID Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver via PMFW/IMUFW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes <sup class="footnote">[<a id="_footnoteref_4" class="footnote" href="#_footnotedef_4" title="View footnote.">4</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all" style="width: 95%;">
+<caption class="title">Table 2. Global Resets</caption>
+<colgroup>
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3333%;">
+<col style="width: 8.3337%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top" rowspan="2"><p class="tableblock"><strong><em>Global Reset</em></strong></p></td>
+<td class="tableblock halign-center valign-top" rowspan="2"><p class="tableblock"><strong><em>Initiator</em></strong></p></td>
+<td class="tableblock halign-center valign-top" colspan="4"><p class="tableblock"><strong><em>Per-Partition Block Domain Resets</em></strong></p></td>
+<td class="tableblock halign-center valign-top" colspan="6"><p class="tableblock"><strong><em>GCG Block Domain Resets</em></strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>RLC</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GRBM</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GFXFE</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GFXBE</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>IMU</strong> <sup class="footnoteref">[<a class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GDFLL/
+GRTAVFS</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>RLC_GCG</strong></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><strong>GL2/EA</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>GCG Other</strong> <sup class="footnoteref">[<a class="footnote" href="#_footnotedef_2" title="View footnote.">2</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>MCA</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Soft Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver via PMFW/IMUFW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GFX Hard Reset (PF-FLR)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver via PMFW/IMUFW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes_<sup class="footnote">[<a id="_footnoteref_5" class="footnote" href="#_footnotedef_5" title="View footnote.">5</a>]</sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IMU Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver via PMFW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cold/RSMU Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MCA Reset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Driver</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>VMID/Pipeline Reset: This reset attempts to reset a process within a function. The mechanisms for a VMID reset involve CP programming to dequeue and unmap any queues associated with the VMID and flush the pipeline with anything associated with the targeted VMID.</p>
+</div>
+<div class="paragraph">
+<p>VF-FLR/VFID Reset: This reset attempts to reset a virtual function. If the targeted VF is not the active VF in a partition, this request is ignored for that partition. If the targeted VF is the active VF, save off VF_ENABLE state from the partition RLC then apply a GFX partition reset. On reset release, set the RLC reset vector to indicate VF_FLR_EXIT, restore the VF_ENABLE status, and wait for hypervisor instruction. Hypervisor should shutdown/disable the offending VFID, clear the VF_FLR, and can then either reinitialize the bad VF or world switch to another, enabled VF.</p>
+</div>
+<div class="paragraph">
+<p>Partition GFX Soft Reset: This reset is used to reset most of GFXIP in order to switch from one VF to another (world switch).</p>
+</div>
+<div class="paragraph">
+<p>GFX Soft Reset: This reset applies to most of GFXIP and may be used in error recovery scenarios.</p>
+</div>
+<div class="paragraph">
+<p>PF-FLR/GFX Hard Reset: This reset attempts to reset the physical function. The previous definition of PF-FLR treated it as a high priority interrupt to IMUFW that was non-recoverable without an IMU reset.</p>
+</div>
+<div class="paragraph">
+<p>IMU Reset: Reset of IMU implicitly causes a GFX Hard Reset. This is similar to a cold boot except that RSMU need not be re-initialized.</p>
+</div>
+<div class="paragraph">
+<p>Cold/RSMU Reset: Resets the RSMU which implicitly causes an IMU Reset. This reset is functionally equivalent to a cold boot, except for MCA, if present.</p>
+</div>
+<div class="sect3">
+<h4 id="_driver_mode_resets"><a class="anchor" href="#_driver_mode_resets"></a><em>Driver Mode Resets</em></h4>
+<div class="paragraph">
+<p><em>Mode 0: Full chip reset, including switch and PCIe endpoint. Maps to a Cold/RSMU Reset</em></p>
+</div>
+<div class="paragraph">
+<p><em>Mode 1: Reset to the PCIe endpoint blocks which includes most of the GPU. Should map to either a Cold/RSMU reset or maybe an IMU reset.</em></p>
+</div>
+<div class="paragraph">
+<p><em>Mode 2: Reset GFX physical function, but DataFabric and ATHUB are preserved. Should map to PF-FLR</em></p>
+</div>
+<div class="paragraph">
+<p><em>Mode 3: Reset GFX virtual function. Should map to VF-FLR</em></p>
+</div>
+<div class="sect4">
+<h5 id="_interoperability"><a class="anchor" href="#_interoperability"></a>Interoperability</h5>
+<div class="sect5">
+<h6 id="_sriov_world_switch"><a class="anchor" href="#_sriov_world_switch"></a>SRIOV (World Switch)</h6>
+<div class="paragraph">
+<p>RLCV uses a GFX Soft Reset as part of a world switch in support of SRIOV with temporal partitioning.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_ras"><a class="anchor" href="#_ras"></a>RAS</h6>
+<div class="paragraph">
+<p>RAS error recovery generally seeks to leverage the narrowest reset that is sufficient to clear the bad data from the system.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_power_management"><a class="anchor" href="#_power_management"></a>Power Management</h6>
+<div class="paragraph">
+<p>Resets are involved in recovery from power gating states.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_programming_guide"><a class="anchor" href="#_programming_guide"></a>Programming Guide</h3>
+<div class="sect3">
+<h4 id="_sequence_of_operations"><a class="anchor" href="#_sequence_of_operations"></a>Sequence of operations</h4>
+<div class="sect4">
+<h5 id="_vmidpipeline_reset_under_construction"><a class="anchor" href="#_vmidpipeline_reset_under_construction"></a><em>VMID/Pipeline Reset</em> !!!UNDER CONSTRUCTION!!!</h5>
+<div class="paragraph">
+<p>Tad was asked to pull together a spec for this. If he is successful, can cross-reference that spec here. Otherwise, will work through the details block by block, including CPFW. At a high level, for GFX this involves writing the VMID_RESET register in CP. This register is also snooped by SC, PA, DB, SQG, PH, SPI, GE_AID, GE_SE, WGS. CP will convert any packets associated with the designated VMIDs into NOPs, eventually draining the RB/IB associated with the designated VMIDs. CPFW takes additional actions in response to the VMID_RESET (dequeue/unmap, send pipeline reset commands to SPI?). It is likely that blocks snooping VMID_RESET perform similar work shunting operations. For compute queues, the queues need to be explicitly dequeued/unmapped via command sent to the scheduler. The compute queue reset likely involves some reset commands sent to SPI as well.</p>
+</div>
+<div class="paragraph">
+<p>VMID_RESET register is shadowed in several blocks:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>CP: master source for reads</p>
+</li>
+<li>
+<p>DB</p>
+</li>
+<li>
+<p>Why isn’t GE a shadower since it has a control register for shunt points?</p>
+</li>
+<li>
+<p>Why doesn’t GL1 shadow this since it has a status register that seems to be aware of VMID_RESET?</p>
+</li>
+<li>
+<p>Why doesn’t SC shadow this register since it has relevant chicken bits?</p>
+</li>
+<li>
+<p>Why doesn’t SPI shadow this?</p>
+</li>
+<li>
+<p>The old GFX12 RDL structure suggests that this was shadowed/snooped by</p>
+<div class="ulist">
+<ul>
+<li>
+<p>SC, PA, DB, SQG, PH, SPI, GE, and WGS</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>VMID_RESET[15:0] = 1 bit per VMID that you want to reset</p>
+</div>
+<div class="paragraph">
+<p>VMID_RESET[23:16] = 1 bit per queue associated with pipe0 that you want to reset</p>
+</div>
+<div class="paragraph">
+<p>VMID_RESET[31:24] = 1 bit per queue associated with pipe1 that you want to reset</p>
+</div>
+<div class="paragraph">
+<p>CP hardware takes the following actions in response to a VMID_RESET request:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>cpg_query_unit: The VMID_RESET will cause the fence associated with a RELEASE_MEM_PACKET at the end of frame (or pipe?) to be written to a different address offset (incomplete termination of the frame, results in the fence being written to an offset with respect to the address given in the RELEASE_MEM_PACKET; VMID reset is an offset of 0x4, preemption with reset is an offset of 0x6).</p>
+</li>
+<li>
+<p>cpg_rciu: any outbound transactions associated with a queue being reset are shunted to GRBM_nowhere.</p>
+</li>
+<li>
+<p>cpg_dma_utcl1_dst/src:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Asserts TransReqCompleteDrop if the transaction is associated with a VMID that is under reset. I assume this is an abort of sorts to the UTCL2 – need to confirm.</p>
+</li>
+<li>
+<p>Any XNACK response from UTCL2 that is associated with a VMID that is under reset gets converted to XACK (don’t retry).</p>
+</li>
+<li>
+<p>Detects the deasserting edge of VMID_RESET (any reset to no reset; a partial clear of the VMID reset does not trigger this – is that a potential problem?) and invalidates the UTCL1 (maybe only if the currently targeted VMID is the one that got reset?) The mechanics of how the UTC invalidation happens are unclear to me. Maybe it is expecting a UTCL2 invalidation that back-propagates into UTCL1, so it just drops things until that invalidation completes?</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Cpg_query_eop_ring0_utcl1/cpg_query_pipe_ring0_utcl1/cpg_query_read_ring0_utcl1/cpg_memrd_ring0_utcl1/cpg_memwr_ring0_utcl1:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Asserts TransReqDrop if the transaction is associated with a VMID under reset</p>
+</li>
+<li>
+<p>Converts any XNACKs associated with a VMID under reset into XACK</p>
+</li>
+<li>
+<p>Detects the deasserting edge of VMID_RESET (similar concern as above with respect to partial clears of VMID_RESET) and checks to see if there are any matches with the VMIDs in the CAM. If so, assert VmidResetRelease which</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Expects an invalidation to occur (asserts a UTCL1 busy indication until invalidation completes)</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Other relevant registers:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>CP</p>
+<div class="ulist">
+<ul>
+<li>
+<p>CPG_UTCL1_CNTL.VMID_RESET_MODE: controls whether or not to convert XNACK to XACK. I think default is to convert XNACK to XACK which is likely the desired behavior – no need to retry a lookup associated with a VMID that is getting reset.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>GE</p>
+<div class="ulist">
+<ul>
+<li>
+<p>VGT_RESET_DEBUG: various chicken bit disables of default VMID_RESET behavior (various shunt points)</p>
+</li>
+<li>
+<p>WD_UTCL1_CNTL.VMID_RESET_MODE: same as CP, controls UTCL1 conversion of XNACK to XACK.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>GL1</p>
+<div class="ulist">
+<ul>
+<li>
+<p>GL1C_UTCL0_STATUS.VMID_RESET_VECTOR_BUSY[15:0]: reflects VMID_RESET XNACK status at GL1 somehow?</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RMI</p>
+<div class="ulist">
+<ul>
+<li>
+<p>RMI_UTC_XNACK_N_MISC_CNTL.VMID_RESET_REQUEST_DISABLE. I suspect that this is similar to the VMID_RESET_MODE in other blocks’ UTCL1 control registers, but this entire register is marked as “DO NOT USE”</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>SC</p>
+<div class="ulist">
+<ul>
+<li>
+<p>PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_TILE: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one is labeled as unsupported in GFX12 and applies to the fine SC Walker.</p>
+</li>
+<li>
+<p>PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_SUPERTILE: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one applies to the SC Super Tile Walker.</p>
+</li>
+<li>
+<p>PA_SC_ENHANCE.DISABLE_SC_PROCESS_RESET_PRIM: Sounds similar to the DISABLE_PBB_PROCESS_RESET_PBB in PA_SC_ENHANCE_1, but this one applies to primitives before the SC Walker</p>
+</li>
+<li>
+<p>PA_SC_ENHANCE_1.DISABLE_PBB_PROCESS_RESET_PBB: This register indicates that by default SC pixel wavefront generation is stopped immediately for any context that matches a VMID under reset. Not entirely clear to me what the implications of disabling that behavior with this chicken bit would be.</p>
+</li>
+<li>
+<p>PA_SC_ENHANCE_2.DISABLE_BREAK_BATCH_ON_GFX_PIPELINE_RESET: This field suggests that by default batching will get broken whenever a VMID_RESET request is detected matching primitives in the active batch inside the PBB.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>RLC seems to have removed its VMID_RESET_MODE field from RLC_UTCL1_CNTL. I wonder why RLC dropped it, but other blocks retained it?</p>
+</li>
+<li>
+<p>SPI</p>
+<div class="ulist">
+<ul>
+<li>
+<p>SPI_RESET_DEBUG.DISABLE_GFX_RESET: suggests that it can be used to ignore the CP_VMID_RESET.</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gfx_soft_reset_sriov_world_switch"><a class="anchor" href="#_gfx_soft_reset_sriov_world_switch"></a><em>GFX Soft Reset (SRIOV World Switch)</em></h5>
+
+</div>
+<div class="sect4">
+<h5 id="_vf_flr_reset"><a class="anchor" href="#_vf_flr_reset"></a><em>VF-FLR Reset</em></h5>
+<div class="ulist">
+<ul>
+<li>
+<p>Send VF-FLR message to PMFW/IMUFW with VFID to be reset</p>
+</li>
+<li>
+<p>IMUFW should then do the following in response to this message (repeat for each partition until there is a VFID match on that partition)</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Force the RSMU&#8594;GRBM fence off (in case it happens to be raised)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN = 0x1 read/modify write
+GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR = 0x0</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Read the currently active VF from RLC_GPU_IOV_ACTIVE_FCN_ID</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Proceed with the reset sequence if</p>
+<div class="ulist">
+<ul>
+<li>
+<p>RLC_GPU_IOV_ACTIVE_FCN_ID.PF_VF == 1 and</p>
+</li>
+<li>
+<p>RLC_GPU_IOV_ACTIVE_FCN_ID.VF_ID == &lt;requested VFID to be reset&gt; and</p>
+</li>
+<li>
+<p>RLC_GPU_IOV_ACTIVE_FCN_ID.ACTIVE_FCN_ID_STATUS == 1</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Otherwise, abort the reset request, release the RSMU&#8594;GRBM fence, and proceed to the next partition. If no more partitions are left, send a failure response message to PMFW</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Read and save value of register RLC_GPU_IOV_VF_ENABLE</p>
+</li>
+<li>
+<p>Force the RSMU &#8594; GRBM fence on (since GFX will not be able to respond to register transactions once the reset is applied)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR = 0x1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Wait for 1us</p>
+</li>
+<li>
+<p>Check for outstanding GRBM target transactions</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_ARB_DBG.DBG_SEL = 0x0
+Read GFX_IMU_ARB_DBG.DBG_DATA[5:0] {grbm_trgt_credit_used_q[5:0]}
+If [GFX_IMU_ARB_DBG.DBG_DATA[5:0]] != 0 (from previous step)
+    Cannot safely apply a VF-FLR, abort the reset sequence and send failure response message to PMFW
+    Wait for a higher order reset to be applied
+Else
+    Move to next step</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Apply resets to GFX (excluding UTCL2 and EAs)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>                GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 0 Read modify write</p>
+</div>
+<div class="paragraph">
+<p>                GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 0</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Set RLC reset vector</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>                GFX_IMU_RLC_RESET_VECTOR = 0x8 Sets VF_FLR_EXIT bit (no read/modify write)</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Remove Force RSMU &#8594; GRBM fence (RLC should be enabling the register fence as a side effect of being reset)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN = 0x0 read/modify write</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Wait 1 us</p>
+</li>
+<li>
+<p>De-assert hard reset</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>                GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 1 Read modify write</p>
+</div>
+<div class="paragraph">
+<p>                GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 1</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Poll for RLC ROM has started execution of bootload sequences</p>
+<div class="literalblock">
+<div class="content">
+<pre>Poll for
+    GFX_IMU_FENCE_CTRL.ENABLED = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Confirm RLC ROM has self-halted</p>
+<div class="literalblock">
+<div class="content">
+<pre>Poll for
+    RLC_CNTL = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Restore saved value of RLC_GPU_IOV_VF_ENABLE</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_VF_ENABLE = Saved previous value</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Unhalt RLC F32</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_CNTL = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Wait for GFX_READY message from RLC (RLC will wake up in PF mode)</p>
+</li>
+<li>
+<p>Send completion/success response to PMFW</p>
+<div class="literalblock">
+<div class="content">
+<pre>Details of MP1 C2PMSG register used to be determined by PFO team</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Hypervisor needs to send the following commands to RLCV</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_CFG_REG1[4:0] = 0x1D (HV_SHUTDOWN_GPU(vf_id))
+RLC_GPU_IOV_CFG_REG1[14:8] = &lt;VF_id&gt; (current VF during FLR)</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Then wait for the command complete from RLCV</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_CFG_REG1[4] = 1’b0;</pre>
+</div>
+</div>
+</li>
+<li>
+<p>And then</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_CFG_REG1[4:0] = 0x19 (HV_EVENT_NOTIFICATION)
+RLC_GPU_IOV_CFG_REG1[14:8] = 0x0 (VF_FLR[0])</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Then wait for the command complete from RLCV</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_CFG_REG1[4] = 1’b0;</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>At this stage, Hypervisor can re-initialize the hung VF or world switch to another (unhung) VF.</p>
+</div>
+<div class="paragraph">
+<p>RLCV firmware procedure to handle VF FLR</p>
+</div>
+<div class="paragraph">
+<p>Coming back from a VF FLR event:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>RLCV will be idle waiting for Hypervisor commands.</p>
+</li>
+<li>
+<p>RLCV will receive a Hypervisor command EVENT_NOTIFICATION (event_notification = 0x19) with parameter indicating VF_FLR has happened (vf_flr = 0) thru GRBM interface RLC_GPU_IOV_CFG_REG1[31:0] = 0x0000_0019</p>
+</li>
+<li>
+<p>RLCV will then restore its previous well known internal state just like it was before being reset</p>
+</li>
+<li>
+<p>RLCV will receive a Hypervisor command SHUTDOWN_GPU (shutdown_gpu = 0x1D) with parameter indicating which VF ID has to be de-activated (the same VFID that was reset by VF-FLR) using</p>
+<div class="literalblock">
+<div class="content">
+<pre>RLC_GPU_IOV_CFG_REG1. RLC_GPU_IOV_CFG_REG1[4:0] = 0x1D and RLC_GPU_IOV_CFG_REG1[14:8] = &lt;VF_ID&gt;</pre>
+</div>
+</div>
+</li>
+<li>
+<p>RLCV will then mark this VF_ID as non-initialized</p>
+</li>
+<li>
+<p>RLCV now will be ready to go back to the activities it was performing before VF-FLR</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gfx_soft_reset"><a class="anchor" href="#_gfx_soft_reset"></a><em>GFX Soft Reset</em></h5>
+
+</div>
+<div class="sect4">
+<h5 id="_pf_flr_gfx_hard_reset"><a class="anchor" href="#_pf_flr_gfx_hard_reset"></a><em>PF-FLR/ GFX Hard Reset</em></h5>
+<div class="paragraph">
+<p>If currently in GFXOFF state or the PF-FLR request interrupted GFXOFF entry/exit while GFX hard reset is already/still asserted jump to Common Completion Path</p>
+</div>
+<div class="paragraph">
+<p>If currently not in GFXOFF state or GFXOFF entry/exit was interrupted by the PF-FLR request and GFX hard reset is not already/still asserted then</p>
+</div>
+<div class="sect5">
+<h6 id="_idlereset_sequence"><a class="anchor" href="#_idlereset_sequence"></a>Idle/Reset Sequence</h6>
+<div class="ulist">
+<ul>
+<li>
+<p>Force RSMU-GRBM fence down
+   GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN	= 0x1
+GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR		= 0x0</p>
+</li>
+<li>
+<p>Send idle request to SDMA</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_IDLE_REQUEST_CTRL.SDMA_IDLE_REQ = 1
+Poll until all SDMAs report idle
+    GFX_IMU_IDLE_ACK_STATUS.SDMA~n~_IDLE_ACK = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Send idle request to UTCL2 and EAs</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_IDLE_REQUEST_CTRL.UTCL2_IDLE_REQ = 1
+GFX_IMU_IDLE_REQUEST_CTRL.EA_IDLE_REQ = 1	One write, no need to read/modify</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Disable ATBHUB invalidations</p>
+<div class="literalblock">
+<div class="content">
+<pre>ATC_ATS_DEBUG2.INVALIDATION_STALL = 1		 Note this is outside GFXIP
+   Poll for (10 us abort)
+       ATC_ATS_STATUS.FLUSH_INVALIDATION_OUTSTANDING = 0
+       ATC_ATS_STATUS.NONFLUSH_INVALIDATION_OUTSTANDING = 0
+   Set ATHUB ‘powered down’ to indicate ATHUB should not send invalidations to GC
+       ATC_ATS_GFX_ATCL2_STATUS.POWERED_DOWN = 1</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Poll for UTCL2 idle (10 us abort)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_IDLE_ACK_STATUS.UTCL2_IDLE_ACK	 = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Poll for EAs idle (10 us abort)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_IDLE_ACK_STATUS.EA_IDLE_ACK = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Reset DFLL (this with switch the GFXCLK to GFXBYPASSCLK as a side effect)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_GFX_RESET_CTRL.DFLL_SRESETB = 0 	read/modify write</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Wait 1 us</p>
+</li>
+<li>
+<p>Set GFX voltage to BOOT_VID</p>
+<div class="literalblock">
+<div class="content">
+<pre>Boot_VID = IMU_Read [GFX_IMU_FUSESTRAP.BOOT_VID]
+Program GFX rail to BOOTVID via SMN writes to SMUIO</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Force RSMU-GRBM fence on since GFX will be unresponsive once resets are applied</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR		= 0x1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Check for any outstanding GRBM target transactions</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_ARB_DBG.DBG_SEL = 0x0
+Read GFX_IMU_ARB_DBG.DBG_DATA[5:0]				{grbm_trgt_credit_used_q[5:0]}
+If [GFX_IMU_ARB_DBG.DBG_DATA[5:0]] != 0   				(from previous step)
+    IMU FW will ack MP1 reset request message with a failure response
+    Wait for MP1 to reset IMU (via RSMU reset)
+Else
+    Move to the next step</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Apply Resets</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_GFX_RESET_CTRL.HARD_RESETB = 0
+GFX_IMU_GFX_RESET_CTRL.EA_RESETB = 0
+GFX_IMU_GFX_RESET_CTRL.SE_EA_HRESETB = 0
+GFX_IMU_GFX_RESET_CTRL.UTCL2_RESETB = 0
+GFX_IMU_GFX_RESET_CTRL.SDMA_RESETB = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Apply VDCI reset for EA</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_VDCI_RESET_CTRL.SOC_EA_SDF_VDCI_RESET = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Soft Reset IH Buffer inside IMU</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_GFX_IH_GASKET_CTRL.SRSTB = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Clear idle requests</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_IDLE_REQUEST_CTRL = 0	One write to clear all bits</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Wait 1 us</p>
+</li>
+<li>
+<p>Release Soft Reset IH Buffer inside IMU</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_GFX_IH_GASKET_CTRL.SRSTB = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Remove Fence override (RLC will be asserting the fence enable as a side effect of reset)</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_FENCE_CTRL.GFX_REG_FENCE_OVR_EN	= 0x0</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_common_completion_path"><a class="anchor" href="#_common_completion_path"></a>Common Completion Path</h6>
+<div class="ulist">
+<ul>
+<li>
+<p>Set cold boot</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_RLC_RESET_VECTOR = 0	Sets COLD_VS_GFXOFF, no read/modify/write</pre>
+</div>
+</div>
+</li>
+<li>
+<p>IMU will clean up any internal registers (STATUS, FLAGS, Mutex, ect)</p>
+</li>
+<li>
+<p>IMUFW will acknowledge PMFW reset request message</p>
+</li>
+<li>
+<p>PMFW resets IMU. This will implicitly clear the GDFLL soft reset and flush out any lingering state in the IMU arbiter.</p>
+<div class="literalblock">
+<div class="content">
+<pre>RSMU_HARD_RESETB_GC.RSMU_HARD_RESETB = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Wait 10 us</p>
+</li>
+<li>
+<p>PMFW release IMU from reset</p>
+<div class="literalblock">
+<div class="content">
+<pre>RSMU_HARD_RESETB_GC.RSMU_HARD_RESETB = 1</pre>
+</div>
+</div>
+</li>
+<li>
+<p>PMFW will message PSP FW that IMU LX7 data RAM needs to be written
+PSP FW will reload IMU LX7 data RAM
+note - can reload all IMU RAMs (LX7 instruction/data/RLC transfer) if more convenient</p>
+</li>
+<li>
+<p>PSP FW will setup GFX TMR boot settings</p>
+<div class="literalblock">
+<div class="content">
+<pre>IMU_RLC_BOOTLOADER_ADDR_HI.ADDR_HI                // GFX FW TMR
+IMU_RLC_BOOTLOADER_ADDR_LO.ADDR_LO
+IMU_RLC_BOOTLOADER_SIZE.SIZE</pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>IMU_RLC_SEC_POLICY_ADDR_HI.ADDR_HI                    // GFX Security Policy TMR
+IMU_RLC_SEC_POLICY_ADDR_LO.ADDR_LO
+IMU_RLC_SEC_POLICY_SIZE.SIZE</pre>
+</div>
+</div>
+</li>
+<li>
+<p>PSP FW will take IMU LX7 core out of reset</p>
+<div class="literalblock">
+<div class="content">
+<pre>GFX_IMU_CORE_CTRL.CRESET = 0</pre>
+</div>
+</div>
+</li>
+<li>
+<p>PSP FW will ack PMFW to indicate IMUFW out of reset</p>
+</li>
+<li>
+<p>IMU will come out of reset and execute GFX initialization sequence</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_imu_reset"><a class="anchor" href="#_imu_reset"></a><em>IMU Reset</em></h5>
+
+</div>
+<div class="sect4">
+<h5 id="_coldrsmu_reset"><a class="anchor" href="#_coldrsmu_reset"></a><em>Cold/RSMU Reset</em></h5>
+
+</div>
+<div class="sect4">
+<h5 id="_mca_reset"><a class="anchor" href="#_mca_reset"></a><em>MCA Reset</em></h5>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="footnotes">
+<hr>
+<div class="footnote" id="_footnotedef_1">
+<a href="#_footnoteref_1">1</a>. VDCIs in IMU get reset by RSMU_IMU_hard_resetb or IMU_GFX_hard_resetb
+</div>
+<div class="footnote" id="_footnotedef_2">
+<a href="#_footnoteref_2">2</a>. GRBM_GCG, CAC_GCG, CAC_GL2, DBGU, BPMH_GCG
+</div>
+<div class="footnote" id="_footnotedef_3">
+<a href="#_footnoteref_3">3</a>. Only makes sense if we support a bare metal partitioning with multiple PFs. Current thinking is that we will have a single PF
+</div>
+<div class="footnote" id="_footnotedef_4">
+<a href="#_footnoteref_4">4</a>. On reset exit, RLC needs to restore VF_ENABLE vector and wait for hypervisor instructions
+</div>
+<div class="footnote" id="_footnotedef_5">
+<a href="#_footnoteref_5">5</a>. Because IMUFW treats the PF-FLR as high priority interrupt that is not recoverable except via reset.
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

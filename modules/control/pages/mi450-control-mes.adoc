@@ -1,0 +1,836 @@
+:doctype: book
+:sectnums:
+
+ifdef::STANDALONE[]
+= MI400 MES Programming Guide
+endif::STANDALONE[]
+ifndef::STANDALONE[]
+= MES Programming
+endif::STANDALONE[]
+
+== Overview
+The MES is intended for scheduling purpose hence it is called Micro Engine Scheduler(MES). MES has 4 pipes, and each pipe can support 8 queues (32 queues total). KIQ will be using the RS64 MES engine pipe 1 queue 0, and KMD's MES scheduler API Queue will be suing the MES pipe 0 queue0.
+
+This document describes the configuration and programming guide for KIQ and MES scheduler API queue. Various configurations will be discussed for production driver and DV test.
+
+== RS64 MES Configurations
+
+=== Production Driver Configurations
+In the production driver, MES Pipe 1 Queue 0 is for KIQ. KIQ must use a dedicated pipe to make sure its non-blocking operations. MES Pipe 0 Queue 0 is for KMD Scheduler Queue.
+
+MES Pipe 0 and Pipe 1 use two different uCodes, KIQ uCode and Scheduler uCode.
+CP team is the owner of KIQ node and its uCode. All other compute and scheduler queue's MAP/UNMAP operation must be done through the submission of MAP_QUEUE/UNMAP_QUEUE packets into KIQ's ring buffer, or through the RS64API call interfaces (which is implemented through a secure message). KIQ is also the single point of contact responsible for Power Gating, Gfxoff, and Virtualization Idle/Save/Load/Run commands upon the RLC requests.
+
+KMD team is the owner of the Scheduler, and responsible to generate and maintain the scheduler uCode. 
+
+Both KIQ and Scheduler Queue uCode will be written in C/C++ language using the RS64 API. The source code will be compiled/linked/loaded using the RISCV toolchain. 
+The legacy HIQ will not be available on MI400, as driver team will use the MES Scheduler to replace HIQ.
+
+=== Block DV and GC DV Configurations
+In the block DV environment, MES pipe 1 queue 0 for KIQ. CP team is responsible to generate and maintain KIQ uCode. KIQ uCode will be written in C/C++ language using the RS64 API. The source code will be compiled/linked/loaded using the RISCV toolchain. 
+
+But there is no MES scheduler yet in the DV environment, this exposes a challenge as MES_KIQ and Legacy HIQ will not be working together. One option is to implement a KMD style Scheduler API queue, the other is to generate the MES_HIQ uCode through the script, and use it whenever HIQ is needed in the DV test environment. However this have not been decided and still remains an open item. 
+
+== RS64 MES UCODE loading
+MES supports a separate UCODE for each pipe(or thread). This is done to support a more flexible model where each thread on the MES could be running an entirely different ucode. This means that the Ucode loading process has to be aware of this and load the ucode separately for each thread. For windows, each MES thread will run a separate UCODE therefore the following sequence describes the UCODE loading process assuming that there are two different UCODE headers that contains the UCODE dword data.
+
+As with all RS64 based CP engines, MES has a stack and heap that requires a separate piece of memory to be pre-allocated and configured independently for each thread. And in addition to stack each program has its own ISR handler. The amount of UCODE memory required for each thread is a calculated as follows: 
+
+UCODE SIZE = RS64_MES_P0/1_IRQ_SIZE + RS64_MES_P0/1_UC_SIZE + RS64_MES_P0/1_DATA_SIZE. This size will be rounded to the next power of 2.
+
+. Program CP_MES_CNTL as following to reset the MES pipe state
+- MES_INVALIDATE_ICACHE = 1
+- MES_PIPE0_RESET = 1
+- MES_PIPE1_RESET = 1
+- MES_PIPE2_RESET = 1 // N/A for MI450
+- MES_PIPE3_RESET = 1 // N/A for MI450
+- MES_PIPE0_ACTIVE = 0
+- MES_PIPE1_ACTIVE = 0
+- MES_PIPE2_ACTIVE = 0 // N/A for MI450
+- MES_PIPE3_ACTIVE = 0 // N/A for MI450
+- MES_HALT = 1
+- MES_STEP = 0
+
+. Setup mmCP_MES_IC_BASE_CNTL as following
+VMID = 0 //Refer to the scheduler address space section
+- EXE_DISABLE = 0
+- Cache policy = 0 //LRU
+. Copy the IH array(aRS64_MES_P0_IRQCODE array defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_IRQ_START_ADDR_LO byte offset in the UCODE memory. The dword size of the ISR code is defined via RS64_MES_P0_IRQ_SIZE.
+. Copy the thread0 code array(aRS64_MES_P0_UCODE array is defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_UC_START_ADDR_LO byte offset in the UCODE memory. The dword size of the thread0 array code is defined via RS64_MES_P0_UC_SIZE.
+. Copy the data cache array(aRS64_MES_P0_DATA array is defined in the RS64_MES_P0_UCODE_DATA.H header) at the RS64_MES_P0_DATA_START_ADDR_LO byte offset in the UCODE memory. The byte size of the ISR code is defined via RS64_MES_P0_DATA_SIZE
+. Program GRBM_GFX_CNTL with ME_ID=3, PIPE_ID=0,QUEUE_ID=0 to select first MES pipe.
+. Program the 48bit data cache start address in mmCP_MES_MD_BASE_LO/HI(also known as CP_MES_DCBASE_LO/HI)
+. Program CP_MES_PRGRM_CNTR_START to the RS64_MES_P0_UC_START_ADDR_LO/4 i.e. dword offset of the start of the thread0 program(value is defined as I_SYSTEM in the linker file i.e. rs64.ld)
+. Program the 48bit UCODE start address in mmCP_MES_IC_BASE_LO/HI(aka mmCP_MES_MIBASE_LO/HI)
+. Program GRBM_GFX_CNTL with ME_ID=3, PIPE_ID=1,QUEUE_ID=0 to select second MES pipe.
+. Repeat steps 7-10 for the second thread/pipe.
+. Program CP_MES_IC_OP_CNTL as following to invalidate.
+- INVALIDATE_CACHE = 1
+- PRIME_ICACHE = 0
+. Program CP_MES_IC_OP_CNTL.PRIME_ICACHE=1 to prime the ICACHE.
+. Program GRBM_GFX_CNTL to zero.
+
+Please note that the RLC FW completes steps 2, and 6, 7, 9, 10, 11, 12 as part of MES FW self-loading support. Driver completes steps 1, 3, 4, 5, 8, 13, 14 as part of driver initialization sequences. 
+
+=== Start MES
+This Start MES sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to start the MES.
+
+. Program CP_MES_CNTL as following to start the MES pipes 0 and 1.
+- MES_INVALIDATE_ICACHE = 0
+- MES_PIPE0_RESET = 0
+- MES_PIPE1_RESET = 0
+- MES_PIPE2_RESET = 1 // N/A for MI450
+- MES_PIPE3_RESET = 1 // N/A for MI450
+- MES_PIPE0_ACTIVE = 1
+- MES_PIPE1_ACTIVE = 1
+- MES_PIPE2_ACTIVE = 0 // N/A for MI450
+- MES_PIPE3_ACTIVE = 0 // N/A for MI450
+- MES_HALT = 0
+- MES_STEP = 0
+
+=== Stop MES
+. Program CP_MES_CNTL as following to reset and halt the MES pipes.
+- MES_INVALIDATE_ICACHE = 1
+- MES_PIPE0_RESET = 1
+- MES_PIPE1_RESET = 1
+- MES_PIPE2_RESET = 1 // N/A for MI450
+- MES_PIPE3_RESET = 1 // N/A for MI450
+- MES_PIPE0_ACTIVE = 0
+- MES_PIPE1_ACTIVE = 0
+- MES_PIPE2_ACTIVE = 0 // N/A for MI450
+- MES_PIPE3_ACTIVE = 0 // N/A for MI450
+- MES_HALT = 1
+- MES_STEP = 0
+
+== MES KIQ Initialization
+The MES pipe 1 and queue 0 will be initialized by the CP as KIQ running on the RS64. MES itself has a MEID=3 on the GRBM. This initialization sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to initialize the API queue. The following describes the initialization sequence of the KIQ queue.
+
+. Program CP_PQ_STATUS.DOORBELL_UPDATED=1
+. Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=1, QUEUE_ID=0
+. Program RLC_CP_SCHEDULERS as following:
+- scheduler0.ME_ID = 3
+- scheduler0.PIPE_ID = 1
+- scheduler0.QUEUE_ID = 0
+. Program CP_HQD_VMID.VMID = 0
+. Program CP_PQ_WPTR_POLL_CNTL.EN = 0
+. Program CP_HQD_PQ_DOORBELL_CONTROL.DOORBELL_EN = 0
+. Program CP_MQD_BASE_ADDR/HI with the MQD base address
+. Program CP_MQD_CONTROL.VMID = 0
+. Program CP_HQD_PQ_BASE/HI with the ring buffer base address
+. Program CP_HQD_PQ_RPTR_REPORT_ADDR/HI to the location where read pointer value needs to be written. 
+. Program CP_HQD_PQ_CONTROL as
+- QUEUE_SIZE = log2(queue_size_in_dwords)
+- UNORD_DISPATCH = 0
+- KMD_QUEUE = 1
+- PRIV_STATE = 1
+- RPTR_BLOCK_SIZE = 5
+- NO_UPDATE_RPTR = 0
+
+. Program CP_HQD_PQ_WPTR_POLL_ADDR/HI with the memory location where copy of write pointer is written by SW each time it write the wptr to the doorbell offset.
+. Program CP_HQD_PQ_DOORBELL_CONTROL as follows:
+- DOORBELL_MODE = 0
+- DOORBELL_OFFSET = offset
+- DOORBELL_SOURCE = 0
+- DOORBELL_EN = 1
+
+. Program CP_HQD_PERSISTENT_STATE.PRELOAD_SIZE=0x53(constant value provided by HW team). 0x53 indicates the amount of dwords loaded/saved from the MQD during queue switch.
+. Program CP_HQD_ACTIVE.ACTIVE = 1
+. Program RLC_CP_SCHEDULERS.scheduler0.ACTIVE = 1
+. Program CP_PQ_STATUS.DOORBELL_ENABLE = 1
+. Program GRBM_GFX_CNTL = 0
+
+Note: The doorbell assigned to the MES queue must fall within the CP_MEC_DOORBELL_RANGE_UPPER/LOWER
+
+=== KIQ Deinitialization
+. Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=1, QUEUE_ID=0
+. Check if CP_HQD_ACTIVE.ACTIVE bit is set. If set execute step 3-4
+. Write CP_HQD_DEQUEUE_REQUEST.DEQUEUE_REQ=1
+. Wait until CP_HQD_ACTIVE.ACTIVE bit is clear.
+. Program CP_HQD_PQ_DOORBELL_CONTROL as following to clear doorbell hit bit.
+- DOORBELL_HIT = 1
+- DOORBELL_EN = 0
+. Program CP_HQD_PQ_DOORBELL_CONTROL=0
+. Program CP_HQD_PPQ_WPTR_LO/HI=0
+. Program CP_HQD_PPQ_RPTR_LO/HI=0
+
+== Scheduler API Queue initialization
+This section describes two methods to initialize the scheduler API queue, MMIO and PM4 packet. But to support Power Gating and Virtualization, it is required that all Scheduler API queue been initialized/deinitialized through PM4 packet submission to the KIQ.
+
+=== Scheduler API Queue initialization through MAP_QUEUE packet
+When it is time to initialize the scheduler API queue (or any other compute queues), driver first allocate memory for the MQD and initialize it, then driver would submit MAP_QUEUE packet into KIQ's ring buffer and ring the KIQ's doorbell. MES_KIQ would be responsible to initialize the Scheduler API queue (or any other compute queue).
+
+=== Scheduler API Queue deinitialization through UNMAP_QUEUE packet
+
+When it is time to deinitialize the scheduler API queue (or any other compute queues), driver just submit UNMAP_QUEUE packet to KIQ's ring buffer and ring the KIQ's doorbell. MES_KIQ would be responsible to deinitialize the Scheduler API queue (or any other compute queues).
+
+=== Scheduler API Queue initialization through MMIO
+The MES pipe 0 and queue 0 will be initialized by the driver as an interface between MES SWIP and the Scheduler code running on the RS64. MES itself has a MEID=3 on the GRBM. This initialization sequence should be executed only if the UCODE upload has been finished. In case ucode is being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following programming sequence to initialize the API queue. The following initialization sequence of the API queue is similar to the way Compute queue is initialized with some minor exceptions(EOP queue does not apply etc).
+
+. Program CP_PQ_STATUS.DOORBELL_UPDATED=1
+. Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=0, QUEUE_ID=0
+. Program RLC_CP_SCHEDULERS as following:
+- scheduler0.ME_ID = 3
+- scheduler0.ME_ID = 0
+- scheduler0.ME_ID = 0
+. Program CP_HQD_VMID.VMID = 0
+. Program CP_PQ_WPTR_POLL_CNTL.EN = 0
+. Program CP_HQD_PQ_DOORBELL_CONTROL.DOORBELL_EN = 0
+. Program CP_MQD_BASE_ADDR/HI with the MQD base address
+. Program CP_MQD_CONTROL.VMID = 0
+. Program CP_HQD_PQ_BASE/HI with the ring buffer base address
+. Program CP_HQD_PQ_RPTR_REPORT_ADDR/HI to the location where read pointer value needs to be written. 
+. Program CP_HQD_PQ_CONTROL as
+- QUEUE_SIZE = log2(queue_size_in_dwords)
+- UNORD_DISPATCH = 0
+- KMD_QUEUE = 1
+- PRIV_STATE = 1
+- RPTR_BLOCK_SIZE = 5
+- NO_UPDATE_RPTR = 0
+
+. Program CP_HQD_PQ_WPTR_POLL_ADDR/HI with the memory location where copy of write pointer is written by SW each time it write the wptr to the doorbell offset.
+. Program CP_HQD_PQ_DOORBELL_CONTROL as follows:
+- DOORBELL_MODE = 0
+- DOORBELL_OFFSET = offset
+- DOORBELL_SOURCE = 0
+- DOORBELL_EN = 1
+
+. Program CP_HQD_PERSISTENT_STATE.PRELOAD_SIZE=0x53(constant value provided by HW team). 0x53 indicates the amount of dwords loaded/saved from the MQD during queue switch.
+. Program CP_HQD_ACTIVE.ACTIVE=1
+. Program RLC_CP_SCHEDULERS.scheduler0.ACTIVE=1
+. Program CP_PQ_STATUS.DOORBELL_ENABLE=1
+. Program GRBM_GFX_CNTL=0
+
+Note: The doorbell assigned to the MES queue must fall within the CP_MEC_DOORBELL_RANGE_UPPER/LOWER
+
+=== API Queue Deinitialization through MMIO
+. Program GRBM_GFX_CNTL to select the ME_ID=3, PIPE_ID=0, QUEUE_ID=0
+. Check if CP_HQD_ACTIVE.ACTIVE bit is set. If set execute step 3-4
+. Write CP_HQD_DEQUEUE_REQUEST.DEQUEUE_REQ=1
+. Wait until CP_HQD_ACTIVE.ACTIVE bit is clear.
+. Program CP_HQD_PQ_DOORBELL_CONTROL as following to clear doorbell hit bit.
+- DOORBELL_HIT = 1
+- DOORBELL_EN = 0
+. Program CP_HQD_PQ_DOORBELL_CONTROL=0
+. Program CP_HQD_PPQ_WPTR_LO/HI=0
+. Program CP_HQD_PPQ_RPTR_LO/HI=0
+
+== Secure Message
+There is a secure message channel allows different CP engines to communicate with each other. The registers for secure message are shown below. 
+
+- mmCP_SECURE_MESSAGE
+- mmCP_SECURE_MESSAGE_PAYLOAD0
+- mmCP_SECURE_MESSAGE_PAYLOAD1
+- mmCP_SECURE_MESSAGE_PAYLOAD2
+- mmCP_SECURE_MESSAGE_PAYLOAD3
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_SECURE_MESSAGE · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc60c
+4+|*DESCRIPTION:* _CP Secure Message request and response register._
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|MASTER |0 |0x0 |Current Master state of the secure Message.
+|SUBTYPE |11:4 |0x0 |General information regarding the message.
+|QUEUE +
+[.red]#(Access: R)# |15:13 |0x0 |Queue which was granted the Master request.
+|ME +
+[.red]#(Access: R)# |17:16 |0x0 |Me which was granted the Master request.
+|PIPE +
+[.red]#(Access: R)# |19:18 |0x0 |Pipe which was granted the Master request.
+|TARGET_QUEUE +
+[.red]#(Access: R)# |25:23 |0x0 |Target Queue to receive message.
+|TARGET_ME +
+[.red]#(Access: R)# |27:26 |0x0 |Target Me to receive message.
+|TARGET_PIPE +
+[.red]#(Access: R)# |29:28 |0x0 |Target Pipe to receive message.
+|RESPONSE |30 |0x0 |Write to one to signal Master that message has been received by the Target.
+|REQUEST |31 |0x0 |Write to one to request Target client be sent a secure message.
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_SECURE_MESSAGE_PAYLOAD0 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc610
+4+|*DESCRIPTION:* _CP Secure Message Payload 0 register._
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|DATA |31:0 |none |Secure Message Payload Data Dword0
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_SECURE_MESSAGE_PAYLOAD1 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc614
+4+|*DESCRIPTION:* _CP Secure Message Payload 1 register._
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|DATA |31:0 |none |Secure Message Payload Data Dword1
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_SECURE_MESSAGE_PAYLOAD2 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc618
+4+|*DESCRIPTION:* _CP Secure Message Payload 2 register._
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|DATA |31:0 |none |Secure Message Payload Data Dword2
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_SECURE_MESSAGE_PAYLOAD3 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc61c
+4+|*DESCRIPTION:* _CP Secure Message Payload 3 register._
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|DATA |31:0 |none |Secure Message Payload Data Dword3
+|===
+
+The message sender would write the MASTER bit of mmCP_SECURE_MESSAGE to gain the mutex to the secure message.
+
+If it reads the MASTER back as a 1, then it has the mutex and can write the payload registers and then follow with writing the target ME/PIPE/QUEUE along with the REQUEST bit. No bits can be written in the CP_SECURE_MESSAGE or payload registers unless the sender has the MASTER mutex. Only the master will read back a 1 for the MASTER bit,
+others will see a zero.
+
+The following communication protocols and programming sequences are designed for the communication between the MES KMD scheduler (Message sender) and MES Kiq (Message receiver). To use the secure message, the sender and receiver must follow the programming sequences. 
+
+For other inter-CP communications, the programming sequences are similar, but the communication protocol could be different and must agreed mutually by the sender and receiver.
+
+=== Sender programming sequences and pseudo code
+. //Acquire mutex first +
+do { +
+ Writes mmCP_SECURE_MESSAGE with 0x1; +
+ Read back mmCP_SECURE_MESSAGE; +
+} while (mmCP_SECURE_MESSAGE.MASTER == 0x0)
+. //Program the message and payloads
+[aribic,)]
+.. Write mmCP_SECURE_MESSAGE_PAYLOAD0 with packet address Low;
+.. Write mmCP_SECURE_MESSAGE_PAYLOAD1 with packet address Hi;
+.. Write mmCP_SECURE_MESSAGE_PAYLOAD2 with packet header;
+.. uint32_t message = 0x1; //MASTER[0] +
+message = message | 0x10; //mmCP_SECURE_MESSAGE.SUBTYPE = 0x1, 0x1 means PM4 type3 packet. +
+{blank}//TARGET_QUEUE[25:23],TARGET_ME[27:26] TARGET_PIPE[29:28], KIQ is the target
+.. message = message|TARGET_QUEUE|TARGET_PIPE|TARGET_ME; 
+.. message = message | (1<<0x1f); //REQUEST[31]
+.. Write mmCP_SECURE_MESSAGE with message;
+
+. //Wait for the acknowledgement +
+do { +
+ Read mmCP_SECURE_MESSAGE; +
+} while(mmCP_SECURE_MESSAGE.RESPONSE == 0x0)
+. Write mmCP_SECURE_MESSAGE.REQUEST = 0x0 to clear the request. 
+. Writes mmCP_SECURE_MESSAGE with 0x0 to release the mutex.
+
+=== Receiver programming sequences:
+. Receiver get the message;
+. Receiver read the mmCP_SECURE_MESSAGE and mmCP_SECURE_MESSAGE_PAYLOAD0/1/2 to get the packet memory location
+. Receiver read the packets from the memory and process the packets.
+. Receiver program the mmCP_SECURE_MESSAGE.RESPONSE with 0x1 to acknowledge the message.
+
+Note: when CP and KIQ programs the CP_SECURE* registers, it must enable secure sideband signal
+
+== CP-RLCV/RLCG Virtualization Handshake
+With Virtualization feature enabled, RLCV/RLCG will send virtualization commands to CP, and CP will act upon receiving the commands. The following describes the RLCV/RLCG - CP handshake scheme and the RLCV/RLCG, CP actions with regard to Vitrualization and VDDGFX [.red]#(same as with GFXOFF and CGPG; however, these features are not used on MI450).#
+
+=== KIQ/HIQ Configuration
+On bootup, CP and/or driver is responsible to program the register mmRLC_CP_SCHEDULER with the KIQ and HIQ configuration information, including active, me_id, pipe_id, and queue_id. RLC will read this register on boot up. 
+
+Please note that from GFX11 onwards, KIQ will be reside on MES engine and there are some specific programming sequences required to halt/unhalt the MES engine. HIQ is expected to be replaced by the KMD scheduler. Detailed programming sequences regarding MES KIQ and RLC are documented in the corresponding sections.
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|RLC:RLC_CP_SCHEDULERS · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x3b2a8
+4+|*DESCRIPTION:* _each scheduler is 8 bits which corresponds to: active [7], me_id[6:5], pipe_id[4:3], and queue_id[2:0]_
+^|Field Name |Bits |Default ^|Description
+|scheduler0 |7:0 |0x40 |associated with KIQ: default 8'b0100_0000 
+|scheduler1 |15:8 |0x48 |associated with HIQ: default 8'b0100_1000 
+|scheduler2 |23:16 |0x50 |associated with SDMA0: default 8'b0101_0000 
+|scheduler3 |31:24 |0x58 |associated with SDMA1: default 8'b0101_1000 
+|===
+
+=== Virtualization Commands
+The following table listed the RLC commands with different configurations. Please note that in the case of VDDGFX), the commands sending from RLC to CP needs bit[5] set, so the commands would be the following.
+
+[width="100%",cols="33%,33%,34%",]
+|===
+|RLC Operations |RLCV command written to CP_HQD_HQ_CONTROL1 register lower 8 bits (Virtualization) |RLCG command written to CP_HQD_HQ_CONTROL1 register lower 8 bits (VDDGFX)
+|0x0 = NO_CMD |0x0 |0x20
+|0x1 = IDLE |0x1 |0x21
+|0X2 = SAVE_STATE |0x2 |0x22
+|0x3 = LOAD_STATE |0x3 |0x23
+|0x4 = RUN |0x4 |0x24
+|0x5 = CLEANER SHADER |0x5 |N/A
+|===
+
+The definition of mmCP_HQD_HQ_CONTROL1 register
+{blank}// [31] Disable Queue Manager
+{blank}// [18:16] QUEUE_TYPE
+{blank}// [10:8] QUEUE_ID
+{blank}// [4:0] COMMAND
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_HQD_HQ_CONTROL1 · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0xc8b4 
+4+|*DESCRIPTION:* _CP HQD General Purpose Control Register 1 for the Virtualization Process._
+^|Field Name |Bits |Default ^|Description
+|CONTROL |31:0 |0x0 |General purpose control register used for Virtualization handshaking between RLC and CP hardware, current bit functions: \n [31] Disable Queue Manager actions related to the VIRTUAL_COMMAND: Do not force queue switch, do not make the queue unavailable and send virtual message to processor regardless of queue state \n [18:16] Queue Type: 0: KIQ; 1: HIQ; 2:SDMA0; 3:SDMA1\n [10:8] Queue to receive Virtualization Command\n [4:0] Command: \n 0x0 == NO_CMD \n 0x1 == IDLE \n 0x2 == SAVE_STATE \n 0x3 == LOAD_STATE \n 0x4 == RUN \n 0x11 == HARD_IDLE (command unique to implementing FLR in CP)
+|===
+
+The definition of mmCP_HQD_HQ_STATUS1 register. It is used for virtualization handshaking between RLC and CP hardware. Bit [31] Virtualization Command Complete Ack, set to 1 by CP when command complete. Once detecting this bit asserted, the RLC should clear the CP_HQD_HQ_CONTROL1.VIRTUAL_COMMAND[3:0] to 0x0
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_HQD_HQ_STATUS1 · [R] · 32 bits · Access: 32 · GpuF0MMReg:0xc8b0 
+4+|*DESCRIPTION:* _CP HQD General Purpose Status Register 1 for the Virtualization Process._
+^|Field Name |Bits |Default ^|Description
+|STATUS |31:0 |0x0 |General purpose status register used for Virtualization handshaking between RLC and CP hardware, current bit functions: \n [31] Virtualization Command Complete Ack, set to 1 by CP when command complete.\n Upon detecting this bit is asserted, the RLC should clear the CP_HQD_HQ_CONTROL1.VIRTUAL_COMMAND[3:0] to 0x0 upon which the CP will then clear this bit\n [3:0] Will be written to the currently executing VIRTUAL_COMMAND by the CP ucode and cleared to 0x0 when the CP is finished executing the command.
+|===
+
+=== IDLE Command
+When the conditions are met, RLCV/RLCG will send virtualization IDLE commands to CP by programming the register mmCP_HQD_HQ_CONTROL1 for KIQ. The command sequences are the following. 
+
+. RLC reads RLC_CP_SCHEDULERs register to know KIQ engine ID and Pipe ID. If RLC_CP_SCHEDULER's ME ID == 3, RLC first read the mmCP_MES_CNTL register and save its value into mmCP_MES_GP9_LO register. 
+. RLC writes mmCP_HQD_HQ_CONTROL1.CMD = IDLE (0x1 for RLCV, 0x21 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.
+. When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.
+. When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.
+. CP KIQ would execute the IDLE commands. 
+- KIQ operations on IDLE command:
+[aribic]
+.. KIQ write CP_HQD_DEQUEUE_REQUEST with 1 to dequeue MES Scheduler queues.
+.. KIQ polls CP_HQD_AVTIVE bit until all MES queues become inactive.
+.. KIQ dequeue all Compute queues
+.. KIQ writes CP_MES_INTERRUPT register to trigger Halt interrupts to the MES SCHD pipe
+.. KIQ polls CP_MES_CNTL register until the targeted MES SCHD pipe is idle
+.. Upon IDLE command completion, KIQ set the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. 
+.. KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+- MES SCHD operations upon receiving DequeueMessage interrupt, MES SCHD would dequeue itself.
+- MES SCHD operations upon receiving Halt Interrupt interrupt, MES SCHD will save relevant information to restore context and mark its own pipe as inactive.
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+=== SAVE Command
+When RLCV/RLCG receives the IDLE command completion, it would send SAVE command to CP.
+
+. RLC writes mmCP_HQD_HQ_CONTROL1.CMD = SAVE (0x2 for RLCV, 0x22 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.
+. When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.
+. When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.
+. CP KIQ would execute the SAVE commands. 
+[aribic]
+.. KIQ enumerates all compute queues and set 0x7 (CGPG) or 0x6 (Virtualization/VDDGFX) to the register mmCP_HQD_DEQUEUE_REQUEST to initiate the Dequeue and MQD save process, and wait until the completion. 
+.. KIQ save the compute/gfx MQD by writting CP_HQD_DEQUEUE_REQUEST = 0x6(PG/VIRT) or 0x7(CGPG)
+.. KIQ saves its own HQD registers value into MQD
+.. KIQ Clears DispatchActive = 0 on CP_HQD_PERSISTENT_STATE register
+.. KIQ writes CP_HQD_PQ_RPTR, CP_HQD_PQ_WPTR_LO/HI with 0
+.. KIQ write MQD's CP_HQD_ACTIVE with 0
+.. KIQ will send the SaveInterrupt to Compute (refer to xref:KIQ-Sends-SaveInterrupt[KIQ Sends SaveInterrupt]).
+.. Upon SAVE command completion, KIQ set the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. 
+.. KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+=== CLEANER SHADER
+When RLCV receives the SAVE command completion, it would send CLEANER SHADER command to CP.
+
+. RLC writes mmCP_HQD_HQ_CONTROL1.CMD = CLEANER SHADER (0x5) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.
+. When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.
+. When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.
+. CP KIQ would execute the CLEANER SHADER commands. Upon SAVE command completion, KIQ set the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. KIQ polls mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+=== Halt MES KIQ Engine
+After CP completes the CleanerShader Command, RLCV would halt MES engine. For RLCG, it would halt MES engine after CP completes the SAVE command. To halt MES engine, RLCV/RLCG need follow the steps below.
+
+. RLC polls on mmCP_HQD_HQ_STATUS1 register for VIRT/PG NO_CMD Command completion, then poll on CP_CPC_BUSY_STAT2.MES_PIPE1_BUSY until it becomes 0. 
+. RLC selects each active MES pipe, then writes CP_MES_INTERRUPT = 0x800 (bit[11]) to trigger a HALT interrupt. RLC need serialize the interrupt for one active MES pipe at a time, and do so for all active pipes. 
+. RLC polls CP_MES_CNTL until the all active MES pipes become inactive. Bit[26] pipe 0, bit[27] pipe1 value of 0 means pipe is inactive.
+. MES operations upon receiving HaltInterrupt
+[aribic]
+.. MES saves PG/VIRT flag into CP_MES_GP0_LO register.
+.. MES saves InterruptRetrunAddress into CP_MES_GP0_HI register.
+.. MES saves RdWrSelect into CP_MES_GP1_LO/HI register
+.. MES saves StackPointer into CP_MES_GP2_LO/HI register
+.. MES saves CP_PSP_SECURE_CMP_TMZ1 into CP_MES_GP6_LO register
+.. MES invalidate the MES L1 data cache
+.. MES de-activate current pipe
+.. MES clears interrupts.
+. RLC writes CP_MES_CNTL with 0x4000_0000 to halt MES core. Write 1 to Bit[30] will halt the MES core.
+. RLC saves CP_MES_GP9_LO register (already in RLC's save/restore list).
+
+=== Unhalt MES KIQ Engine
+Before RLCV/RLCG sends LOAD command to CP, RLCV/RLCG would complete the following steps first to unhalt MES engine. 
+
+. If RLC_CP_SCHEDULER's ME ID==3, RLC needs program CP_MES_CNTL with following bitfields to reset the MES pipe state.
+- MES_INVALIDATE_ICACHE = 1
+- MES_PIPE0_RESET = 1
+- MES_PIPE1_RESET = 1
+- MES_PIPE2_RESET = 0 // N/A for MI450
+- MES_PIPE3_RESET = 0 // N/A for MI450
+- MES_PIPE0_ACTIVE = 0
+- MES_PIPE1_ACTIVE = 0
+- MES_PIPE2_ACTIVE = 0 // N/A for MI450
+- MES_PIPE3_ACTIVE = 0 // N/A for MI450
+- MES_HALT = 1
+- MES_STEP = 0
+. RLC programs CP_MES_IC_OP_CNTL as following to invalidate.
+- INVALIDATE_CACHE = 1
+- PRIME_ICACHE = 0
+. RLC programs CP_MES_IC_OP_CNTL.PRIME_ICACHE=1 to prime the ICACHE.
+. RLC need read CP_MES_GP9_LO register first, then program CP_MES_CNTL to unhalt the MES pipe state with the specified pipes(0,1) matching the CP_MES_GP9 register.
+- MES_INVALIDATE_ICACHE = 0
+- MES_PIPE0_RESET = 0
+- MES_PIPE1_RESET = 0
+- MES_PIPE2_RESET = 0 // N/A for MI450
+- MES_PIPE3_RESET = 0 // N/A for MI450
+- MES_PIPE0_ACTIVE = 1 (based on CP_MES_GP9 value)
+- MES_PIPE1_ACTIVE = 1 (based on CP_MES_GP9 value)
+- MES_PIPE2_ACTIVE = 0 // N/A for MI450
+- MES_PIPE3_ACTIVE = 0 // N/A for MI450
+- MES_HALT = 0
+- MES_STEP = 0
+. RLC waits for CP handshake signal mmCP_MES_GP5_LO to be 1 on each pipe. After RLC seeing the handshake register value becomes 1 on warm boot, it need poll until CP_CPC_BUSY_STAT2.MES_PIPE1_BUSY = 0 (bit 11) , then poll CP_CPC_STAT.MES_INSTRUCTION_CACHE_BUSY=0 (bit 19) before issuing next commands. 
+. On receiving MES unhalt, MES will perform the operations below to resume from the VDDGFX state.
+[arabic]
+.. MES read CP_MES_GP0_LO register to determine the VIRT/PG state.
+.. if PG/VIRT, MES read InterruptRetrunAddress from CP_MES_GP0_HI register and set it.
+.. MES read RdWrSelect from CP_MES_GP1_LO/HI register and set it.
+.. MES read StackPointer from CP_MES_GP2_LO/HI register and set it.
+.. MES read CP_MES_GP6_LO register and write it to CP_PSP_SECURE_CMP_TMZ1 register.
+.. MES write CP_MES_GP5 with 1 for handshake. 
+.. MES re-enable interrupt for current pipe.
+.. MES set mRet.
+
+=== LOAD Command
+. RLC writes mmCP_HQD_HQ_CONTROL1.CMD = LOAD (0x3 for RLCV, 0x32 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.
+. When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.
+. When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.
+. CP KIQ would execute the LOAD commands. 
+[arabic]
+.. KIQ read CP_MQD_BASE_LO/HI to get the KIQ MQD base address
+.. KIQ read MQD memory and restore its own HQD registers
+.. KIQ restores CP_HQD_PQ_DOORBELL_CONTROL register based on MQD value
+.. KIQ read SET_RESOURCES packet from the MQD and re-execute SET_RESOURCES packet
+.. Upon LOAD command completion, KIQ set the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. 
+.. KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+=== RUN Command
+. RLC writes mmCP_HQD_HQ_CONTROL1.CMD = RUN (0x4 for RLCV, 0x34 for RLCG) for KIQ, then polling the CP_HQD_HQ_STATUS1 bits[4:0] for command Receiving ACK.
+. When CP KIQ gets the Virtualization message interrupt, it would reads CP_HQD_HQ_CONTROL1 register and write the same value from bit[4:0] into CP_HQD_HQ_STATUS1 register to ACK receiving command.
+. When RLC detects the CP_HQD_HQ_STATUS1 bit[4:0] for command ACK, it would polling the CP_HQD_HQ_STATUS1 bit[31] for command DONE ACK.
+. CP KIQ would execute the RUN commands. 
+[arabic]
+.. KIQ write CP_MES_MIE_LO with 0xffe to re-enable interrupt
+.. KIQ reads MAP_QUEUES packets from MQD for MES queues
+.. KIQ re-maps MES scheduler queues
+.. KIQ triggers aggregated doorbell
+.. KIQ read MAP_QUEUES packets from the MQD and re-maps them to MEC
+.. KIQ write 0x0 to CP_MES_GP5 register on both MES pipes to clear the handshake signal.
+.. Upon RUN command completion, KIQ set the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. 
+.. KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+== KIQ/RS64 MEC Virtualization Handshake
+
+=== RS64 MEC Coldboot Sequences
+When register CP_MEC_ISA_CNTL.ISA_MODE=1 (==RISCV ISA), the MEC will use the RS64 processors. 
+
+To configure MEC to run the RS64 core, the following sequence of programming should be performed:
+
+. Program CP_MEC_ISA_CNTL.ISA_MODE=1 (==RISCV ISA)
+. Program CP_MEC_RS64_CNTL as following to reset the MEC pipe state
+- MEC_INVALIDATE_ICACHE = 1 //bit[4]
+- MEC_PIPE0_RESET = 1 //bit[16]
+- MEC_PIPE1_RESET = 1 //bit[17]
+- MEC_PIPE0_ACTIVE = 0 //bit[26]
+- MEC_PIPE1_ACTIVE = 0 //bit[27]
+- MEC_HALT = 1 //bit[30]
+. Setup mmCP_CPC_IC_BASE_CNTL as following
+- VMID = 0 //Refer to the program address space section
+- EXE_DISABLE = 0
+- Cache policy = 0 //LRU
+. Copy the IH array(aRS64_MEC_P0_IRQCODE array defined in the RS64_MEC_P0_UCODE_DATA.H header) at the RS64_MEC_P0_IRQ_START_ADDR_LO (masked with program size) byte offset in the UCODE memory. The dword size of the ISR code is defined via RS64_MEC_P0_IRQ_SIZE.
+. Copy the thread0 code array(aRS64_MEC_P0_UCODE array is defined in the RS64_MEC_P0_UCODE_DATA.H header) at the RS64_MEC_P0_UC_START_ADDR_LO (masked with program size) byte offset in the UCODE memory. The dword size of the thread0 array code is defined via RS64_MEC_P0_UC_SIZE.
+. Copy the data segment array (aRS64_MEC_P0_DATA array is defined in the RS64_MEC_P0_UCODE_DATA.H header) to memory at the CP_MEC_MDBASE_LO/HI + 0 byte offset (offset is determined by linker script which apparently is zero) . The dword size of the data segment is defined via RS64_MEC_P0_DATA_SIZE.
+. Program GRBM_GFX_CNTL with ME_ID=1, PIPE_ID=0,QUEUE_ID=0 to select first MEC pipe.
+. Program the 48bit GPA data segment start address in mmCP_MEC_MDBASE_LO/HI (also known as CP_MEC_DC_BASE_LO/HI).
+. Program CP_MEC_RS64_PRGRM_CNTR_START/HI to the { RS64_MEC_P0_UC_START_ADDR_HI, RS64_MEC_P0_UC_START_ADDR_LO}/4, i.e. dword offset of the start of the thread0 program (value is defined as I_SYSTEM >> 2 from the linker file i.e. RS6412.ld). In verification, TCoreWrapperWriteRegister(mmCP_MEC_RS64_PRGRM_- CNTR_START << 2, (((mecUcConfig.ucStartAddrHi << 32) | mecUcConfig.ucStartAddrLo) >> 2)); TCoreWrapperWriteRegister(mmCP_MEC_RS64_PRGRM_- CNTR_START_HI << 2, (mecUcConfig.ucStartAddrHi >> 2) );
+. Program the 48bit GPA UCODE start address in mmCP_CPC_IC_BASE_LO/HI.
+. Program GRBM_GFX_CNTL with ME_ID=1, PIPE_ID=1,QUEUE_ID=0 to select second MEC pipe.
+. Repeat steps 6-10 for the second/third/fourth thread/pipe.
+. Program CP_CPC_IC_OP_CNTL as following to invalidate.
+- INVALIDATE_CACHE = 1, 
+- PRIME_ICACHE = 0,
+. Program GRBM_GFX_CNTL to zero.
+
+This Start MEC sequence should be executed only if the UCODE upload has been finished. In case ucode is
+being loaded by the RLC, the code first must wait for UCODE to be uploaded before executing the following
+programming sequence to start the MEC. TCoreWrapperWriteRegister(mmCP_MEC_RS64_CNTL << 2, (reg_-
+value | (0x1 << (16+i)))); // reset to take effect of mmCP_MEC_RS64_PRGRM_CNTR_START/HI. Here 'i' is the
+MEC pipe ID.
+
+Program CP_MEC_RS64_CNTL as following to start the MEC pipes
+
+- MEC_INVALIDATE_ICACHE = 0
+- MEC_PIPE0_RESET = 0
+- MEC_PIPE1_RESET = 0
+- MEC_PIPE0_ACTIVE = 1
+- MEC_PIPE1_ACTIVE = 1
+- MEC_HALT = 0
+
+When register CP_MEC_ISA_CNTL.ISA_MODE=0 (==F32 ISA, default), the MEC will use the F32 processors. The F32 MEC controller programming sequences are same as before. 
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_MEC_ISA_CNTL · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x3240c
+4+|*DESCRIPTION:* _CP.MEC ISA CNTL_
+4+|VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|ISA_MODE |0 |0x0 |MEC Processor ISA MODE. +
+0 = F32 ISA (Default) +
+1 = RISC-V ISA
+|===
+
+[width="100%",cols="30%,^10%,^10%,50%",options="header",]
+|===
+4+^|CP:CP_MEC_RS64_CNTL · [R/W] · 32 bits · Access: 32 · GpuF0MMReg:0x32410
+4+|*DESCRIPTION:* _MEC.RS64 Control for Un-halting the RS64 RISC Cores_
+4+|*VF_ACCESS:* _PF_VF_
+^|Field Name |Bits |Default ^|Description
+|MEC_INVALIDATE_ICACHE +
+[.red]#(Access: W)# |4 |0x0 |Writing this bit to '1' will generate a pulse to invalidate the L1 Instruction Cache in the CPC.MEC.RS64. The field is non-persistent and goes back to '0' on the following clock. +
+The engine must be idle to set this bit.
+|MEC_PIPE0_RESET |16 |0x0 |Setting this bit will reset the RS64 processor thread 0 for the given ME and Pipe.
+|MEC_PIPE1_RESET |17 |0x0 |Setting this bit will reset the RS64 processor thread 1 for the given ME and Pipe.
+|MEC_PIPE2_RESET |18 |0x0 |Setting this bit will reset the RS64 processor thread 2 for the given ME and Pipe.
+|MEC_PIPE3_RESET |19 |0x0 |Setting this bit will reset the RS64 processor thread 3 for the given ME and Pipe.
+|MEC_PIPE0_ACTIVE |26 |0x0 |Setting this bit will make the RS64 processor thread 0 active. +
+The Active bit is connected to hard reset and resets to the 'in-active' state. +
+Default = 0.
+|MEC_PIPE1_ACTIVE |27 |0x0 |Setting this bit will make the RS64 processor thread 1 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state. +
+Default = 0.
+|MEC_PIPE2_ACTIVE |28 |0x0 |Setting this bit will make the RS64 processor thread 2 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state. +
+Default = 0.
+|MEC_PIPE3_ACTIVE |29 |0x0 |Setting this bit will make the RS64 processor thread 3 active.
+The Active bit is connected to hard reset and resets to the 'in-active' state. +
+Default = 0.
+|MEC_HALT |30 |0x1 |When set, the RS64's Instruction Fetch Unit will be 'halted'.
+Initialization needs to clear this bit after loading the microcode to 'unhalt the CPC.
+The Halt bit is connected to both the hard and soft resets and resets to the 'halted' state. Therefore, it must be also be cleared after a soft reset to initiate the CP. +
+Default = 1.
+|MEC_STEP +
+[.red]#(Access: W)# |31 |0x0 |Allows the CPC.MEC's RS64 to 'step' 1 instruction at a time with each write to CP_MEC_CNTL.MEC_STEP.
+|===
+
+=== Dequeue Message
+On receiving IDLE command from RLC, KIQ would program the CP_HQD_DEQUEUE_REQUEST register for all of active Compute queues.
+
+When the MEC receives the DeQueue Message, it should perform the dequeue operations on the selected queues and save the HQD register into MQD.
+
+[[KIQ-Sends-SaveInterrupt]]
+=== KIQ Sends SaveInterrupt 
+When KIQ Receives the SAVE command this should trigger a SaveInterrupt to all RS64 MEC pipes.
+
+. KIQ Execute the SAVE command.
+. For each MEC pipe(overall two pipes), KIQ Programs the CP_MEC_RS64_INTERRUPT = 0x100'0000 (bit[24]) to let the selected RS64 MEC pipe save its own state.
+. KIQ polls the CP_MEC_GP6_LO/HI registers for each MEC pipe. Once the value of these registers become 0x1, KIQ would program the CP_MEC_RS64_CNTL bits[29:26] to disable MEC pipes. After this, KIQ sets the mmCP_HQD_HQ_STATUS1's Command Complete Ack [31] = 0x8000_0000. 
+. KIQ starts polling mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD. 
+. RLC polls mmCP_HQD_HQ_STATUS1 registers for Command Done Ack [31] = 0x8000_0000 {COMMAND_DONE, DONE}. Once satisfied, RLC writes all mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD
+. When CP KIQ detects the mmCP_HQD_HQ_CONTROL1.CMD = NO_CMD, KIQ Writes CP_HQD_HQ_STATUS1 register with 0 to indicate VIRT/PG Command completion.
+
+=== RS64 MEC on Receiving SaveInterrupt
+On receiving SaveInterrupt from MES KIQ, RS64 MEC must save any state to memory before the KIQ halts the processor, which may need to be saved even after the previous steps from the SAVE command, like the dequeue requests. The following steps describe the handshake between each processor and KIQ:
+
+. MEC can write 0x1 to CP_MEC_GP0_LO/HI to indicate PG/VIRT SAVE state when resuming later, if needed.
+. MEC must store any data required for resuming later.
+. MEC to disable all interrupts. MEC writes 0x0 to CP_MEC_MIE_LO/HI.
+. MEC to invalidate L1 data cache.
+. MEC to clear the interrupt.
+. MEC writes 0x1 to CP_MEC_GP6_LO/HI CP_indicating MEC pipes are ready to be disabled. KIQ would poll these registers, once the value of these registers become 0x1, KIQ would program  the CP_MEC_RS64_CNTL bits[29:26] to disable MEC pipes. After this, KIQ should clear the registers CP_MEC_GP6_LO/HI. 
+. MEC execute a WFI instruction to enter into an idle state, waiting for KIQ to halt the processor.
+
+=== RS64 MEC on Resume
+When RS64 MEC executes the initialization code on engine unhalt, it can first check the CP_MEC_GP0_LO/HI registers. When its value is 1, the engine knows it is resuming from PG/VIRT SAVE STATE, and can perform any extra RESUME steps if needed. Otherwise it can execute fresh initialization sequences.
+
+== KIQ Scheduler Type-3 Packets
+KIQ Scheduler supports the following Type-3 PM4 Packets. The packet spec could be found from the doc “MI400 PM4 Packet Specification”.
+
+. COPY_DATA
+. INVALIDATE_TLBS
+. MAP_QUEUES
+. NOP
+. QUERY_STATUS
+. SET_RESOURCES
+. UNMAP_QUEUES
+. WAIT_REG_MEM
+. WRITE_DATA
+
+== MES RS64 General Purpose Register Usage
+MES processor has the following general purpose registers, and the usage of each register is also listed.
+
+[width="100%",options="header",]
+|===
+|Register Name |Per Pipe or Per Processor |Usage 
+|CP_MES_GP0_LO |One instance per pipe |PG/VIRT status and mret address 
+|CP_MES_GP0_HI |One instance per pipe |PG/VIRT status and mret address
+|CP_MES_GP1_LO |One instance per pipe |RdWrSelect on Halt Interrupt
+|CP_MES_GP1_HI |One instance per pipe |RdWrSelect on Halt Interrupt
+|CP_MES_GP2_LO |One instance per pipe |Stack Pointer during Halt Interrupt
+|CP_MES_GP2_HI |One instance per pipe |Stack Pointer during Halt Interrupt
+v|CP_MES_GP3_LO |One instance per pipe |[31:24]-Feature Version, [23:12]-API Version, [11:0]KIQ Version, or SCHD version
+|CP_MES_GP3_HI |One instance per pipe| 
+|CP_MES_GP4_LO |One instance per pipe| 
+|CP_MES_GP4_HI |One instance per pipe| 
+|CP_MES_GP5_LO |One instance per pipe |Handshake signal for MES unhalt operation. RLC needs poll this register after unhalt MES engine, once its value becomes 1, it then would continue with the next operation.
+|CP_MES_GP5_HI |One instance per pipe| 
+|CP_MES_GP6_LO |One instance per processor|
+|CP_MES_GP6_HI |One instance per processor| 
+|CP_MES_GP7_LO |One instance per processor |Handshake register between RLC and MES on warm boot
+|CP_MES_GP7_HI |One instance per processor| 
+|CP_MES_GP8_LO |One instance per processor|
+|CP_MES_GP8_HI |One instance per processor| 
+|CP_MES_GP9_LO |One instance per processor |backup of the CP_MES_CNTL register during Virtualization
+|CP_MES_GP9_HI |One instance per processor| 
+|===
+
+== Cooperative Scheduler
+
+=== Introduction
+There are 3 pieces of firmware in MI400 CP. They are HWS, KIQ and MEC. KMD team owns the former and PFO team owns the latter two. KIQ code and MEC code in MI400 come from GFX12 code base. Due to the architectural differences between MI300 CP FW and MI400 CP FW, the cooperative dispatch and the peripheral functionalities were redesigned. In addition, KMD team are scheduled to rollout Unified GPUSCH later in the program. This is expected have a big impact on the design on the cooperative dispatch.
+
+This section explains the background as well as the plan and the FW changes to enable support for cooperative dispatch in MI400.
+
+=== Background
+==== The role of HWS and KIQ in MI300 Cooperative Dispatch
+In MI300, HWS and KIQ are owned by PFO. Both FW manage queues in MEC1. However, HWS handles AQL workload which can be cooperative depending on the partition configuration and KIQ handles KCQ workload which is always non-cooperative. Hence, all HWS in an XCP are designed to work together, but KIQ does not.
+
+For cooperative dispatch to work correctly in MEC1, the setting of CP_HQD_ACTIVE by HWS must be done at the same time across XCC in the XCP. Similarly, the clearing of CP_HQD_ACTIVE must also be synchronized. Sync counter was introduced to facilitate this synchronization.
+
+==== GFX12 CP FW design
+
+.Simplified Interactions between KMD, MES and KIQ
+image:MI400_Control_MES_coop_image1.svg[]
+
+The diagram above illustrates the simplified interaction between KMD, HWS and KIQ in GFX12. KMD submits command packet to HWS ring buffer. These command packets include, by not limited to, the following:
+
+- SET_HW_RSRC
+- SCHEDULE_CONFIG
+- ADD_QUEUE
+- REMOVE_QUEUE
+- PERFORM_YIELD
+- RESUME
+- SUSPEND
+- RESET
+
+HWS will start scheduling and make scheduling decisions based on the command packet sent by the KMD. In turn, HWS will generate PM4 packets such as MAP_QUEUES and UNMAP_QUEUES in response to these scheduling decisions. KIQ reads these packets and handle the low-level programming accordingly. Packets KIQ handles include, but not limited to, the following:
+
+- SET_RESOURCES
+- MAP_QUEUES
+- UNMAP_QUEUES
+- QUEURY_STATUS
+- WRITE_DATA
+- COPY_DATA
+- WAIT_REG_MEM
+- INVALIDATE_TLBS
+
+In GFX12, HWS which is owned by KMD team will run on MES (MEID = 3) pipe 0. KIQ which is owned by PFO team will run on MES pipe 1.
+
+The current code base of this architecture does not support cooperative dispatch.
+
+4.3	Unified GPUSCH
+Unified GPUSCH was created to simplify the architecture for better performance and debuggability. Details are outlined in the following links:
+
+- link:https://confluence.amd.com/pages/viewpage.action?spaceKey=~dpartaps&title=Unified+GPUSCH+FW[Unified GPUSCH FW - Partap Singh Rana, Dhirendra - Confluence]
+- link:https://confluence.amd.com/pages/viewpage.action?spaceKey=SWKMD&title=GPU+HWS+Design+Documents[GPU HWS Design Documents - AMD SW KMD Team - Confluence]
+
+Please note that the design of Unified GPUSCH is still changing. The documentation above may not be the most up to date.
+
+The most important change of Unified GPUSCH related to cooperative dispatch is that there will not be any KIQ. Instead, most of the KIQ code will be converted to an API which HWS will call. For MI project, it means MES pipe 1 will be freed up.
+
+=== The Plan
+Since Unified GPUSCH will come in later part of the program, it is necessary to design something in the interim so that GC/DV can test cooperative dispatch in MEC FW. This code would, preferrable, be reused by the Unified GPUSCH as an API.
+The plan is to split the development into 2 stages. Stage 1 is the interim design when Unified GPUSCH is not ready for MI400. Stage 2 is when Unified GPUSCH is functional and with cooperative dispatch support.
+
+[[MES-stage-1]]
+==== Stage 1
+In this stage, we are following the architecture described in section 4.2. To add cooperative dispatch on top, KIQ would need to manage both cooperative workload and non-cooperative workload.
+
+.Cooperative workload handling in stage 1
+image:MI400_Control_MES_coop_image2.svg[]
+
+The figure above shows how the schedulers handle a cooperative workload. Each HWS in the XCP will generate the same PM4 packet and will submit it to its corresponding KIQ. SYNC_PROCESSING bit will be added to all the relevant PM4 packets to indicate if a KIQ must coordinate with the other KIQs in the XCP. KIQ must not modify the sync counter if SYNC_PROCESSINGis 0 to avoid putting it out-of-sync with the rest of the KIQs.
+
+===== PM4 Packet modification
+The following is a list of PM4 packet handler modifications to support cooperative dispatch
+
+====== QUERY_STATUS
+.Changes in QUERY_STATUS
+image:MI400_Control_MES_coop_image3.svg[]
+
+image:MI400_Control_MES_coop_image4.svg[]
+
+_Notes on QUERY_STATUS_
+
+. All KIQs in the XCP must synchronize in the beginning of this packet.
+. Only the primary XCC should process the packet.
+. All secondary XCC should wait till the primary XCC finishes and discards the packet.
+
+====== SET_RESOURCES
+.Changes in SET_RESOURCES
+image:MI400_Control_MES_coop_image5.svg[]
+
+_Notes on SET_RESOURCES_
+
+. All KIQs in the XCP must synchronize in the beginning of this packet
+
+====== MAP_QUEUES
+.Changes in MAP_QUEUES
+image:MI400_Control_MES_coop_image6.svg[]
+
+_Notes on MAP_QUEUES_
+
+. All KIQs in the XCP must synchronize in the beginning of this packet.
+. Sync counters need to be restored from MQD.
+. All KIQs in the XCP must synchronize before setting CP_HQD_ACTIVE. 
+. In cooperative dispatch, each user queue has NUM_XCC_IN_XCP number of MQD associated with it, one for each XCC in the XCP. These MQDs will be arranged in an array. The 0th element is the MQD for the XCC with VIRTUAL_XCC_ID = 0.
++
+Each HWS in the XCP will submit the same MAP_QUEUES to its corresponding KIQ. Hence, the KIQ needs to calculate its MQD base address base on VIRTUAL_XCC_ID and the size of MQD, namely, +
++
+b~XCCx~=b~PM4~+(v~XCCx~*s~MQD~), +
++
+where, +
++
+b~XCCx~ is the MQD base address of XCCx, +
+b~PM4~ is the MQD base address specified in the PM4 packet, +
+v~XCCx~ is VIRTUAL_XCC_ID of XCCx, and +
+s~MQD~ is the size of MQD. +
++
+Note that b~PM4~ is the MQD base address of the primary XCC.
+
+====== UNMAP_QUEUES
+.Changes in UNMAP_QUEUES
+image:MI400_Control_MES_coop_image7.svg[]
+
+_Notes on UNMAP_QUEUES_
+
+. All KIQs in the XCP must synchronize in the beginning of this packet.
+. All dequeue handlers must synchronize before clearing CP_HQD_ACTIVE.
+. Sync counters will need to be saved to MQD.
+
+==== Stage 2
+In this stage, Unified GPUSCH will be ready and with cooperative dispatch support. There will be no more KIQ and its code will be refactored into API calls Unified GPUSCH can use. The APIs take a pointer to a struct of bitfields of the corresponding PM4 as an argument. Hence, the coop bit in the PM4 packet outlined in xref:MES-stage-1[Stage 1] must be kept in this stage. Unified GPUSCH will be instantiated on both pipe 0 and pipe 1 of MES. Pipe 0 will management cooperative workload, pipe 1, non-cooperative one. The figure below shows how cooperative and non-cooperative workload are handled in stage 2.
+
+.Cooperative and non-cooperative workload handling in stage 2
+image:MI400_Control_MES_coop_image7.svg[]
+
+
+== References
+{blank}//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Feature_11_174_RS64_Graphics_Processor.docx +
+{blank}//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Feature11.045_CPC_RS64.docx +
+{blank}//gfxip/gfx11/doc/block/cp/Mes/GFX11_MES_RS64_Delta.docx +
+{blank}//gfxip/gfx11/doc/block/cp/MicroArchitectureFeatureSpecs/Navi3 MES Programming Guide.docx +
+{blank}//gfxip/gfx12/doc/block/cp/Firmware/Navi4x MES Programming Guide.docx +
+{blank}//gfxip/mi400/doc/block/cp/packets/mi400/cp_packets_mi400.pdf +
+{blank}//gfxip/mi400/doc/block/cp/cooperative_scheduler/MI400_cooperative_scheduler_design.docx
+
+

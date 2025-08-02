@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Untitled :: Programming Guide</title>
+    <meta name="generator" content="Antora 3.1.10">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+  </head>
+  <body class="article">
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../../..">Programming Guide</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search-field" class="field">
+          <input id="search-input" type="text" placeholder="Search the docs">
+        </div>
+      </div>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="Toggle main menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#">Home</a>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Products</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Product A</a>
+            <a class="navbar-item" href="#">Product B</a>
+            <a class="navbar-item" href="#">Product C</a>
+          </div>
+        </div>
+        <div class="navbar-item has-dropdown is-hoverable">
+          <a class="navbar-link" href="#">Services</a>
+          <div class="navbar-dropdown">
+            <a class="navbar-item" href="#">Service A</a>
+            <a class="navbar-item" href="#">Service B</a>
+            <a class="navbar-item" href="#">Service C</a>
+          </div>
+        </div>
+        <div class="navbar-item">
+          <span class="control">
+            <a class="button is-primary" href="#">Download</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="programming-guide" data-version="0.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="../index.html">Programming Guide</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="../index.html">Programming Guide</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../introduction.html">Introduction</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="../mi450-initialization-prog.html">Initialization</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Programming Guide</span>
+    <span class="version">0.1-beta.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="../index.html">Programming Guide</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="../index.html">0.1-beta.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="../index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+</nav>
+<div class="edit-this-page"><a href="file:///home/rmccrary/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/prog-guide/modules/memory/pages/mi450-gpuvm-prog.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc">
+<div class="sect2">
+<h3 id="_virtual_address_translation"><a class="anchor" href="#_virtual_address_translation"></a>Virtual Address Translation</h3>
+<div class="paragraph">
+<p>This chapter describes some of the basic programming necessary to set up the virtual address spaces accessible by the GPU.
+It does not necessarily cover all the detailed programming. The GPU supports two VM subsystems: 1) the driver managed AMD proprietary GPUVM
+and 2) the OS/HV-managed ATC/IOMMU. The focus of this chapter is on the GPUVM subsystem (or “VM”) and not to ATC/IOMMU.
+Please refer to AMD’s IOMMU spec and the PCISIG’s ATS spec for details on ATC/IOMMU.</p>
+</div>
+<div class="sect3">
+<h4 id="_register_spec"><a class="anchor" href="#_register_spec"></a>Register Spec</h4>
+<div class="paragraph">
+<p>The VM register definitions are found at this link: <a href="https://adcweb05.amd.com/navi52/regspec">Navi52 Online Register Spec (amd.com)</a>
+At this time, all obsolete registers have been removed. However, due to the increased time requirements to eliminate obsolete register fields and coordinate multiple rtl and testbench changes, many obsolete fields still exist in the spec. The text description for these fields will have the string OBSOLETE somewhere within the description. Please be careful not to use these fields or to expect any legacy behavior; in fact, they should be treated as reserved bits and left with their default values only. You should plan on these fields being removed by the time of the some future chip generation release.</p>
+</div>
+<div class="paragraph">
+<p><strong>In general, unless one has a desire to alter a specific behavior of the hardware with a programmable register setting, do not modify any field’s default value even if that was acceptable in previous chip generations. There have been numerous register changes in VML2, most overt but a few subtle. Debugging will be more difficult if one attempts to use values blindly from previous chips. This is especially the case with debug or performance emulation settings. Use masking operations where necessary to preserve the default values, and do not modify unless that is your stated intent.</strong></p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_translation_flow"><a class="anchor" href="#_translation_flow"></a>Translation Flow</h4>
+<div class="sect4">
+<h5 id="_basic_flows"><a class="anchor" href="#_basic_flows"></a>Basic Flows</h5>
+<div class="paragraph">
+<p>Requests from GC and MM clients go through virtual to physical memory translation. When a request comes into each layer, it looks first in a small Translation Lookaside Buffer (TLB). If the request hits in the L1 TLB, the translation can be performed immediately without additional work. If the request address misses in the L1 TLB, the request goes to the VML2 cache. If a hit occurs in the VMC L2 cache, the VML2 updates the L1 caches with the correct translated address and other page attributes. If the request misses in the L2 cache, the VML2 requests a “page table walk” of the VM page tables out in memory. The VML2 updates its cache upon the PTE fetch read return, and subsequently the L1 updates its TLB. Depending on SOC type, output of GPUVM translation … additional layers of translation occur. Ultimately, the “final” address is returned to the lower level UTC TLBs.</p>
+</div>
+<div class="paragraph">
+<p><span class="image"><img src="_images/mi450-gpuvm-prog-subsystem-image5.svg" alt="mi450-gpuvm-prog-subsystem-image5"></span></p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_address_translation_flow_chart"><a class="anchor" href="#_address_translation_flow_chart"></a>Address Translation Flow Chart</h5>
+<div class="paragraph">
+<p>The following flow-charts describe the process of forming a physical address through the GPUVM and ATC translation sub-systems. This chart is a crucial companion document to this programming guide. Two charts are available: 1) high-level flow and 2) detailed hardware flow (== the “gory” details)</p>
+</div>
+<div class="paragraph">
+<p><span class="image"><img src="_images/mi450-gpuvm-prog-VM-flows-image6.svg" alt="mi450-gpuvm-prog-VM-flows-image6"></span></p>
+</div>
+<div class="paragraph">
+<p><span class="image"><img src="_images/mi450-gpuvm-prog-ATC-FFBM-nHT-flow-image7.svg" alt="mi450-gpuvm-prog-ATC-FFBM-nHT-flow-image7"></span></p>
+</div>
+<div class="sect5">
+<h6 id="_address_types"><a class="anchor" href="#_address_types"></a>Address Types</h6>
+<div class="paragraph">
+<p>The following terminology is used to describe the various address types handled by the UTCL2. <strong><em>FB<em></strong> refers to addresses targeting a) local FB memory on a dGPU or b) the dedicated-to-the-GPU FB carveout region of memory on an APU (if applicable). While <strong>_SYSMEM</em></strong> refers to system “memory” directly visible to the CPU. On a dGPU, <strong>_SYSMEM_</em></strong> is “memory” accessed via PCIe – so, memory off the CPU or memory attached to a peer device (local FB on the peer dGPU itself). Often times, we describe the two memory pools as S==0 and S==1 memory. Earlier versions of GPUVM supported a PTE.S bit that meant just that. But, that’s not the case anymore (for PTEs anyway). That is, now certain encodings of the PTE.VSCT bits mean S==0 or S==1 – see row encodings table</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>GPUVA == GPU Virtual Address</p>
+</li>
+<li>
+<p>FB_GPA == Guest Physical Address targeting FB carveout</p>
+</li>
+<li>
+<p>FB_SPA == System/Real/final Physical Address targeting FB carveout</p>
+</li>
+<li>
+<p>SYSMEM_GVA == Guest Virtual Address targeting SYSMEM – aka IOMMUv2 with PASID</p>
+</li>
+<li>
+<p>SYSMEM_GPA== Guest Physical Address targeting SYSMEM</p>
+</li>
+<li>
+<p>SYSMEM_SPA== System Physical Address targeting SYSMEM</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Notes:
+* SYSMEM == not FB carveout (so for dGPU, CPU DRAM or p2p device memory)
+* \{FB, SYSMEM}_SPA == \{FB, SYSMEM}_GPA, if host layer translation is OFF
+* Host translation layer == FFBM for FB carveout (only applies to VFs) + IOMMUv1 (aka host)</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_routing_info"><a class="anchor" href="#_routing_info"></a>Routing Info</h6>
+<div class="paragraph">
+<p>The UTCL2 returns a translation with the PA and page attributes – e.g. read + write permissions, comp_en bits … On top of this info, the UTCL2 returns 2b of routing info – i.e. IO + SPA bits. These bits are typically used to determine which VCs to use on DF.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>IO/SPA == 0/0 == local DRAM // uses DF.VC4</p>
+</li>
+<li>
+<p>IO/SPA == 0/1 == remote DRAM // uses DF.VC7</p>
+</li>
+<li>
+<p>IO/SPA == 1/0 == PCIe with SYSMEM_GPA // uses DF.\{VC2 + VC3}</p>
+</li>
+<li>
+<p>IO/SPA == 1/1 == PCIe with SYSMEM_SPA // same as 1/0</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_big_picture_translation_flow"><a class="anchor" href="#_big_picture_translation_flow"></a>Big Picture Translation Flow</h4>
+<div class="paragraph">
+<p>The GPUVM block is just one part of the GPU’s translation subsystem often referred to as the UTC subsystem. The subsystem consists of a hierarchy of UTCs – client UTCL0s, per-SE UTCL1s and the UTCL2 – with the UTCL2 supporting an ATCL2 (== part of the ATC/IOMMU virtual memory subsystem) and FFBM (== provides host layer translation for VF* accesses to FB in SR-IOV mode).</p>
+</div>
+<div class="paragraph">
+<p>The GPU deals in gpu virtual addresses (GPUVA). VAs must be translated into PAs before they can be used to access memory. The UTC subsystem’s function is to perform the translation. Clients presents the UTC with a \{GPUVA, VMID, VF/VFID, GPA_mode} and the UTCL2 responds with a PA, page info &amp; routing bits.</p>
+</div>
+<div class="paragraph">
+<p>VMID == Virtual Memory ID. VMID essentially defines the VA map.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VMID0 is special – it’s the “system context”. VMID0 exposes a virtual address map with a FB, AGP, p2p apertures and a GART (== GPUVM) range. VMID0 accesses targeting the FB aperture (as defined by FB_BASE/FB_TOP) are modified such that addr_out == (addr_in – FB_BASE) + FB_OFFSET where FB_OFFSET represents the physical location of the FB carve-out in DRAM. Accesses to the FB aperture are defined to have an “S” bit of 0.  VMID0 accesses thru the GART are returned a PA + S, C … bits from the page table PTEs. If targeting FB carve-out (PTE.“S”=0), the addresses in the PTE are pre-adjusted by software to the physical location of FB carve-out, meaning FB_OFFSET is taken into account.</p>
+</li>
+<li>
+<p>VMID1-15 presents a simple VA map with a single translation range that goes thru GPUVM.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>VF/VFID[] == Function ID with VF==PF(0) vs. VF(1) and VFID[]==VFi. VF/VFID[] are used in SR-IOV mode to indicate the active function</p>
+</div>
+<div class="paragraph">
+<p>GPA_mode == translation mode. Address is of type:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>GPA_mode == 0 == GPUVA</p>
+</li>
+<li>
+<p>GPA_mode == 1 == SYSMEM_GPA // bypass GPUVM layer, S==1</p>
+</li>
+<li>
+<p>GPA_mode == 2 == FB_GPA // bypasses GPUVM layer, S==0</p>
+</li>
+<li>
+<p>GPA_mode == 3 == *_SPA // a final address + IO/SPA==0/0, used for secure ucode fetches</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>After a 1<sup>st</sup> pass thru the UTCL2’s GPUVM function, a translation request may either be complete or it may need further translation - e.g. by the FFBM, for VFs to “S==0” memory <strong><span class="underline">or</span></strong> by the ATC, for accesses to “S==1” memory. For S==1 with ATC enabled, two use cases exist – 1) SVM (aka IOMMUv2 with PASID) and 2) system virtualization (aka VBS, IOMMUv1). Whatever the case, once the final physical address is available, a few post-processing steps happen …</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Page reconciliation – final page size is determined which is a function of \{GPA, SPA, gpa_size, spa_size}</p>
+</li>
+<li>
+<p>Page attribute merging – e.g. read permissions == GPUVM PTE.r &amp;&amp; ATC/IOMMU PTE.r</p>
+</li>
+<li>
+<p>Routing Info calculations – IO/SPA bits are determined – i.e. access is local DRAM or xGMI connected remote DRAM or PCIe</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><span class="image"><img src="_images/mi450-gpuvm-prog-image1.svg" alt="mi450-gpuvm-prog-image1"></span></p>
+</div>
+<div class="sect4">
+<h5 id="_l2_vmids_aka_context_domains"><a class="anchor" href="#_l2_vmids_aka_context_domains"></a>L2 VMIDs (aka context domains)</h5>
+<div class="paragraph">
+<p>GPUVM supports 16 simultaneously active page tables, each selected via an assigned VMID. VMID==0 (aka the “system context”) has special properties dependent upon the current state of the ADVANCED_DRIVER_MODEL mode. All L1 and L2 caches incorporate the VMID as part of the cache tag and will only allow a hit when the VMID and all other necessary properties match. The “VMID VA Address Map” tab of the “GFX10 GPUVM ATC Flow.vsd” flow chart describes special properties of VMID==0.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gpu_virtualization_l2_pf_vfids_aka_physical_function_virtual_functions"><a class="anchor" href="#_gpu_virtualization_l2_pf_vfids_aka_physical_function_virtual_functions"></a>GPU Virtualization: L2 PF &amp; VFIDs (aka physical-function &amp; virtual-functions)</h5>
+<div class="paragraph">
+<p>GPUVM supports N simultaneously active VFIDs (virtual-functions) and a simultaneously active PF (physical-function), each with access to its own set of 16 VMIDs.</p>
+</div>
+<div class="paragraph">
+<p>Context-specific GPUVML2 registers have been fully-virtualized with individual copies per VFs and PF. These virtualized registers only appear in the register-space once but there are N+1 indirect copies in the underlying hardware that are indexed by the actual \{VF,VFID[]} attribute of the register access request.</p>
+</div>
+<div class="paragraph">
+<p>Accordingly, the GPUVML2 request pipelines and caches are \{VF, VFID[]} aware so the appropriate virtualized register setting is applied on a per-request basis.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MI4xx supports 1 VF per-XCD in all modes. And with 8 XCDs, that’s 1 PF + 8 VFs total. MI4xx <strong>only</strong> supports spatial partitioning.</p>
+</li>
+<li>
+<p>AT0 - Supports spatial partitioning (up to 4 partitions). Supports temporal partitioning (up to 48 or 63 depending on available memory e.x. 1 GB per VF partition)</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_legacy_vml1_programming"><a class="anchor" href="#_legacy_vml1_programming"></a>Legacy VML1 Programming</h4>
+<div class="paragraph">
+<p>As of GFX9 and starting with Navi4x MMHUB, all legacy VML1 registers and aperture-checks to the GPUVML2 hardware. However, the corresponding registers still contain “L1” in their names.</p>
+</div>
+<div class="paragraph">
+<p>The same registers are also used in the MMHUB (separate copies at different register offsets).</p>
+</div>
+<div class="sect4">
+<h5 id="_context0_system_aperture_control"><a class="anchor" href="#_context0_system_aperture_control"></a>Context0 System Aperture Control</h5>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+These registers are also used in the UTCL2 router for top-level control of the aperture flow logic per group.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>The driver should program the system-aperture controls as follows:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL .ENABLE_L1_TLB=1</p>
+</li>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL.SYSTEM_ACCESS_MODE=3</p>
+</li>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL.ENABLE_ADVANCED_DRIVER_MODEL=1</p>
+</li>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL.ENABLE_L1_FRAGMENT_PROCESSING=1</p>
+</li>
+<li>
+<p>MC_VM_SYSTEM_APERTURE_[LOW|HIGH]_ADDR = &lt;desired location in context0 <span class="underline">virtual</span> address space&gt;</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Typically surrounds FB, AGP, legacy P2P hole.
+:!internal:</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The VIRT_TYPE of each register indicates the class of virtualization controls it offers. A VIRT_TYPE of “PFVF_COPY” means that each register is sensitive to the \{VF,VFID[]} of the operation used to read or write that register, and the processing of any request with a given \{VF,VFID[]} value associated with it will use only one of the 1+N values stored at that register address. A VIRT_TYPE of “PF_ONLY” means that only the physical function can update this register, and not any arbitrary virtual functions; there is one global value shared among the physical function and virtual function operations. A VIRT_TYPE of “HV_ONLY” means that only the hypervisor can update this register; again, one global value is shared among the physical and all virtual functions. There are currently no registers with a VIRT_TYPE of “PFVF” in VM; if they existed, these registers would have to be saved and restored on virtual function world switch operations. With the exception of SPM counters, there are no other registers in VM that need save/restore on virtualization world switches. The final type is “PSP_ONLY” for registers requiring elevated security properties – e.g. the common PSP-only “dummy” page address.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_context0_frame_buffer_aperture_control"><a class="anchor" href="#_context0_frame_buffer_aperture_control"></a>Context0 Frame-Buffer Aperture Control</h5>
+<div class="paragraph">
+<p>The FB aperture is programmed by VBIOS after memory detection.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MC_VM_FB_LOCATION_[BASE|TOP] = &lt;desired location in context0 <span class="underline">virtual</span> address space&gt;</p>
+</li>
+<li>
+<p>MC_VM_FB_OFFSET = &lt;starting address in physical address space&gt;</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Typically 0 in dGPU. BIOS assigned in APU (carve-out/UMA architecture)</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>MC_VM_LOCAL_HBM_ADDRESS[START|END] = &lt;location in physical address space&gt;</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Same size as FB_LOCATION. Same starting address as FB_OFFSET</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The legacy aperture registers (FB_LOCATION*, AGP* …) are available only to VMID==0 when ADVANCED_DRIVER_MODEL is enabled, but potentially applicable to any VMID when ADVANCED_DRIVER_MODEL is disabled. One can close FB/AGP aperture by programming aperture TOP address &lt; BASE/BOT address.</p>
+</div>
+<div class="sect5">
+<h6 id="_fb_apertures_under_gpu_virtualization"><a class="anchor" href="#_fb_apertures_under_gpu_virtualization"></a>FB Apertures under GPU Virtualization</h6>
+<div class="paragraph">
+<p>There are additional size/offset settings designed for use with virtualization enabled. They allow separate definitions for the address ranges available for each virtual function (does not apply to physical function). There are N registers, each with the following register format, designated 0 .. N-1, one for each virtual function. Each register contains a size field and an offset field. The offset field is added to the physical offset (MC_VM_FB_OFFSET) value while the size field defines a non-inclusive range with a minimum size of 0. These registers logically reside in the GPU-IOV capability register set that exist in the dGPU’s PCIe config space.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_fb_apertures_xgmi"><a class="anchor" href="#_fb_apertures_xgmi"></a>FB Apertures xGMI</h6>
+<div class="paragraph">
+<p>Add a section on xGMI programming.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>PF_FB_OFFSET</p>
+</li>
+<li>
+<p>PF_LFB_SIZE</p>
+</li>
+<li>
+<p>PF_LFB_REGIONS</p>
+</li>
+<li>
+<p>PF_LFB_MAX_REGIONS</p>
+</li>
+<li>
+<p>SYSTEM_APERTURE // new for MI300</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_context0_agp_aperture_control"><a class="anchor" href="#_context0_agp_aperture_control"></a>Context0 AGP Aperture Control</h5>
+<div class="paragraph">
+<p>AGP aperture is programmed by VBIOS.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MC_VM_AGP_[BOT|TOP] = &lt;desired location in context0 <span class="underline">virtual</span> address space&gt;</p>
+</li>
+<li>
+<p>MC_VM_AGP_BASE = &lt;starting address in physical address space&gt;</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gpuvml2_programming"><a class="anchor" href="#_gpuvml2_programming"></a>GPUVML2 Programming</h4>
+<div class="sect4">
+<h5 id="_general_l2_controls"><a class="anchor" href="#_general_l2_controls"></a>General L2 Controls</h5>
+<div class="paragraph">
+<p>The following registers need to be programmed for correct operation:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VM_L2_CNTL.ENABLE_L2_CACHE=1</p>
+</li>
+<li>
+<p>VM_CONTEXT[0-15]_CNTL. ENABLE_CONTEXT=1</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The L2_PTE_CACHE_ADDR_MODE controls how a logical address is mapped to a given row (or index) in one of the pte caches. Given LOG2_NUM_CACHE_ROWS, which varies for each pte cache, the implementation is
+No Xor, cache index = logi_page_addr[1*LOG2_NUM_CACHE_ROWS-1:0] Xor Mode 1, cache index = logi_page_addr[2*LOG2_NUM_CACHE_ROWS-1:1*LOG2_NUM_CACHE_ROWS] ^ logi_oage_addr[1*LOG2_NUM_CACHE_ROWS-1:0]
+Xor Mode 2, cache index = logi_page_addr[3*LOG2_NUM_CACHE_ROWS-1:2*LOG2_NUM_CACHE_ROWS] ^ logi_page_addr[2*LOG2_NUM_CACHE_ROWS-1:1*LOG2_NUM_CACHE_ROWS] ^ logi_page_addr[1*LOG2_NUM_CACHE_ROWS-1:0]</p>
+</div>
+<div class="paragraph">
+<p>The “logi_page_addr” term is VA[TOP-1:log2(native_page_size)] and rebased starting with bit 0.
+This value may need to be tuned post-silicon to get the best performance in a given situation. The higher order modes have more meaning as the working set grows larger. The default is “no xor”.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_multi_level_page_tables"><a class="anchor" href="#_multi_level_page_tables"></a>Multi-Level Page Tables</h5>
+<div class="paragraph">
+<p>The following register determines the number of levels in a context’s page-tables:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VM_CONTEXT[0-15]_CNTL.PAGE_TABLE_DEPTH = \{0=1-level (flat), 1=2-level, 2=3-level, 3=4-level}
+MI4xx supports a 57b VA + 52b PA which means the addition of a 5<sup>th</sup> level.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_page_table_base_address"><a class="anchor" href="#_page_table_base_address"></a>Page-Table Base Address</h5>
+<div class="paragraph">
+<p>The following register locates the base-level of the page-tables directory in memory.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VM_CONTEXT[0-15]<em>PAGE_TABLE_BASE_ADDR.PAGE_DIRECTORY_ENTRY</em>[LO|HI]32</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>CONTEXT*_PAGE_TABLE* register has the same format as in-memory PDEs, including a (relatively new addition) PDE.V bit.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_context_page_table_start_end_virtual_address"><a class="anchor" href="#_context_page_table_start_end_virtual_address"></a>Context Page Table START / END Virtual Address</h5>
+<div class="paragraph">
+<p>The VM_CONTEXT[0-15]<em>PAGE_TABLE</em>[START|END_ADDR_[LO|HI]32 registers specify the logical address range of the virtual space at 4KB granularity. Note especially that the alignment requirements for the START_ADDR register become more restrictive with deeper page tables and with larger maximum fragment sizes. In fact, for a four-level page table that covers the entire 48-bit logical address space, the only valid START_ADDR is 0. MI400 support a 57b VA so 5-levels.</p>
+</div>
+<div class="paragraph">
+<p>The following registers control the VM behavior:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MC_PSP_VM_SECURE.FORCE_L1_TRANSLATION</p>
+<div class="literalblock">
+<div class="content">
+<pre>1 = all VMIDs receive full translation
+0 = behavior is controlled by register fields below</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The description below assumes that MC_PSP_VM_SECURE.FORCE_L1_TRANSLATION = 0 (off)</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL</p>
+<div class="ulist">
+<ul>
+<li>
+<p>ENABLE_L1_TLB == 0. All TLBs will bypass translation no matter what the other settings ; however, they will be compared against the legacy VM_FB_LOCATION and VM_AGP_* apertures.</p>
+</li>
+<li>
+<p>(ENABLE_L1_TLB == 1) &amp;&amp; (ENABLE_ADVANCED_DRIVER_MODEL == 0). All TLBs act like the legacy system vmid0 (GART) with translation enabled, in that they look at the system aperture, access mode and unmapped access mode settings to determine whether to translate or not.</p>
+</li>
+<li>
+<p>(ENABLE_L1_TLB == 1) &amp;&amp; (ENABLE_ADVANCED_DRIVER_MODEL == 1). Only system VMID0 is special (uses system aperture/access mode/unmapped access mode settings) but all other VMIDs will always translate.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>MC_VM_MX_L1_TLB_CNTL.ENABLE_L1_FRAGMENT_PROCESSING. Tells the TLB whether to use flexible page size information in the Page Table Entry (PTE). When “off” it treats all PTEs as referring to only 4k pages. We will want this “on.”</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_l2_smallk_vs_bigk_cache_usage_and_programming"><a class="anchor" href="#_l2_smallk_vs_bigk_cache_usage_and_programming"></a>L2 SmallK vs BigK Cache Usage and Programming</h5>
+<div class="paragraph">
+<p>The VML2 cache supports a so-called “SmallK” and “BigK” cache banks, where the BigK and SmallK fragment size are determined by programmable registers. The BigK TLB is generally larger than the SmallK TLB. Programmable TLB page sizes allow software to choose what’s best for the SOC – e.g. dGPU == larger bigK is used for 256KB pages vs. APU larger bigK TLB is used for 4KB pages. The programmable TLB page size is often referred to as the “native” page size of the TLB. It’s the value used by the hardware to do addressing for lookups + updates to the TLB. On dGPUs, it typical to see a 256KB “native” page size setting on the BigK TLB and a 4KB “native” page size on the SmallK TLB.</p>
+</div>
+<div class="paragraph">
+<p>PTEs support a fragment field. If a power-of-two # of native-sized pages are physically contiguous, software can use the PTE fragment field to specify a larger page. Example: “native” size of the BigK is 64KB and 2 64KB pages are contiguous. The PTE fragment will indicate a 128KB page. Responses returned to clients of the UTCL2 see this as a 128KB page but within the GPUVML2, in terms of storage/lookups/updates, these are 2 “native” pages.</p>
+</div>
+<div class="paragraph">
+<p>These hardware modules are configurable per SOC to support different sizes. The caches are generally 2-way set-associative. One major change from previous generations is that the BigK cache now has 8-PTE cache lines instead of the single PTE cache lines of the past. As such, the rules used for designating the target cache for just-read cache lines from memory has changed. Starting in PI, the decision of where to store PTE cachelines is based on the native page size of the ptes in that cache line. The SmallK cache can only store cache lines where the PTEs all represent a SmallK memory footprint. Similarly, the BigK cache can only store cache lines where all PTEs represent a memory footprint with the same BigK fragment size. The per-PTE fragment size field is no longer used to determine storage for cache lines; it retains a primary use in the L1 PTE caches. The PTE fragment size MUST be &gt;= PTE native page size. Since the TLBs store 8 PTEs per-cache, the ratio of BigK : SmallK “native” page size can’t be smaller than 8:1 – e.g. 64KB : 8KB is allowed, 64KB : 16KB is illegal.</p>
+</div>
+<div class="paragraph">
+<p>At this time, any PTE cache lines from memory with native page sizes other than smallK or the BigK fragment size will not be stored in any L2 caches. Oddly sized PTEs can be returned to the L1s but cannot be stored locally in the L2 caches. The page table walker does have the ability to generate BigK cache lines from PDE0s, PDE1s or PDE2s with the P(te) bit set. Thus, one must be ever mindful when attempting to use PTEs with other than smallK or the designated BigK fragment size.</p>
+</div>
+<div class="paragraph">
+<p>The default bigK cache fragment size is set to 0==4K. Programming this value to 0 will disable the use of any smallK PTE caches and force the use of the bigK cache space instead. Most of the verification effort has centered on the bigK fragment size being set to 5 == 256KB and this register field should be programmed accordingly. Use any other value only with great consideration. 256KB is typical client dGPUs while MI* is generally 2MB pages.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VM_L2_CNTL3.L2_CACHE_BIGK_FRAGMENT_SIZE = &lt; 4KB * 2^(field)&gt;</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Typically same as the minimum <span class="underline">non-4k</span> flexible page size used in the VM page tables. (i.e. 4 == 64KB)</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>VM_L2_CNTL3.BANK_SELECT = &lt;bigk-fragment-size&gt;+3</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>The programming of this field has changed from the past</strong>. It should be programmed with the largest native page size stored in 4k/bigk caches + 3. This reflects the fact that there are 8 ptes in a cache line and log2(8) == 3. Under most expected circumstances, with bigk fragment size == 4, this field should be programmed with 7.</p>
+</li>
+</ol>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The SmallK and BigK caches follow certain “cacheability” rules in order to decide when to store PTEs in the cache. The default behavior is that at least one of the PTEs in an over-fetched cache-line has to have one of the V(alid), S(ystem) or T(iled) bits set in order to be cached, but also the (translate)F(urther) bit must NOT be set. VM_DEBUG[17], when set, applies this rule to the PTE that was actually hit by the originating translation request (legacy behavior). There are additional rules that control when to convert certain hit ptes into misses that need further processing in the page table walker. If invalid PTEs are hit in the cache, they do not inherently cause a miss, instead they are treated as hits after which they will generate a fault in the fault unit. At this time, if a RWX permission failure is detected for a PTE cache lookup for any of VST ptes, these are treated as misses instead and will generate an additional page table walk.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_invalidations"><a class="anchor" href="#_invalidations"></a>Invalidations</h5>
+<div class="sect5">
+<h6 id="_per_engine_invalidation_requestresponse_pairs"><a class="anchor" href="#_per_engine_invalidation_requestresponse_pairs"></a>Per-Engine Invalidation Request/Response Pairs</h6>
+<div class="paragraph">
+<p>These registers are used to invalidate translation information (PTEs) cached on the chip for the specific VMID:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>VM_INVALIDATE_ENG[0-17]_REQUEST.PER_VMID_INVALIDATE_REQ[15:0]</p>
+</li>
+<li>
+<p>VM_ INVALIDATE_ENG[0-17]_RESPONSE.PER_VMID_INVALIDATE_ACK[15:0]</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>There are 18 sets of INVALIDATE_ENG* REQ/ACK register pairs to allow simultaneous invalidate requests from different sources/engines. (HOST, CP, RLC, etc.) Note that they are not only enumerated by engine number, but since these are virtualized registers, each \{VF/VFID[]} combination essentially acts as a separate requestor. There exists the ability to invalidate more than one VMID at a time, but only one \{VF,VFID[]} combination can be invalidated per command register set.</p>
+</div>
+<div class="paragraph">
+<p>Recommended best practice for using GRBM based invalidations …</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>SW/FW acquires SEM (optional if the same eng/vf/vfid entry is dedicated to only one source)</p>
+</li>
+<li>
+<p>Write to GC/MMVM_invalidate_eng[0-17]_addr_range_lo2/hi32 register</p>
+</li>
+<li>
+<p>Write to GC/MMVM_invalidate_eng[0-17]_req register</p>
+</li>
+<li>
+<p>Poll for GC/MMVM_invalidate_eng[0-17]_ack.</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>PER_VMID_INVALIDATE_ACK =  GC/MMVM_invalidate_eng[0-17]_req.PER_VMID_INVALIDATE_REQ</p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>After ack received, release SEM if step1 if applicable</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Note:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Failure to read back/poll on GC/MMVM_invalidate_eng[0-17]_ack can result in stale cache entry consumption, and will cause UTCL2 to always report busy. This will essentially disable corresponding PMM features.</p>
+</li>
+<li>
+<p>Failure to release SEM, if used, will also keep UTCL2 busy, and disable any corresponding PMM features.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Under normal operating conditions, only one software or firmware resource manager should be accessing any one eng/vf/vfid combination. As the real invalidation logic can only process one invalidation request at a time, it has a 2-level arbitration scheme to sequentially share the real invalidation hardware among all requestors. If it becomes necessary for more than one software/firmware resource manager to use the same eng/vf/vfid entry, there are SEM registers available to facilitate cooperative sharing; these semaphores have no true locking capability, they still depend on the good behavior of any competing requestors.</p>
+</div>
+<div class="paragraph">
+<p>It is doubly REQUIRED for an engine owner to poll the ENG_ACK register until it has completed, and the VMIDS field matches that of the original REQ command (it was a requirement before this time too, but fewer bad chip-level effects could occur). As such it should poll until completion and then no more. The busy will go off and the invalidation block will be a candidate for power gating.
+As of Navi4x/MI400, GPUVM is required to signal RLC of pending invalidations (regardless of the source, regardless of the type) and only proceed with the invalidate cmd once granted permission (with permission granted meaning, RLC has enabled GC clocks). So software WARs used by previous gen SOCs is no longer needed.
+Users of the ADDR_RANGE registers should set the S_BIT field and all bits in the LOGI_PAGE_ADDR_RANGE field to 1 in order to invalidate all addresses. The default values will only invalidate one 4kb page at logical address 0.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_sdma_high_speed_invalidations_aka_tlbis"><a class="anchor" href="#_sdma_high_speed_invalidations_aka_tlbis"></a>SDMA High-Speed Invalidations – aka TLBi’s</h6>
+<div class="paragraph">
+<p>Depending on the chip, there also exist up to two hardware FIFOs for exclusive use by SDMA0 and SDMA1. The format of the invalidation commands is exactly that specified by the ENG_REQ, ENG_ADDR_RANGE_LO32 and ENG_ADDR_RANGE_HI32 registers, except that the MSBs of the ENG_ADDR_RANGE_HI32 are occupied by \{VF,VFID[4:0]}. There is also an attached &lt;tag&gt; value which is acked back to the writer of the FIFO when the associated invalidation is finished.
+A special control register provides some ability to manage how register-based and sdma-fifo-based requests are mixed together for processing.</p>
+</div>
+<div class="paragraph">
+<p>The invalidation processing arena has been redesigned for the NV family. Instead of processing only one invalidation request at a time, up to 64 different invalidations may be in flight at any given time. Up to 16 requests may be outstanding to utcl0/utcl1 TLBs at any given time. The performance goal is to be able to process TLBi high-speed invalidation requests at a rate of 1 every 32 cycles. There’s <span class="line-through">are two</span> an optional processing steps which may incur unexpected delays – ATCL2 flush requests <span class="line-through">and logging of invalidation requests</span>. For optimal control, those options should only be issued via the register-based commands, and limits should be put in place to allow no more than 48 such commands at any time. That will allow the remaining 16 requests to be available for full-speed invalidation processing in the utcl0/utcl1 TLBs.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_invalidate_types"><a class="anchor" href="#_invalidate_types"></a>Invalidate Types</h6>
+<div class="paragraph">
+<p>GPUVM supports several invalidate types (aka FLUSH_TYPE). The types differ in the paths they use to execute an invalidate (e.g. direct to UTCL1s vs. via CP) and the impact of the invalidate (e.g. lightweight/TLB only vs. heavyweight/TLB + data caches vs. invalidate for page ownership changes, for Confidential Computing).</p>
+</div>
+<div class="paragraph">
+<p>Refer to: //hubip/hubs5/doc/architecture/utcl2/GFX13_UTC_Invalidation_Types.xlsx</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_invalidation_rules"><a class="anchor" href="#_invalidation_rules"></a>Invalidation “rules”</h6>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>As long as they are not using pde.p=1 pdes and they are not invalidating the pde contents, then they can go all the way down to 4kb or what ever for the addr range.   We have those pde2/pde1/pde0 flags to say whether to invalidate the individual pde caches.</p>
+</li>
+<li>
+<p>But if they are using pde.p=1 pdes AND are invalidating the pde contents, then they need to set the addr range to the entire footprint of that pde.p=1 (which can be 4 or more  64kb pte cachelines even for pde0s).   They also need to invalidate the pde cache containing the changing pde.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_page_table_components"><a class="anchor" href="#_page_table_components"></a>Page Table Components</h4>
+<div class="paragraph">
+<p>The virtual memory page-translation mechanism enables system software to create separate address spaces for each process or application. These address spaces are known as virtual address spaces. System software uses the paging mechanism to selectively map individual pages of physical memory into the virtual address space using a set of hierarchical multi-level address-translation tables known collectively as page tables. There are two types of blocks in these tables:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Page Directory Block (PDB)</p>
+</li>
+<li>
+<p>Page Table Block (PTB)</p>
+<div class="paragraph">
+<p>Within these types of blocks, there are two types of entries:</p>
+</div>
+</li>
+<li>
+<p>Page Directory Entry (PDE) in a PDB</p>
+</li>
+<li>
+<p>Page Table Entry (PTE) in a PTB</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A page table is constructed of a certain number of levels, with page table blocks always at the bottom-most level, and page directory blocks at every level above that.</p>
+</div>
+<div class="sect4">
+<h5 id="_gpuvm_pdepte_definition"><a class="anchor" href="#_gpuvm_pdepte_definition"></a>GPUVM PDE/PTE Definition</h5>
+<div class="paragraph">
+<p>Link to the visio file that describes the PDE/PTE fields supported in our GPUVM page table entries. These fields not only supply the translated page address (PA) and page size (FRAGMENT) but also provide various other page attributes – e.g. R/W/X permissions, etc.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>//hubip/hubs5/doc/architecture/utcl2/GFX13_GPUVM_PDE_PTE_Formats.vsdx</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Link to the word doc that specifies the PTE.VSCT row encodings</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>///hubip/hubs5/doc/architecture/utcl2/GFX13_GPUVM_PTE_Row_Definitions.docx</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_page_directory_block_pdb"><a class="anchor" href="#_page_directory_block_pdb"></a>Page Directory Block (PDB)</h5>
+<div class="paragraph">
+<p>A PDB is composed of a set of 64-bit Page Directory Entries (PDEs). Intermediate PDBs (not the topmost PDB) have at most 512 PDEs; that is, they occupy at most a single aligned 4kb page of memory. The topmost PDB can be as small or as large as necessary to represent the desired virtual address space; it is possible for the topmost PDB to occupy more than a single 4kb page of memory, but the component pages must be adjacent. Each PDE points to the physical base address of a cache line of either 8 PDEs or 8 PTEs, depending upon its position in the page table hierarchy.</p>
+</div>
+<div class="paragraph">
+<p>For naming purposes in code and register documentation, the PDE levels are further described as follows:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>PAGE_TABLE_BASE_ADDR (register) – points to the start of page tables in memory (to PDE2s)</p>
+</li>
+<li>
+<p>PDE2 - points to a starting cache line of 8 PDE1s</p>
+</li>
+<li>
+<p>PDE1 - points to a starting cache line of 8 PDE0s</p>
+</li>
+<li>
+<p>PDE0 - points to a starting cache line of 8 PTEs</p>
+</li>
+</ul>
+</div>
+<div class="sect5">
+<h6 id="_pde_block_fragment_size_bits"><a class="anchor" href="#_pde_block_fragment_size_bits"></a>PDE Block Fragment Size bits</h6>
+<div class="paragraph">
+<p>Specifies the “native” back size of entries in the next level PDE/PTE block – e.g. PDE0.BFS=0x4 for a 2MB PDE0 means that the PTE block is made up of 32 x 64KB PTEs. If consecutive 64KB PTEs point to a larger contiguous *GPA range, the 64KB PTE’s Fragment can be used to specify a larger page – e.g. Frag==0x6==256KB page</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_v_bit"><a class="anchor" href="#_pde_v_bit"></a>PDE V bit</h6>
+<div class="paragraph">
+<p>The <strong>V</strong>(alid) bit is unchanged from VI.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_s_and_c_bits"><a class="anchor" href="#_pde_s_and_c_bits"></a>PDE S and C bits</h6>
+<div class="paragraph">
+<p>Defines if PDE is valid and if walking, whether page walker memory reads are to FB (S==0) or System (S==1) memory and snooped (C==1) or non-snooped (C==0). The <strong>S</strong>(ystem) and <strong>C</strong>(oherent/snoop) bits are new to PDEs in SOC15 and have effect only if VM_L2_CNTL4. VMC_TAP_(PDE|PTE)_REQUEST_PHYSICAL is enabled. <span class="line-through">Note that the PDE.S(ystem) bit is only used in GC_UTCL2 (GFXHUB) and</span> <span class="line-through">not used or has no effect in MM_UTCL2 (MMHUB).</span> The PTE_REQUEST_PHYSICAL setting is used for fetching PTEs, and the PDE_REQUEST_PHYSICAL bit is used when fetching PDEs. The attributes apply to the fetched data with address calculated from the PDE, and allows the fetched data to be stored in different memory spaces (local vs system, +/- snoop). The S and C bits normally come from a PDE, but can come from a BASE register as well (which has the same format as a PDE). The default *REQUEST_PHYSICAL value is 1 for “enabled”.</p>
+</div>
+<div class="paragraph">
+<p>The GC/TCIR and MM/AXI4 interfaces generate different request attributes (space,io/system,snoop) when given these parameters.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. GC TCIR signals</caption>
+<colgroup>
+<col style="width: 21%;">
+<col style="width: 8%;">
+<col style="width: 6%;">
+<col style="width: 7%;">
+<col style="width: 58%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">REQUEST_PHYSICAL</th>
+<th class="tableblock halign-left valign-top">Space</th>
+<th class="tableblock halign-left valign-top">IO</th>
+<th class="tableblock halign-left valign-top">Snoop</th>
+<th class="tableblock halign-left valign-top">Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0=GPA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Local memory (not PCIe). Means either FB (carveout) or system in RV1 (not ATHUB&#8594;IOHUB). Means local HBM in GNL.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0=GPA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PDE.S</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PDE.C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PDE.S==IO==1 means PCIe in GNL.<br>
+PDE.S==IO==1 means ATHUB&#8594;IOHUB in RV1 (not interesting: use if page-tables in systemem and IOMMUv1 enabled).</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all" style="width: 99%;">
+<caption class="title">Table 2. MM/AXI4 Signals</caption>
+<colgroup>
+<col style="width: 21%;">
+<col style="width: 8%;">
+<col style="width: 8%;">
+<col style="width: 7%;">
+<col style="width: 56%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">REQUEST_PHYSICAL</th>
+<th class="tableblock halign-left valign-top">Space</th>
+<th class="tableblock halign-left valign-top">System</th>
+<th class="tableblock halign-left valign-top">Snoop</th>
+<th class="tableblock halign-left valign-top">Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3=FBPA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Local memory (not PCIe). Means FB (carveout) in Raven. Means local HBM in GNL.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1=GPA</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N/A</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PDE.C</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Means PCIe in GNL.<br>
+Means system memory in RV1. (subject to DRAM/IO apertures, IOMMUv1).<br>
+PDE.S is a “don’t care” since there’s no AXI4 “system” bit.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The PHYSICAL_BASE_ADDRESS is a pointer to an address with 64B granularity within a maximum 48-bit address space, where the granularity matches the cache line size in PTE and PDE caches. The only change from VI is for support of up to a 48-bit physical address space instead of 40-bit. The page table author is responsible for making sure that intermediate address calculations do not overflow the range of the true physical address space size for any given chip (44 bits in GNL and 40 bits in RV). Navi4x will continue to support 48b VA/44b <strong>PA</strong> but MI400 grows both so 57b VA/52b <strong>PA</strong>.</p>
+</div>
+<div class="paragraph">
+<p>PDE0/Block-Fragment-Size represents the native page size of page table entries in the PTB pointed to by the PDE; this field is currently defined only for PDE0s that point to PTEs, any meaning in other cases is reserved for future use. The field should be set to 0 for PDE1s and PDE2s. In a PDE0, its value is log2 number of 4kb pages represented by any given PTE. <span class="underline">The default/legacy value of 0 means that the PTEs pointed to by a PDE each map to 4KB pages.</span></p>
+</div>
+<div class="paragraph">
+<p>The fragment size in PTEs must be at least the value of the native page size derived from the block fragment size. The alignment restrictions are the same as those for PTE fragments. This is the so-called “flexible page size” feature described in another section. It allows page tables to be constructed of many fewer page table entries since each PTE can natively represent more than one 4KB page.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_um_bits"><a class="anchor" href="#_pde_um_bits"></a>PDE U/M bits</h6>
+<div class="paragraph">
+<p>A generic 2b “caching” field for page table walker accesses that specifies the <strong>M</strong>TYPE (for GC architectures where page table walker memory reads go thru the GL2) or REUSE (for GC architectures where page table walker memory reads bypass the GL2 to the DF’s MALL). For Navi4x/MI400, two things change relative to Navi3x – 1) MALL noAlloc (Y bit) is deprecated and replaced with a 2b MALL Re<strong>U</strong>seHints field (U bits) and 2) CH, which services GPUVM page table memory fetches, connects directly to DF (vs. to DF via the GL2). That latter means that Navi3x’s support PDE.MTYPE is no longer needed. And the former means that page table walks are able to specify a ReUseHint, using PDE.<strong>U</strong>.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_a_bit"><a class="anchor" href="#_pde_a_bit"></a>PDE A bit</h6>
+<div class="paragraph">
+<p>Added in Navi3x, this feature supports using a PTE.TF’s PA as an offset off of PDE0’s PA. If/when page tables are moved/restored from memory, this allows software to patch just the PDE’s PA to the new location – i.e. there’s no need to patch all the PTE.TF PAs.</p>
+</div>
+<div class="paragraph">
+<p>All PDEs for all levels share the same PDE format; any PDE in the chain can itself take on the format of a PTE and point directly to an aligned block of logical address space by setting the P bit. The fragment field of such a PDE masquerading as PTE must be at least that which is specified by the PageTableBlockSize control + PageTableLevel*9.</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_page_table_block_ptb"><a class="anchor" href="#_page_table_block_ptb"></a>Page Table Block (PTB)</h5>
+<div class="paragraph">
+<p>A legacy Page Table Block (PTB) with an associated Page Table Block size of 0 contains 512 64-bit Page Table Entries (PTEs) and occupies a 4KB memory footprint. Each PTE points to a 4KB page of addressable memory and all 512 PTEs in the PTB together address a 2MB memory space (512 x 4KB = 2MB).</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_pte_definition"><a class="anchor" href="#_pte_definition"></a>PTE Definition</h5>
+<div class="sect5">
+<h6 id="_pte_v_s_c_t_bits"><a class="anchor" href="#_pte_v_s_c_t_bits"></a>PTE V, S, C, T bits</h6>
+<div class="paragraph">
+<p>These 4 bits define the PTE type – see row encoding table</p>
+</div>
+<div class="paragraph">
+<p>PTE.C determines whether to snoop CPU caches and remote memories, for SOCs with that capability.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_zle_bit"><a class="anchor" href="#_pte_zle_bit"></a>PTE Z/L/E bit</h6>
+<div class="paragraph">
+<p>A multi-purpose bit. Represents TM<strong>Z</strong> (for DRAM) or UTCL1 GVA <strong>L</strong>ogs (for PCIe). Represents guest VM <strong>E</strong>ncryption for Confidential Computing mode (which is mutually exclusive with TMZ/Logs).</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_r_w_x_b_bits"><a class="anchor" href="#_pte_r_w_x_b_bits"></a>PTE R, W, X, B bits</h6>
+<div class="paragraph">
+<p>Permissions bits for <strong>R</strong>ead, <strong>W</strong>rite, e<strong>X</strong>ecute and PCIe <strong>B</strong>us atomics, respectively.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_fragment_bits"><a class="anchor" href="#_pte_fragment_bits"></a>PTE Fragment bits</h6>
+<div class="paragraph">
+<p>The <strong>F</strong>ragment field represents the size of the contiguous PA range in memory – aka the “page size”. This field is not to be confused with the TLB’s “native page size” which is the size it uses to do TLB lookups or TLB updates. The fragment/page size is defined as: 4KB * 2 ^^ PTE.Fragment[]. As an example, a PTE.Fragment[] of 0x0 means a 4KB page, a PTE.Fragment[] of 0x9 means a 2MB page.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_and_pte_pa_bits"><a class="anchor" href="#_pde_and_pte_pa_bits"></a>PDE and PTE PA bits</h6>
+<div class="paragraph">
+<p>This is a *G<strong>PA</strong> address pointing to the next level of tables (for PDEs) or the final translation (for PTEs). MI400 also extends GPA to 52b.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_sw_bits"><a class="anchor" href="#_pte_sw_bits"></a>PTE SW bits</h6>
+<div class="paragraph">
+<p>The <strong>SW</strong> (software) bits are reserved for future use (to be used as they see fit, hardware will ignore them).</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_mtype_bits"><a class="anchor" href="#_pte_mtype_bits"></a>PTE MTYPE bits</h6>
+<div class="paragraph">
+<p>The GL* <strong>MTYPE</strong> passed unmodified* back to our translation clients. For MMHUB, PTE.MTYPE indicates whether to snoop/probe the local GL2, for SOCs with that capability.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_g_bit"><a class="anchor" href="#_pte_g_bit"></a>PTE G bit</h6>
+<div class="paragraph">
+<p>The <strong>G</strong>(cr) bit enables the GCR client (as specified in VM_L2_GCR_CNTL) to walk page tables as if the V(alid) bit was still set. The GCR block performs a gfx data cache rinse, when triggered by software or CP. The GCR cmd specifies a VA, a range and which caches to flush/invalidate. The larger gfx data caches are physically-tagged and in order to flush/invalidate those, the GCR will sends translation requests to the UTCL2 to obtain the PA. And the translation requests may be to pages that are no longer mapped/available (V==0) to the gfx engine itself. Hence the G(cr) bit.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>With a non-GCR client AND GCR is enabled, non-GCR client will fault if PTE.G  = 1</p>
+</li>
+<li>
+<p>With GCR client AND GCR is enabled, GCR client is returned the PA without faulting, irrespective of PTE.G</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pte_d_bit"><a class="anchor" href="#_pte_d_bit"></a>PTE D bit</h6>
+<div class="paragraph">
+<p>The D bit (for <strong><span class="underline">D</span></strong>ata colour compression) is passed unmodified* back to our translation clients. Gfx clients use this bit along with other internal state to calculate compression/decompression attributes that are part of their request to DRAM.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_pde_and_pte_p_bit"><a class="anchor" href="#_pde_and_pte_p_bit"></a>PDE and PTE P bit</h6>
+<div class="paragraph">
+<p>P bit signifies whether a PDE or PTE “is a <strong>P</strong>TE”. This bit replaces the PDE.P and PTE.F (aka TF PTEs) bits. On accessing a “PDE” in the page table walk, if PDE.P==0 then the PDE is a PDE and point to the next level tables. If PDE.P==1, that signifies that the PDE is a leaf PTE. Likewise for PTEs where PTE.P==0 means TF PTE and PTE.P==1 means a leaf PTE.</p>
+</div>
+<div class="paragraph">
+<p><strong>*Note:</strong> for translation requests to the UTCL2 that don’t go thru GPUVM page table translations (e.g. FB aperture accesses using VMID==0 or GPA_mode==3 or accesses that result in RETRY or FAULT or accesses targeting PCIe/IO==1 …), GPUVM hardcodes or provides a programmable register to specify a “noPTE” behaviour.</p>
+</div>
+<div class="paragraph">
+<p>Using the PTE.D bit as an example …</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>if (GPA_MODE==3) comp_en = UTCL2_COMP_EN_OVERRIDES.GPA_MODE3
+else if (IO == 1) comp_en = 0
+else if (NACK != 0) comp_en = 0
+else if (is_pte_fetched() ||
+is_gpuvm_idm_enabled()) comp_en = is_gpuvm_idm_enabled()? VM_DEBUG[21] : PTE.D
+else if (IO == 0 &amp;&amp; SPA == 0) comp_en = UTCL2_COMP_EN_OVERRIDES.LOCAL_FB_PTE
+else if (IO == 0 &amp;&amp; SPA == 1) comp_en = UTCL2_COMP_EN_OVERRIDES.REMOTE_FB_PTE
+else comp_en  UTCL2_COMP_EN_OVERRIDES.ROUTER_ATCL2</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_flexible_page_sizes"><a class="anchor" href="#_flexible_page_sizes"></a>Flexible Page Sizes</h4>
+<div class="paragraph">
+<p>In legacy VM hardware, a standard PTB fit in a single 4kb page, and contained 512 8-byte PTEs, each pointing to a 4kb page. In terms of footprint, a standard PTB represented 512 * 4kb or 2M of logical address space.
+A single control VM_CONTEXT*_CNTL.PAGE_TABLE_BLOCK_SIZE defined the number of 4kb pages in a PTB, actually log2(number of 4kb pages in a PTB). With a 4-bit field and a range of values from 0-15, each PTB could be composed of anywhere from 1 to 32768 4kb pages and representing anywhere from 2M to 128G of logical address space. This allowed us to represent very large address spaces with only 2 page table levels. The downside is that a PTB must be composed of contiguous pages, and large numbers of adjacent pages are difficult to acquire outside of local frame buffer memory.
+When PTEs have the small 4kb footprint, it requires a large number of them to represent an address space of any significant size. For example, a flat page table for a 4GB address space, composed of 4kb PTEs, would require 8MB of page table data in order to store all the PTEs, and this set of PTEs would have to be contiguous in memory.</p>
+</div>
+<div class="paragraph">
+<p>Earlier projects, first KR(gfx7) and then VI(gfx8), added the concept of native page sizes, or the ability to have PTEs that represent something other than a single 4kb logical memory address range. It becomes possible to create page tables that take much less space to store the PTEs, and it makes the fetch operations in the page table walker as well as the use of storage space in caches much more efficient. The native page sizes were implemented via a special field in PDE0s, called the BLOCK_FRAGMENT_SIZE, which defines the native page size of any PTE pointed to by that PDE0. Additionally in PI, the PAGE_TABLE_BASE_ADDR register, which now has the same format as a PDE, can define the native page size for a flat page table. These values look just like fragment values in that they are log2(number of 4kb pages); a value of 0 in the BLOCK_FRAGMENT_SIZE field of a PDE0 means that all PTEs pointed to by that PDE0 have a native page size of 4kb. A BLOCK_FRAGMENT_SIZE of 4 means that the targeted PTEs have a native page size of 64kb, and so on. Adjacent PDE0s in a PDB0 can be composed of different native sized PTEs.
+This added concept of native page size for PTEs has encouraged a change in the definition of PAGE_TABLE_BLOCK_SIZE. Instead of being log2(number of 4kb pages in a PTB), it should now be thought of as log2(number of 2M address ranges in a PTB). With a BLOCK_FRAGMENT_SIZE of 0, this reduces to the same as the legacy definition. But when BLOCK_FRAGMENT_SIZE is greater than 0, some interesting things happen. A PTB is no longer limited to be some number of 4kb pages; it can be anywhere from 8 PTEs (64 bytes) up to 32,768 4kb pages of data in memory. For example, with 256kb native size PTEs, once can represent 2M of address space with only 8 PTEs instead of 512 4kb PTEs. It is possible to construct a page table in memory with fine granular control, with many fewer PTEs than were required in the past. Again, the important point to remember is that, like any other fragment, a native page must be contiguous.
+Because of PTE cache configurations, a PTB has a minimum size of 8 PTEs, with a data memory footprint of 64B; this happens to be the same as the standard PTE cache line size. Although the runtime page table settings allow one to attempt defining a smaller PTB than that, the page table walker hardware will generate a fault if it sees a PTB with less than 8 PTEs.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_pte_p0_was_translate_further_feature_aka_pseudo_5_level_page_tables"><a class="anchor" href="#_pte_p0_was_translate_further_feature_aka_pseudo_5_level_page_tables"></a>PTE.P==0 (was Translate Further Feature – aka pseudo 5<sup>-</sup>level page-tables)</h4>
+<div class="paragraph">
+<p>The PTE.P bit applies only to what is normally the leaf PTE. It is only useful in cases where the native page size is greater than 32kb. In that case, when the P bit is cleared, then the PTE is treated instead as a pointer to a block of 4kb equivalents; in fact, a PTE with the P bit clear has the same format as a PDE. In what is expected to be the most typical case, when the native page size of a PTE is 64kb and the P bit is cleared, then the PTE is treated as a pointer to a block of 16 4kb PTEs. Also in this situation, one should set the BLOCK_FRAGMENT_SIZE field for the PTE-P==0 (which looks like a PDE) to 0. <span class="line-through">For now, the Translate Further (F) option cannot be used in concert with the PDE as PTE (P) option.</span>
+At this time, our verification plan is targeted only at supporting 256KB + 64KB native size PTEs using PTE.P==0 that point to 4KB native size PTEs. While other combinations are possible, we do not plan to verify any but this particular situation.
+More information about PTE.P==0 PTEs is available below.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_page_table_construction_and_address_arithmetic"><a class="anchor" href="#_page_table_construction_and_address_arithmetic"></a>Page Table Construction and Address Arithmetic</h4>
+<div class="sect4">
+<h5 id="_page_table_start_address"><a class="anchor" href="#_page_table_start_address"></a>Page Table Start Address</h5>
+<div class="sect5">
+<h6 id="_alignment"><a class="anchor" href="#_alignment"></a>Alignment</h6>
+<div class="paragraph">
+<p>The page table walker hardware requires that it always be able to read 8 PDEs/PTEs in a single read operation that maps directly into a PTE/PDE cache line. To simplify address arithmetic and eliminate expensive reformatting operations, those PTEs/PDEs must always be symmetrically aligned in a 64B data block that matches their alignment within a cache line. To enforce this restriction, the page table start address MUST itself be aligned on a boundary that is 8 times the largest native size (<em>i.e.</em>, logical footprint) of any PTE/PDE in the given page table. Those native page sizes are determined by the base block fragment size for a 1-level page table, or for &gt;= 2-level page tables, the PDE0 block fragment size, the page table block size, and the native size of the highest-level PDE. A related restriction is that for &gt;= 2-level page tables, the pde0 block fragment size MUST be &#8656; page table block size + 6. For future uses of TF this applies as well, a TF PTE must always point to at least 8 sub-PTEs. A four-level page table that covers the entire 48-bit logical address space requires a page table start address of 0.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_offset_calculation"><a class="anchor" href="#_offset_calculation"></a>Offset Calculation</h6>
+<div class="paragraph">
+<p>Instead of simply requiring the physical storage for a page table to always map initially to logical address 0, the PAGE_TABLE_START_ADDR register value serves two purposes, one as defining a translation aperture in concert with the PAGE_TABLE_END_ADDR register, the other as a mapping for the first location represented in the actual page table.</p>
+</div>
+<div class="paragraph">
+<p>For flat page tables, it is quite easy to conceptualize the savings in actual memory footprint of the page table, in that one only needs PTEs that map from the START_ADDR through the END_ADDR, and no PTEs outside that range. One does not need a 64GB flat page table for the full 48-bit address space (256TB), when 8MB for a page table that represents a 32-bit address space (4GB) would suffice. Of course, multi-level page tables offer a sparse representation at the cost of extra indirections, so the situations in which one might want to use a flat page table is likely reduced.</p>
+</div>
+<div class="paragraph">
+<p>Anyway, the main thing to remember is that the first step in indexing a logical address into the page table is to subtract the START_ADDR from the request’s logical address, and that offset is used as the actual index. The fact that this offset is calculated and used is what drives much of the START_ADDR alignment requirements described above. This offset calculation is performed for all page table depths.</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_flat_page_tables"><a class="anchor" href="#_flat_page_tables"></a>Flat Page Tables</h5>
+<div class="paragraph">
+<p>The simplest page table is a one-level or “flat” page table. All PTEs in a flat page table must be contiguous.
+In this case, the PAGE_TABLE_BASE_ADDR register points directly to a set of PTEs with no intervening PDBs or PDEs. Given that the PAGE_TABLE_BASE_ADDR register has had a major definition change from VI, and now for all purposes has the same format as and is treated the same as a PDE0, all the features of a PDE0 are available for defining the flat page table, and that includes the native page size of the PTEs in the flat page table. So unlike VI, it is now possible to define a flat page table where the PTEs in the flat page table represent 64kb pages, or some other native page size.
+The START_ADDR alignment requirement for a flat page table is 8 times the native page size of the component PTEs.
+To calculate the address of a PTE given a logical address and flat page table, the formula would be:</p>
+</div>
+<div class="paragraph">
+<p>PteAddr[47:3] = \{BaseAddr[47:6],3’b0} + ((LogiAddr – StartAddr)&gt;&gt;BaseAddr.BlockFragSize)</p>
+</div>
+<div class="paragraph">
+<p>Bits [2:0] of these addresses are conceptually treated as “0” for fetch operations. But keep in mind that the walker hardware always fetches 8 PTEs or 8 PDEs at a time, so the real fetch address is the [47:6] value and bits [5:3] are saved for use as a PTE/PDE selector within the returned group of 8 entries.
+The page table author must assure that this calculation does not overflow into bits above the MSB supported by the underlying physical address for the given chip (MSB=43 for GNL and MSB=39 for RV). The hardware had checks for this overflow at one time, but the checks were removed due to timing.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_two_level_page_tables"><a class="anchor" href="#_two_level_page_tables"></a>Two-Level Page Tables</h4>
+<div class="paragraph">
+<p>A two-level page table has an upper level composed of one PDB0 with many PDE0s and a lower level composed of PTBs with their component PTEs. This is the first level at which the PAGE_TABLE_BLOCK_SIZE begins to affect page table address arithmetic.
+The PAGE_TABLE_BASE_ADDR points to a single PDB0 which, since it is the top-most page table level, can occupy more than a single 4kb page, and contain more than 512 PDE0s in the PDB0. Each PDE0 has its own BLOCK_FRAGMENT_SIZE and can support a different native page size for PTEs under those PDE0s.
+The amount of address space spanned by each PDE0 is derived using the formula:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde0AddrSpaceBytes = 2 ^ (12 + 9 + PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The “12” comes from log2(number of bytes in a 4kb page) and the “9” comes from log2(number of ptes in a 4kb PTB).
+The number of PTEs pointed to be each PDE0 is given by the formula:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde0NumPtes = 2 ^ (9 + PtbSize – Pde0.BlockFragSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The page table walker hardware cannot support any value less than 8, as in 8 PTEs pointed to by a PDE0. So there is a variable maximum native page size supported on current hardware that is itself dependent on the PAGE_TABLE_BLOCK_SIZE. The PDE0 BLOCK_FRAGMENT_SIZE must be at least 3 less than the PAGE_TABLE_BLOCK_SIZE.
+To first calculate the address of a PDE0 given a logical address and two-level page table, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde0Addr[47:3] = \{BaseAddr[47:6],3’b0} + ((LogiAddr – StartAddr)&gt;&gt;(9+PtbSize))</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a PTE given a logical address and a PDE0, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>PteAddr[47:3] = \{Pde0.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,9+PtbSize,Pde0.BlockFragSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>where</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>OFFSET(logi_addr,top,lsb) = (logi_addr &amp; ((1&lt;&lt;top)-1)) &gt;&gt; lsb</pre>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_three_level_page_tables"><a class="anchor" href="#_three_level_page_tables"></a>Three-Level Page Tables</h5>
+<div class="paragraph">
+<p>A three-level page table has an upper level composed of one PDB1 with many PDE1s, a middle level of single 4kb page PDB0s each with 512 PDE0s, and a lower level composed of PTBs with their component PTEs.
+The PAGE_TABLE_BASE_ADDR points to a single PDB1 which, since it is the top-most page table level, can occupy more than a single 4kb page, and contain more than 512 PDE1s in the PDB1.
+The amount of address space spanned by each PDE1 is derived using the formula:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde1AddrSpaceBytes = 2 ^ (12 + 2*9 + PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The number of PDE0s pointed to be each PDE1 is always 512 and the PDE0s must fit in a single, aligned 4kb page (at least on APUs).
+To first calculate the address of a PDE1 given a logical address and three-level page table, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde1Addr[47:3] = \{BaseAddr[47:6],3’b0} + ((LogiAddr – StartAddr)&gt;&gt;(2*9+PtbSize))</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a PDE0 given a logical address and a PDE1, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde0Addr[47:3] = \{Pde1.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,2*9+PtbSize,9+PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a PTE given a logical address and a PDE0, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>PteAddr[47:3] = \{Pde0.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,9+PtbSize,Pde0.BlockFragSize)</pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_four_level_page_tables"><a class="anchor" href="#_four_level_page_tables"></a>Four-Level Page Tables</h5>
+<div class="paragraph">
+<p>A four-level page table has an upper level composed of one PDB2 with many PDE2s, a first intermediate level of single 4kb page PDB1s each with 512 PDE1s, a second intermediate level of single 4kb page PDB0s each with 512 PDE0s, and a lower level composed of PTBs with their component PTEs.
+The reason we support four-level page tables is that we can build page tables that cover a 48-bit logical address range with all page table components able to fit within a single 4kb page. This kind of page table requires the PAGE_TABLE_BLOCK_SIZE to be 0.
+This is especially important in APU configurations where contiguous space is at a premium, and supporting page tables in this fashion is critical to meeting MS requirements. In dGPU configurations, one would on average expect better walker performance with as few levels as possible, when one is able to allocate large physical blocks of space in local frame buffer memory. With two-level page tables and a PAGE_TABLE_BLOCK_SIZE of 15, such a page table can cover 64GB of address space with at most two lookups during the page table walker process.
+The PAGE_TABLE_BASE_ADDR points to a single PDB2 which, since it is the top-most page table level, can occupy more than a single 4kb page, and contain more than 512 PDE2s in the PDB2.
+The amount of address space spanned by each PDE2 is derived using the formula:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde2AddrSpaceBytes = 2 ^ (12 + 3*9 + PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>With a PtbSize of 0, 512 PDE2s in a single 4kb page is sufficient to cover a 48-bit address space.
+The number of PDE1s pointed to be each PDE2 is always 512 and the PDE1s must fit in a single, aligned 4kb page (at least on APUs).</p>
+</div>
+<div class="paragraph">
+<p>To first calculate the address of a PDE2 given a logical address and four-level page table, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde2Addr[47:3] = \{BaseAddr[47:6],3’b0} + ((LogiAddr – StartAddr)&gt;&gt;(3*9+PtbSize))</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To first calculate the address of a PDE1 given a logical address and a PDE2, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde1Addr[47:3] = \{Pde2.PhysAddr[47:6],3’b0} +OFFSET(LogiAddr – StartAddr,3*9+PtbSize,2*9+PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a PDE0 given a logical address and a PDE1, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>Pde0Addr[47:3] = \{Pde1.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,2*9+PtbSize,9+PtbSize)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a PTE given a logical address and a PDE0, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>PteAddr[47:3] = \{Pde0.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,9+PtbSize,Pde0.BlockFragSize)</pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_pte_p0_was_translate_further"><a class="anchor" href="#_pte_p0_was_translate_further"></a>PTE.P==0 (was Translate Further)</h5>
+<div class="paragraph">
+<p>PTEs with the PTE.P bit clear take on the format of a PDE0. These PTEs have a native size that comes either from the BASE_ADDR.BLOCK_FRAGMENT_SIZE register.field for flat page tables, or from the actual PDE0.BLOCK_FRAGMENT_SIZE field for &gt;= two-level page tables. The native page size of the PTEs being pointed to comes from the TfPte.BlockFragmentSize field. As in other cases above, a PTE.P==0 PTE must point to at least 8 sub-PTEs, so the difference between the native fragment size of the PTE.P==0 PTE and the native fragment size of the PTEs being pointed to, must be &gt;= 3. The walker hardware will generate a TF fault if it sees an attempt to point to fewer than 8 sub-PTEs. The only fully tested configuration we are officially supporting is 64kb PTE.P==0 PTEs that point to 16 4kb sub-PTEs. Other combinations are possible but have not been tested; it is possible to construct some very strange looking page tables using this feature, but we have no resources to debug usage of such page tables at this time. Also, keep in mind that intermediate PTE.P==0 PTE lookups are not cached anywhere, so they would likely exhibit high walker latency and poor performance. MI400 is considering the addition of a PTE.P==0 cache.</p>
+</div>
+<div class="paragraph">
+<p>To then calculate the address of a sub-PTE given a logical address and a TF PTE with native page size TfSize, the formula would be:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>SubPteAddr[47:3] = \{TfPte.PhysAddr[47:6],3’b0} + OFFSET(LogiAddr – StartAddr,TfSize,TfPte.BlockFragSize))</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_fault_reporting"><a class="anchor" href="#_fault_reporting"></a>Fault Reporting</h4>
+<div class="paragraph">
+<p>While processing a request, the VM subsystem may fault, an event which can be handled in many ways. The ways include optionally substituting a default address, signaling an interrupt, and logging the faulting transaction to a status register.</p>
+</div>
+<div class="sect4">
+<h5 id="_fault_types"><a class="anchor" href="#_fault_types"></a>Fault Types</h5>
+<div class="paragraph">
+<p>There are two generic types of VML2 faults:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Permission and Invalid Faults</p>
+</li>
+<li>
+<p>Other faults</p>
+</li>
+</ul>
+</div>
+<div class="sect5">
+<h6 id="_permission_and_invalid_faults"><a class="anchor" href="#_permission_and_invalid_faults"></a>Permission and Invalid Faults</h6>
+<div class="paragraph">
+<p>Types of permission faults:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Read</strong> fault: (atomics require both read and write permissions in the PTE)</p>
+<div class="literalblock">
+<div class="content">
+<pre>= (~req.atomic &amp; ~pte.r) | (req.atomic &amp; ~(pte.r &amp; pte.w))</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Write</strong> fault: (atomics require both read and write permissions in the PTE)</p>
+<div class="literalblock">
+<div class="content">
+<pre>= (~req.atomic &amp; ~pte.w) | (req.atomic &amp; ~(pte.r &amp; pte.w))</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong>Execute</strong> fault:</p>
+<div class="literalblock">
+<div class="content">
+<pre>= (req.exe &amp; ~pte.x)</pre>
+</div>
+</div>
+</li>
+<li>
+<p>I<strong>nvalid</strong> fault: An invalid fault occurs when a fetched PTE has the following bit settings V=0, S=0, T=0 (Row 1 in PTE Encodings table)</p>
+<div class="literalblock">
+<div class="content">
+<pre>= ~pte.t &amp; ~pte.s &amp; ~pte.v</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_other_faults"><a class="anchor" href="#_other_faults"></a>Other Faults</h6>
+<div class="paragraph">
+<p>These are further classified into type types:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Address Error Faults</p>
+</li>
+<li>
+<p>Mapping Error Faults</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_address_error_faults"><a class="anchor" href="#_address_error_faults"></a>Address Error Faults</h6>
+<div class="paragraph">
+<p>Occur when a page table walk fails. The following are the types of Address Error Faults:</p>
+</div>
+<div class="paragraph">
+<p><strong>Range</strong> fault:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>occurs for any of the following</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>the requested virtual-address falls outside of the PAGE_TABLE_START and PAGE_TABLE_END addresses</p>
+</li>
+<li>
+<p>a PAGE_TABLE_START_ADDR address with incorrect alignment is found</p>
+</li>
+<li>
+<p>the walker detects an attempt to fetch less than an 8-entry cache line</p>
+</li>
+<li>
+<p>a given vmid/context is disabled via the VM_CONTEXTS_DISABLE register</p>
+</li>
+<li>
+<p>physical address overflow during address calculation in walker (currently disabled due to timing)</p>
+</li>
+<li>
+<p>PAGE_TABLE_BASE_ADDR[0]==0</p>
+</li>
+</ol>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>PDE0/PDE1/PDE2</strong> fault:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>occurs when the PDE’s valid (V) bit is 0. Can be treated as “invalid” faults if VM_L2_CNTL.PDE_FAULT_CLASSIFICATION is 1.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>TF</strong> (translate further) fault:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>occurs if either:</p>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>the HW is directed to fetch fewer than 8 PTEs as part of a translate further operation)</p>
+</li>
+<li>
+<p>When TF-chaining is seen</p>
+</li>
+</ol>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>This document describes some of the basic programming necessary to set up the virtual address spaces accessible by the GPU.  It does not necessarily cover all the detailed programming. The GPU supports two VM subsystems: 1) the driver managed AMD proprietary GPUVM and 2) the OS/HV-managed ATC/IOMMU. The focus of this document is on the GPUVM subsystem (or “VM”) and not to ATC/IOMMU. Please refer to AMD’s IOMMU spec and the PCISIG’s ATS spec for details on ATC/IOMMU.  <strong>NACK</strong> fault:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>occurs when a page table walker read operation receives an error response from the memory (data fabric) sub-system. The resulting data must be treated as either invalid or corrupted. Examples of when this can happen include uncorrectable ECC and parity errors, or VML1 aperture programming errors.</p>
+</li>
+<li>
+<p>Also occurs if a cacheline read response (== 64B) all 0’s during a page walk</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>DUMMY_PAGE</strong> fault:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>occurs when a logical or physical address matches a programmable target address. Useful for debugging purposes only. More details can be found below.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The SECURE_FAULT feature from VI(gfx8) and earlier is no longer available.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_mapping_error_faults"><a class="anchor" href="#_mapping_error_faults"></a>Mapping Error Faults</h6>
+<div class="paragraph">
+<p>Occur when a fetched PTE has invalid combinations of {SVCLT} bits. It is reported as a single bit indicating that the PTE did not match any supported FAULT_MAP value based on the {SVCLT} bits. See PTE Encodings table in Page Table Block section.</p>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_nacks"><a class="anchor" href="#_nacks"></a>Nacks</h6>
+<div class="paragraph">
+<p>A <strong>PRT fault</strong> is a special type of fault that occurs when the fetched PTE has the following bit settings:   PTE.VSCT=0111.
+PRT faults do not generate interrupts by default. See the dedicated PRT section in this document for more information regarding PRTs and PRT faults.<strong>Dummy Page Fault</strong>: This occurs when a logical or physical address matches the configuration in VM_DUMMY_PAGE_FAULT_CNTL.
+An interrupt can be programmed to occur if any of Range, Dummy Page, PDE, Valid, Privileged, or Permission faults occur.
+The *ENABLE_DEFAULT fields control whether to generate a substitute PTE with the VM_PROTECTION_FAULT_DEFAULT_ADDR value register as the physical address for each fault type. If this field is 0, this will eventually cause a hang somewhere because the originating client will not have gotten its request data back. If there are enough of these dropped faults, then even parts of GPUVM can start to back up. But it may take an unpredictably long period of time to see the hang.
+Alternatively, the CRASH_ON_*<em>FAULT controls tell the fault unit to attempt to hang VML2 as soon as possible after it sees one of these types of faults. It does so by disabling top-level ififos in the error processing unit plus the walker and vml2 ififos. Again, its main use is for hardware debugging of fault conditions, attempting to leave the hardware in as close a state as possible as to when the fault occurs in order to simplify scan dump analysis.
+The *ENABLE_DEFAULT controls should always be programmed as 1 and the CRASH_ON</em>*_FAULT controls should always be 0 in production systems.</p>
+</div>
+<div class="paragraph">
+<p>The VM fault processing unit can forward a data cookie to the IH block at the time of an interrupt if instructed to do so.
+<strong>Note:</strong> A cacheline (8 PTEs) of all 0 data is considered a FAULT. It’s recommended that software set at least one bit in the PTEs (PTE.X == 1) to “initialize” page tables (so memory appears to be “valid” GPUVM tables).</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_fault_status_registers"><a class="anchor" href="#_fault_status_registers"></a>Fault Status Registers</h5>
+<div class="paragraph">
+<p>The read-only registers below report the status and logical address of the first failing protection fault after power-on or after the last explicit clear of the register. It is possible to allow continuous updates to these status registers by enabling VM_L2_PROTECTION_FAULT_CONTROL.ALLOW_SUBSEQUENT_PROTECTION_FAULT_STATUS_ADDR_UPDATES, but because of a race condition between register reads and fault status register updates, there is no guarantee that the values read from the STATUS and ADDR registers actually belong to the same fault.
+In general, if a walker error occurs, the permission faults and mapping error fields may not have meaningful information. You should trust the values in the permission faults and mapping error fields only if the walker error field is 0. GFX12/13 definition of Fault Status.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 31%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 49%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>GC_VML2PF:GCVM_L2_PROTECTION_FAULT_STATUS_HI32  ·  [R/W]  ·  32 bits  ·  Access: 32  ·  [INST0] GpuF0MMReg:0xa0c4, [INST0] GpuF1MMReg:0xa0c4</strong></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">*DESCRIPTION: *<em>VIRT_TYPE=pf_only RESET=combined The VM_L2_PROTECTION_FAULT_STATUS register reports the status of the first failing protection fault after power-on or the last explicit clear of the register. A fault has occurred if either the WalkerError or PermissionFaults fields are non-zero. split-register HI32.</em></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">*VF_ACCESS: *<em>PF_ONLY</em></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FED</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 31%;">
+<col style="width: 10%;">
+<col style="width: 10%;">
+<col style="width: 49%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><a href="https://adcweb05.amd.com/navi44x2/regspec/navi44x2_chip/internal/search/search_engine.cgi?chip_name=navi44x2&amp;reg_info_file=registerlist.txt&amp;num_of_reg=9866&amp;reg_name_query=L2_PROTECTION_FAULT_STATUS&amp;search_mode=OR&amp;reg_field_query="><strong>GC_VML2PF:GCVM_L2_PROTECTION_FAULT_STATUS_LO32  ·  [R/W</a>  ·  32 bits  ·  Access: 32  ·  [INST0] GpuF0MMReg:0xa0c0&#44; [INST0] GpuF1MMReg:0xa0c0</strong>]</th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">*DESCRIPTION: *<em>VIRT_TYPE=pf_only RESET=combined The VM_L2_PROTECTION_FAULT_STATUS register reports the status of the first failing protection fault after power-on or the last explicit clear of the register. A fault has occurred if either the WalkerError or PermissionFaults fields are non-zero. split-register LO32.</em></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">*VF_ACCESS: *<em>PF_ONLY</em></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MORE_FAULTS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0: no more faults value 1: multiple faults detected, only the first logged</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">WALKER_ERROR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3:1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0: Okay value 1: Range value 2: PDE0 value 3: PDE1 value 4: PDE2 value 5: Translate Further value 6: NACK value 7: Dummy Page Classified as OTHER fault</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PERMISSION_FAULTS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7:4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">bit 0: Valid bit 1: Read bit 2: Write bit 3: Execute</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MAPPING_ERROR</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0: Okay value 1: Error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17:9</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">translation client id</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RW</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">18</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0 = read permission requested if not write value 1 = write permission requested</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ATOMIC</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">19</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0 = non-atomic value 1 = atomic</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VMID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">23:20</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">context/vmid</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VF</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">24</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0 = pf value 1 = see vfid</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">VFID</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">29:25</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">virtual function id</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">PRT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0 non-prt value 1 prt</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">UCE</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">31</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0x0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value 0 non-uce value 1 uce</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>};</p>
+</div>
+<div class="paragraph">
+<p>The CLIENT-ID (CID) information in GCHUB is maintained by the GFX clients.
+See here (Edwin Pang is the owner): //gfxip/gfx12/doc/interface/UTC_Interface_Specification.docx</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_psp_only_common_default_page_address_aka_the_dummy_page"><a class="anchor" href="#_psp_only_common_default_page_address_aka_the_dummy_page"></a>PSP-only Common Default Page Address – aka the “dummy” page</h5>
+<div class="paragraph">
+<p>The normal response to a fault in the GPUVM L2 is to potentially raise a host interrupt via IH, return a non-zero nack value indicating proper reponse to the nack, as well as return a default address that is safe to act as a target for the translation request. The address is programmed via a single PSP-only register that specifies not only the “dummy” page address but the IO/SPA attributes (== routing info) of the page.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>IO/SPA == 0/0 ==local memory</p>
+</li>
+<li>
+<p>IO/SPA == 0/1 ==remote memory (xGMI connected)</p>
+</li>
+<li>
+<p>IO/SPA == 1/0 ==PCIe memory with SYSMEM_GPA</p>
+</li>
+<li>
+<p>IO/SPA == 1/1 == PCIe memory with SYSMEM_SPA</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>SW/BIOS is expected to reserve a “safe” location (usually in the upper part of DRAM) and program the dummy page PA/IO/SPA accordingly.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_fault_interrupts"><a class="anchor" href="#_fault_interrupts"></a>Fault Interrupts</h5>
+<div class="paragraph">
+<p>Interrupts are controlled via a variety of controls across the VM_L2_PROTECTION_FAULT*CNTL* register set.
+The actual interrupt cookie data sent to IH is different depending on the fault type:</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>ContextID[65]    = in_l2_addr_err[3]
+ContextID[64:56] = client id[8:0]
+ContextID[55]    = RESERVED for PTE.B bit (PCIe Bus atomics)
+ContextID[54]    = read perm requested
+ContextID[53]    = write perm requested
+ContextID[52]    = exe perm requested
+ContextID[51:45] = RESERVED for VA[63:57] future expansion
+ContextID[44:0]  = VA[56:12]
+ih_ring_id= retry ? 0 : \{in_map_err,in_protection,in_l2_addr_err[2:0]};</pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>VMID[3:0] = VMID[3:0]
+VF/VFID[n:0] = VF/VFID[n:0]</pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>SourceID = 0x0 == FAULT
+         = 0x1 == RETRY
+         = 0x2 == POISON</pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>in_map_err_d0 == faults from fault map based on PTE.vsctl rows</p>
+</li>
+<li>
+<p>in_protection_d0[3:0] == \{x,w,r,v} permission fault as bit-vector</p>
+</li>
+<li>
+<p>in_l2_addr_err_d0[2:0] == walker error, value encodings: Okay  1: Range  2: PDE0  3: PDE1  4: PDE2  5: Translate Further  6: NACK  7: Dummy Page</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>Note:</strong> Navi4x supports a maximum of 24 VFs while MI400 supports 8 VFs.
+<strong>Note:</strong> MI400 supports a 57b VA therefore, in order to deliver the extra 8b of VA, ContextID definition will need to be re-jiggered. This feature allows the GPUVM to send the extra 8b of VA (and more!!): <a href="https://ontrack-internal.amd.com/browse/DEIPCSMU-6446">[DEIPCSMU-6446</a> Support both 8-beat and 22-beat in RSMU_IH - INTERNAL (amd.com)]</p>
+</div>
+<div class="paragraph">
+<p>The interrupts are sent with a VMID value, which gets mapped to a process ID in the IH block. In order to guarantee the VMID-PASID mapping is valid, VM must ensure that the ack/credit has been received from the remote_smu before allowing the request (which caused the interrupt) to complete back to the client. Interrupts are rather expensive to process for this reason, and may take up to 20 cycles per interrupt to complete. Only one interrupt can be processed at a time.
+<strong>PRT</strong> fault interrupts are disabled by default, but they can be enabled on a per-client-id basis via the VM_L2_PROTECTION_FAULT_CNTL2.CLIENT_ID_PRT_FAULT_INTERRUPT and OTHER_CLIENT_ID_PRT_FAULT_INTERRUPT fields.
+<strong>Retry</strong> faults are enabled by default, but they can be disabled on a global basis via the VM_L2_PROTECTION_FAULT_CNTL2.ENABLE_RETRY_FAULT_INTERRUPT field.</p>
+</div>
+<div class="paragraph">
+<p>For <strong>No-retry</strong> faults, interrupts can be enabled per client id.
+The following register field provides a 16-bit multi-hot vector to enable interrupts for each client ID 0-15.</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>VM_L2_PROTECTION_FAULT_CNTL2.CLIENT_ID_NO_RETRY_FAULT_INTERRUPT[15:0]</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The following register field can be used to enable interrupts for <strong>No-retry</strong> faults for all other client IDs &gt;15 that are not covered by the field above.</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>VM_L2_PROTECTION_FAULT_CNTL2.OTHER_CLIENT_ID_NO_RETRY_FAULT_INTERRUPT</pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gpuvm_bitmap_interrupts"><a class="anchor" href="#_gpuvm_bitmap_interrupts"></a>GPUVM Bitmap Interrupts</h5>
+<div class="paragraph">
+<p>To implement VMID fence, PSP private registers (write: PSP only, read: all) are used to set up VMID/ClientID enable bitmap. For current generation of design, a 16 VMID x 16 ClientID enable bitmap is constructed to permit/prohibit GC client requests. Exception occurs when prohibit VMID/ClientID is observed from GC client’s request. When exception is encountered per GC client request:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A FAULT will be replied per violated GC client request interface.</p>
+</li>
+<li>
+<p>The context of the exception will be captured into PSP register: GCVM_L2_ID_STATUS with corresponding VMID[3:0], ClientID[8:0], and GC Client Group number[3:0] (note that this Group number is internal H/W information for exception debug). A h/w level interrupt will be sent, raised to high upon exception captured and cleared by a S/W clear to this register.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_partially_resident_textures_prt_programming"><a class="anchor" href="#_partially_resident_textures_prt_programming"></a>Partially Resident Textures (PRT) Programming</h4>
+<div class="paragraph">
+<p>The support for Partially Resident Textures (PRTs) has changed considerably in SOC15 compared to VI(gfx8) and earlier. Instead of using programmable registers and apertures to control PRT availability, support has been moved into the page table so these decisions can be made on a per-PTE basis. A specific encoding of the PTE.VSCT bits indicates PRT. <span class="line-through">The resident bit in the PTE that is used for PRT support is the T(iled) bit.</span></p>
+</div>
+<div class="paragraph">
+<p>Partially resident textures allow textures and their associated mipmaps to be accessed while only partially loaded into video memory. In previous systems the entire texture and mipmaps had to be resident before rendering the scene. Typically however a given scene only accesses a fraction of the texture chain. Partially resident textures allow the user to only load the parts of the texture that will be accessed therefore greatly reducing the amount of physical memory consumed. In summary, partially resident textures are a result of combining the virtual memory system on the GPU with the texturing system. This is a powerful combination that allows users to only make resident parts of their texture map they need saving vast amounts of memory while at the same time having most of the system think of this as a regular texture.</p>
+</div>
+<div class="paragraph">
+<p>From the GPUVM point of view, the texture will request a memory access, and if the page is not resident (aka the virtual memory manager has not dma’d the texture into memory and the PTEs representing that address range is marked as “tiled”), the GPUVM will send a special nack value back to the TC. The TC sends the NACK up to the shader and the shader will instruct the texture to read a different mipmap of the same texture, or do something else so that the screen looks reasonable, until the missing texture data can be migrated into memory and the page tables updated. The change in VM to support this is to not interrupt when VM gets these faults sourced by the TC. As such, the L1 and L2 pte caches have the ability to store the PRT information, so that a storm of requests to a PRT page will not result in unnecessary page table walks, fault processing and interrupts which have the potential to stall other requests being processed in the VML2.</p>
+</div>
+<div class="paragraph">
+<p>A PTE is recognized as belonging to a PRT based on a particular PTE.VSCT encoding. Upon recognition, the VML2 hardware will typically not generate a fault with status register update and interrupt, but instead will only return a special NACK code “2” which means a special PRT fault. It is up to the originating client to decide what to do with the nack information. Currently, any client can get the special PRT_FAULT nack code upon return; it is not limited to certain client ids as it was in the past.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_page_migration"><a class="anchor" href="#_page_migration"></a>Page Migration</h4>
+<div class="paragraph">
+<p>VML2 plays a central role in the concept of “Page Migration”, which covers a set of capabilities to ease the moving of data from one memory space to another (<em>e.g.</em>, system memory to local memory), where the paging aspects of the data being moved may differ significantly (<em>e.g.</em>, native page size), and caches must be notified when these changes are about to take place.</p>
+</div>
+<div class="paragraph">
+<p>Several VML2 features are included under the “Page Migration” rubric. These include:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Translate Further</p>
+</li>
+<li>
+<p>Invalidation by Address Range</p>
+</li>
+<li>
+<p>Silent Active Page Migration Faults</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_pte_p0_was_translate_further_2"><a class="anchor" href="#_pte_p0_was_translate_further_2"></a>PTE.P==0 (was Translate Further)</h5>
+<div class="paragraph">
+<p>The PTE.P==0 feature is described in more detail elsewhere, but its primary purpose is to allow changing native page size on something less than PDE0 granularity at the cost of an extra indirection during a page table walk. The scope of runtime dynamic updates made to the physical page table can be small for individual pages, making it ideal for use when move a page or small set of pages from one memory space to another. The micro-ptes are not currently stored in caches in the walker, but this capability is under consideration for future hardware.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_invalidation_by_address_range"><a class="anchor" href="#_invalidation_by_address_range"></a>Invalidation by Address Range</h5>
+<div class="paragraph">
+<p>This feature is also discussed elsewhere, but its main impact on page migration is to allow fine granular invalidations to minimize the effect on other stored translation data in the caches.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_silent_active_page_migration_faults"><a class="anchor" href="#_silent_active_page_migration_faults"></a>Silent Active Page Migration Faults</h5>
+<div class="paragraph">
+<p>A PTE that arrives at the VML2 Fault unit with both R==0 and W==0 indicates active page migration. It represents a page migration in progress, and the fault unit will process references to such pages in a special way. This behavior is reserved only for GC and N/A for MMHUB. <span class="line-through">translations from GC UTCL1 style requestors, and not VML1 style requestors in MMHUB.</span></p>
+</div>
+<div class="paragraph">
+<p>There are two modes of operation, each with its own control bit.
+The first, ACTIVE_PAGE_MIGRATION_PTE, allows read-only operations to complete normally (as if the read permission was granted) but writes or atomics (<em>i.e.</em>, read and write permission requested) generate a silent retry fault. No interrupt will occur, nor will page fault status registers be updated.
+The second, ACTIVE_PAGE_MIGRATION_PTE_READ_RETRY, when used in combination with the first, forces the read-only operations to generate a silent retry fault, based on the PTE.T bit. Again, neither interrupts nor page fault status register updates occur.
+VM_DEBUG[19]==0 controls whether active migration works as described above.
+However, when VM_DEBUG[19]==1, active migration requires PTE.V==1, PTE.R==PTE.W==0. And in this mode, PTE.T=0 vs. 1 determines whether writes are RETRY-ed – see table below. VM_DEBUG[19]==1 is essentially an enhanced version of active migration as it supports migration of write-only pages.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 11%;">
+<col style="width: 6%;">
+<col style="width: 5%;">
+<col style="width: 4%;">
+<col style="width: 74%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><strong>Valid</strong>
+
+<strong>PTE</strong></th>
+<th class="tableblock halign-left valign-top"><strong>T</strong></th>
+<th class="tableblock halign-left valign-top"><strong>R</strong></th>
+<th class="tableblock halign-left valign-top"><strong>W</strong></th>
+<th class="tableblock halign-left valign-top"><strong>Definition</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Migrating Page.   Retry writes/atomic.   Allow reads to occur.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Migrating Page.   Retry both reads and writes to this page. See note.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_legacy_performance_counters"><a class="anchor" href="#_legacy_performance_counters"></a>Legacy Performance Counters</h4>
+<div class="paragraph">
+<p>There can be N number of counters in UTCL2 sub-blocks like ROUTER, VML2, ATCL2, FFBM, etc.
+There is a config register per counter to configure performance events, various counting modes. There is also a RSLT_CNTL register to Select which performance counter to read from, and some more master controls. The accumulated counts are displayed in PERFCOUNTER_LO/HI registers. More details can be found in the following register descriptions.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_spm_performance_counters_gc_only"><a class="anchor" href="#_spm_performance_counters_gc_only"></a>SPM Performance Counters (GC Only)</h4>
+<div class="paragraph">
+<p>The registers and fields documented below are added as per the guidelines in the GFX SPM MAS. Please refer to the GFX SPM MAS for more details. For performance counter configuration, there are are three registers PERFCOUNTER2_[0-1]_SELECT, SELECT1, and MODE. The accumulated counters are displayed in HI/LO registers as shown below.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_vml2_performance_counters"><a class="anchor" href="#_vml2_performance_counters"></a>VML2 Performance Counters</h4>
+<div class="paragraph">
+<p>A rich set of performance counter events has been expanded within the VML2 and WALKER code bases. Also, the number of simultaneous counters has been increased from 2 to 8. Each counter has an associated CFG register as follows. Starting Navi3x, it is expected for register spec to contain the correct event list. The event list is also stored here: “…/\{mm,gc}vml2/src/rtl/variant/PROJECT/\{mm,gc}_vml2_perf_events.txt”.</p>
+</div>
+<div class="paragraph">
+<p>Note. These performance counters are “internal to the UTCL2” counters and do not conform to SPM counter format/programming guidelines. They can’t be used when GFXoff/CGPG is enabled.</p>
+</div>
+<div class="sect4">
+<h5 id="_vml1_performance_counters"><a class="anchor" href="#_vml1_performance_counters"></a>VML1 Performance Counters</h5>
+<div class="paragraph">
+<p>The VML1 blocks in MMHUB have separate performance counter registers. Greenland MMHUB has 2 VML1 blocks, each with 4 performance counter configuration registers. These registers are shared among all available TLBs in each VML1 block. These events are standard across Greenland vs Raven1x, but the “saw” events are only meaningful in Raven1, and then only for the TLB(s) designated to support TLS (TLB-SAW).</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_programming_restrictions"><a class="anchor" href="#_programming_restrictions"></a>Programming Restrictions</h4>
+<div class="paragraph">
+<p>The page table walker hardware requires that it always be able to read 8 PDEs/PTEs in a single read operation that maps directly into a PDE/PTE cache line. Those PDEs/PTEs must always be symmetrically-aligned in a 64B block that matches their alignment within a cache line. To enforce this restriction, the page table base address MUST itself be aligned on a boundary that is 8 times the largest native size (ie logical footprint) of any PTE/PDE in the given page table. Those native page sizes are determined by the base block fragment size for a 1-level page table, or for &gt;= 2-level page tables, the pde0 block fragment size, the page table block size, and the native size of the highest-level pde.
+A related restriction is that for &gt;= 2-level page tables, the pde0 block fragment size MUST be &#8656; page table block size + 6.
+A TF pte must always point to at least 8 sub-ptes.
+Legacy invalidations (non-flush type) should not be done when there are VM address translations in flight matching the cache lines to be invalidated. The L1s have limited means to coordinate with VML2 to ensure that there will be no stale data left in the L1 caches after the invalidation. The VML2 does have logic to ensure that it will not have stale translation data in the caches after invalidation. Otherwise, the memory controller itself does not need to be relatively idle in order to perform invalidations.
+PTE or PDE modifications must be provably complete via write ACK before invalidating PTE or PDE caches that might be referencing those entries.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_initialization_sequence"><a class="anchor" href="#_initialization_sequence"></a>Initialization Sequence</h4>
+<div class="paragraph">
+<p>The VM is normally idle during bootup (and the MC is normally idle as well). PTEs must be written to memory before any registers are programmed to point to them and before the context is enabled via the VM_CONTEXT[0-15]_* registers that refer to the PTEs.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_bios_golden_register_candidates"><a class="anchor" href="#_bios_golden_register_candidates"></a>BIOS Golden Register Candidates</h4>
+<div class="paragraph">
+<p>To be provided by UTCL2 team via initialization FSDL</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_resets"><a class="anchor" href="#_resets"></a>Resets</h4>
+<div class="paragraph">
+<p>Hard reset and soft reset affects registers differently. A hard reset sets the registers to their default settings; a soft reset does not affect the current register values, so they do not need to be reprogrammed.</p>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>This page was built using the Antora default UI.</p>
+  <p>The source code for this UI is licensed under the terms of the MPL-2.0 license.</p>
+</footer>
+<script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script src="../../../_/js/vendor/lunr.js"></script>
+<script src="../../../_/js/search-ui.js" id="search-ui-script" data-site-root-path="../../.." data-snippet-length="100" data-stylesheet="../../../_/css/search.css"></script>
+<script async src="../../../search-index.js"></script>
+  </body>
+</html>

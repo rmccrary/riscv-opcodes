@@ -1,0 +1,1289 @@
+:doctype: book
+:sectnums:
+
+= CP Programming
+
+== Cooperative CPs
+
+In the “Cooperative CP” design for dispatching a single MPI rank across multiple XCCs, a single software user mode queue is consumed by ACE engines across multiple XCCs. Same stream of AQL packets is parsed by an ACE engine in each of the XCCs and a static subset of the grid is dispatched to compute units in each of the XCCs. The parsing of a single user command queue by an ACE unit in each participating XCC will accomplish coarse grain synchronization where necessary by using the CNDI fabric interconnect.
+
+This design works within the constraints of limited hardware and software changes required to scale performance across multiple compute cores in SPX, DPX and TPX modes and has the following advantages:
+
+* No change is required to ROCr interface for user-mode queueing of AQL packets. User application/runtime writes an AQL packet corresponding to a dispatch to a single queue and write to a doorbell object to make work visible to the hardware. Writing of the doorbell will be broadcast to all the XCCs
+* Moderate change to HWS and MES ucode
+* Moderate change to CP hardware
+* No impact to single dispatch latency while minimizing the cost of synchronization across compute cores (XCCs) for pipelined dispatch
+
+.Figure 1. Multi-XCC Dispatch
+image:mi450-control-cp-image1.png[image1,width=572,height=293]
+
+== XCP Partitions
+
+[width="96%",cols="21%,17%,17%,15%,15%,15%",]
+|===
+| 5+^|Partition Mode
+|XCC Configuration |SPX |DPX |TPX |QPX |CPX
+|8 |1 x (304/288 CU) |2 x (152/144 CU) |N/A |4 x (76/72 CU) |8 x (38/36 CU)
+|6 |1 x (228/216 CU) |N/A |3 x (76/72 CU) |N/A |6 x (38/36 CU)
+|4 |1 x (152/144 CU) |2 x (76/72 CU) |N/A |N/A |4 x (38/36 CU)
+|===
+
+== Delta Register Access By GRBM
+
+COLD_RESET is triggered after initial power up, while HARD_RESET can happen any time after that. All CP registers are reset by HARD_RESET. PSP_Firmware firmware owned registers must be re-initialized after HARD_RESET.
+
+=== COMPUTE_CURRENT_LOGICAL_XCC_ID [W] 3bits Access 32, located in ADC
+
+Note:This register is per queue per pipe.
+
+.Table 4‑1 Registers for xcp_dispatch
+[width="99%",cols="9%,1%,1%,1%,1%,85%,2%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|COMPUTE_CURRENT_LOGICAL_XCC_ID |W |3 |0 |shdec |This is the logical XCC's within XCP (accelerated compute partition) supports 1,2,4,8 XCP. Initial value is VIRTUAL_XCC_ID, its value will rotate at dispatch boundary to achieve better loading balance in case of small dispatch, MEC F/W calculates and programs logical XCC ID for each dispatch: NEXT_LOGICAL_XCC_ID = (CURRENT_LOGICAL_XCC_ID + 1) % (NUM_XCC). COMPUTE_CURRENT_LOGICAL_XCC_ID can be 0, 1, 2, ... , 7. At given partition mode, COMPUTE_CURRENT_LOGICAL_XCC_ID must be less than the NUM_XCC_IN_XCP. |Write by MEC.
+|===
+
+=== COMPUTE_TG_CHUNK_SIZE [W] 32bits Access 32, located in ADC.
+
+Note: TG_CHUNK_SIZE is per pipe per queue
+
+[width="98%",cols="7%,2%,2%,3%,3%,77%,6%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|TG_CHUNK_SIZE |W |16 |0 |shdec |If no GOG or cluster enabled, this is the contiguous number of workgroups dispatched to an XCC, if GOG or cluster enabled, this is the contiguous number of GOG or cluster dispatched to an XCC, if set to 0, all dispatches are sent to XCC 0. |MEC configure ADC
+|===
+
+=== CP_HPD_STATUS0. ENABLE_OFFLOAD_CHECK_HW 2bits, located in cpf_hqd_regs_pipe_thread
+
+Note: This register is per pipe. It's used for feature 4.4.3.1..
+
+[width="97%",cols="15%,3%,3%,4%,5%,51%,19%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|ENABLE_OFFLOAD_CHECK_HW |R/W |2 |0 |cppdec a|
+Queue offload options.
+
+0: Queue will always switch off on offload or idle conditions +
+1: Queue will only be switched off on offload conditions if another queue is available to switch to +
+2: Queue will only be switched off on idle if another queue is available to switch to +
+3: Queue will only be switched off on offload or idle conditions if another queue is available to switch to
+
+|Output to cpf_hqd_queue_manager_thread.
+|===
+
+=== CP_HPD_STATUS0. MASTER_QUEUE_IDLE_DIS 1bit, located in cpf_hqd_regs_pipe_thread
+
+[width="96%",cols="20%,4%,4%,6%,7%,40%,19%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|MASTER_QUEUE_IDLE_DIS |R/W |1 |0 |cppdec |Set to 1 to disable idle TMZ Master messages for the pipe. |No output to other modules
+|===
+
+=== CP_XCP_SYNC_REQUEST 13bits Access 13, located in RBIU.
+
+Note: It's mainly for debug.
+
+[width="97%",cols="20%,3%,3%,4%,5%,51%,14%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|NUMBER_OF_FLYING_SYNC_REQUEST |R |13 |0 |cppdec |Indicate the number of flying CP-CP sync requests which hasn't been ack yet, in QPX/DPX/TPX/SPX mode. |No output to other modules.
+|===
+
+=== CP_XCP_SYNC_COUNTER_ INDEX [R/W] 32bits Access 32, located in MEC_REGS
+
+Host could read any sync_counter values following the steps:
+
+. Configuring SET_INDEX+QUEUE_ID+PIPE_ID+ME_ID, and setting READ_EN to trigger HW to load the newest counter value.
+. Reading COUNTER_VALUE.
+
+Notice: COUNTER_VALUE will not be updated until READ_EN is re-write. HW will monitor the writing process on READ_EN. Writing READ_EN from 1 to 1 and from 0 to 1 are both valid cases.
+
+.Figure 2. CP_SYNC_COUNTER_READ Configure Timing
+image:mi450-control-cp-image2.png[image2,width=572,height=293]
+
+[width="97%",cols="11%,3%,3%,5%,6%,62%,10%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|VALUE |R/W |8 |0 |cppdec |Writing value to sync counter. Only valid when READ_EN=0 a|
+Output to module SYNC_COUNTER.
+
+|XCC_ID |R/W |3 |0 |cppdec |XCC_ID of sync_counter a|
+Output to module SYNC_COUNTER.
+
+|SET_INDEX |R/W |2 |0 |cppdec a|
+Set number of reading local sync_counter.
+
+Valid values are 0/1/2/3.
+
+a|
+Output to module SYNC_COUNTER.
+
+|QUEUE_ID |R/W |4 |0 |cppdec a|
+Queue number of reading local sync_counter.
+
+Valid values are 0/1/2/3/4/5/6/7.
+
+a|
+Output to module SYNC_COUNTER.
+
+|PIPE_ID |R/W |3 |0 |cppdec a|
+Pipe number of reading local sync_counter.
+
+Valid values are 0/1/2/3.
+
+a|
+Output to module SYNC_COUNTER.
+
+|MEC_ID |R/W |2 |0 |cppdec a|
+MEC number of reading local sync_counter.
+
+Valid values are 1/2.
+
+a|
+Output to module SYNC_COUNTER.
+
+|READ_EN |R/W |2 |0 |cppdec |sync_counter read enable. Every time the writing READ_EN to 1 will trigger HW to update COUNTER_VALUE field. a|
+Output to module SYNC_COUNTER.
+
+|===
+
+=== CP_XCP_SYNC_COUNTER_READ [R] 32bits Access 32, located in MEC_REGS
+
+[width="96%",cols="14%,5%,5%,8%,9%,59%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|DATA |R |8 | - |cppdec |Value of target sync counter. Targeted by CP_XCP_SYNC_COUNTER_INDEX.
+|===
+
+=== CP_CPC_DEBUG [R/W] 32bits Access 32, located in cpc_rbiu
+
+[width="97%",cols="23%,3%,3%,5%,5%,55%,6%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description |Connection
+|PIPE_SELECT |R/W |2 |0 |cpdec |Specifies which Pipe's results to select. |
+|ME_SELECT |R/W |1 |0 |cpdec a|
+Specifies which MEC's results to select. +
+0 = MEC1, 1 = MEC2.
+
+|
+|CPC_CHIU_TEE_OVERRIDE |R/W |1 |0 |cpdec a|
+When set, TEE to CH will be overridden to 0x1 +
+Default=0.
+
+|
+|ADC_INTERLEAVE_DISABLE |R/W |1 |0 |cpdec |When set, interleave will be disabled. Default is 0 (enable interleave).. |
+|CPC_CHIU_HDM_OVERRIDE |R/W |1 |0 |cpdec |When set, HDM to CH will be overridden to 0x1. |
+|DISP_MODE1_FAST_SKIP_DISABLE |R/W |1 |0 |cpdec |Disable the workgroup chunk fast skip of dispatch thread-based mode. |
+|DISABLE_PER_QUEUE_ADC_STATE_STORE |R/W |1 |0 |cpdec |Disable per queue ADC State storage. |
+|ENABLE_CONF_CS_DIST |R/W |1 |0 |cpdec |Enable Configurable Compute Shader Distribution. |
+|DEBUG_BUS_FLOP_EN |R/W |1 |0 |cpdec |Enable flops on the Debug Bus. |
+|CPC_REPEATER_FGCG_OVERRIDE |R/W |1 |0 |cpdec |Chicken Bit for FGCG of Repeaters. |
+|CPC_GCR_CNTL_BYPASS |R/W |1 |0 |cpdec |Bypass GCR requests in the GCR CNTL module. |
+|CPC_RAM_CLK_GATING_DISABLE |R/W | |0 |cpdec |Chicken bit to disable FGCG of all CPC RAMs. |
+|CPC_DATA_POISONING_INT_DISABLE |R/W |1 |0 |cpdec |Chicken bit to disable FED detection interrupts in the CPC. |
+|PRIV_VIOLATION_WRITE_DISABLE |R/W |1 |1 |cpdec |Chicken bit to enable halting on a Privilege Violation. |
+|UCODE_ECC_ERROR_DISABLE |R/W |1 |0 |cpdec |Chicken bit to disable CPC UCODE ECC interrupt error. Default=0 (enable interrupt). |
+|INTERRUPT_DISABLE |R/W |1 |1 |cpdec |Chicken bit for default interrupt mode. Default=1. |
+|CPC_CHIU_RO_DISABLE |R/W |1 |0 |cpdec |Disable Relaxed Ordering to the Central Hub (CH) for DMA writes. |
+|UNDERFLOW_BUSY_DISABLE |R/W |1 |0 |cpdec |Overrides detection of the Counter Underflow detection which forces the block busy. Default=0. |
+|OVERFLOW_BUSY_DISABLE |R/W |1 |0 |cpdec |Overrides detection of the Counter Overflow detection which forces the block busy. Default=0. |
+|EVENT_FILT_DISABLE |R/W |1 |0 |cpdec |Chicken bit used to disable event filtering in the Dispatch Controller. Default=0. |
+|CPC_TC_ONE_CYCLE_WRITE_DISABLE |R/W |1 |0 |cpdec |When set, it disables MEC TC one cycle writes to CP_CH. Default=0. |
+|CS_STATE_FILT_DISABLE |R/W |1 |0 |cpdec |When set, it allows the ADC to send all compute state to the SPI so it can be captured by thread trace. Default=0. |
+|CPC_CHIU_MTYPE_OVERRIDE |R/W |1 |0 |cpdec |When set, the MTYPE will be overridden for select sub-clients to match our expected usage model. Default=0. |
+|ME2_UCODE_RAM_ENABLE |R/W |1 |0 |cpdec |Set this bit to enable updating uCode Jump Table for ME2 with different uCode than ME1. |
+|===
+
+=== CPC_FED_STATUS [R] 32bits Access 32, located in cpc_tciu
+
+[width="96%",cols="15%,5%,5%,7%,8%,60%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|FED_ERROR |R |1 |0 | |Read Request FED Error
+|FED_ERROR_ID |R |4 |0 | a|
+Read Request FED Error Id +
+0 = CPC ME Scheduler Read Request FED Error +
+1 = CPC ME Compute Engine 1 Read Request FED Error +
+2 = CPC ME Compute Engine 2 Read Request FED Error +
+3 = CPC Save and Restore Read Request FED Error +
+4 = CPC Instruction Cache Read Request FED Error +
+5 = CPC ME Compute Engine 1 Prefetcher Read Request FED Error +
+6 = CPC ME Compute Engine 2 Prefetcher Read Request FED Error +
+Others = Reserved
+
+|FED_RING_ID |R |2 |0 | |The ring ID of the read request which returned the first CPC FED Error.
+|FED_VF_ID |R |5 |0 | |The VF ID of the read request which returned the first CPC FED Error.
+|FED_VF_PF |R |1 |0 | |Indicates VF/PF of the read request which returned the first CPC FED Error.
+|===
+
+=== CPF_FED_STATUS [R] 32bits Access 32, located in cpc_tciu
+
+[width="96%",cols="15%,5%,5%,7%,8%,60%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|FED_ERROR |R |1 |0 | |Read Request FED Error
+|FED_ERROR_ID |R |4 |0 | a|
+Read Request FED Error Id +
+0 = Ring Buffer Read Request FED Error +
+1 = Indirect Buffer 1 Read Request FED Error +
+2 = Indirect Buffer 2 Read Request FED Error +
+3 = Data Buffer Read Request FED Error +
+4 = State Data Read Request FED Error +
+9 = CP DMA Read Request FED Error +
+Others = Reserved
+
+|FED_RING_ID |R |2 |0 | |The ring ID of the read request which returned the first CPF FED Error.
+|FED_VF_ID |R |5 |0 | |The VF ID of the read request which returned the first CPF FED Error.
+|FED_VF_PF |R |1 |0 | |Indicates VF/PF of the read request which returned the first CPF FED Error.
+|===
+
+=== CPC_FED_ERROR_ADDR_LO/HI [R/W] 64bits Access 32, located in cpc_tciu
+
+[width="96%",cols="13%,5%,5%,7%,8%,62%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|ADDR_LO |R/W |25 |0 | |Bits [31:5] of read request address which returned the first CPC FED Error.
+|ADDR_HI |R/W |27 |0 | |Bits [47:32] of read request address which returned the first CPC FED Error.
+|===
+
+=== CPF_FED_ERROR_ADDR_LO/HI [R/W] 64bits Access 32, located in cpf_tciu
+
+[width="96%",cols="13%,5%,5%,7%,8%,62%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|ADDR_LO |R/W |25 |0 | |Bits [31:5] of read request address which returned the first CPC FED Error.
+|ADDR_HI |R/W |27 |0 | |Bits [47:32] of read request address which returned the first CPC FED Error.
+|===
+
+=== CPF_GCR_CNTL [R/W] 32bits Access 32, located in cpf_rbiu
+
+[width="96%",cols="14%,6%,6%,9%,10%,55%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|GCR_GL_CMD |R/W |19 |0xC000 | |Control GCR action for shootdown request: WB and INV GL2.
+|===
+
+=== CP_CPC_BUSY_HYSTERESIS [R/W] 32bits Access 32, located in cpf_rbiu
+
+Access: PF/VF
+
+[width="95%",cols="17%,7%,7%,10%,12%,47%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|CAC_ACTIVE |R/W |8 |0x8 | |CPC CAC Active extender hysteresis count
+|CPC_BUSY |R/W |8 |0x8 | |CPC Busy extender hysteresis count
+|===
+
+=== CP_CPC_BUSY_STAT [R] 32bits Access 32, located in cpc_rbiu
+
+Access: PF only
+
+[width="97%",cols="20%,5%,5%,7%,8%,55%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|MEC1_LOAD_BUSY |R |1 |None | |MEC1 Outstanding load request - in the process of being serviced.
+|MEC1_MUTEX_BUSY |R |1 |None | |MEC1 Mutex logic is busy.
+|MEC1_MESSAGE_BUSY |R |1 |None | |MEC1 There is a pending message waiting to be processed.
+|MEC1_EOP_QUEUE_BUSY |R |1 |None | |MEC1 The EOP Queue has packets to be processed.
+|MEC1_IQ_QUEUE_BUSY |R |1 |None | |MEC1 The Interrupt Queue has packets to be processed.
+|MEC1_IB_QUEUE_BUSY |R |1 |None | |MEC1 The Indirect Buffer Queue has packets to be processed.
+|MEC1_TC_BUSY |R |1 |None | a|
+MEC1 There is: +
+- a transaction in progress to the TC and/or +
+- pending read data to be returned and/or +
+- outstanding writes waiting to be acknowledged. 
+
+|MEC1_DMA_BUSY |R |1 |None | |MEC1 A DMA request has been sent and has not yet completed.
+|MEC1_PARTIAL_FLUSH_BUSY |R |1 |None | |MEC1 A Partial Flush event has been sent and not yet cleared by the SPI.
+|MEC1_PIPE0_BUSY |R |1 |None | |MEC1 Pipe 0 is busy.
+|MEC1_PIPE1_BUSY |R |1 |None | |MEC1 Pipe 1 (if present) is busy.
+|MEC1_PIPE2_BUSY |R |1 |None | |MEC1 Pipe 2 (if present) is busy.
+|MEC1_PIPE3_BUSY |R |1 |None | |MEC1 Pipe 3 (if present) is busy.
+|MEC2_LOAD_BUSY |R |1 |None | |MEC2 Outstanding load request - in the process of being serviced.
+|MEC2_MUTEX_BUSY |R |1 |None | |MEC2 Mutex logic is busy.
+|MEC2_MESSAGE_BUSY |R |1 |None | |MEC2 There is a pending message waiting to be processed.
+|MEC2_EOP_QUEUE_BUSY |R |1 |None | |MEC2 The EOP Queue has packets to be processed.
+|MEC2_IQ_QUEUE_BUSY |R |1 |None | |MEC2 The Interrupt Queue has packets to be processed.
+|MEC2_IB_QUEUE_BUSY |R |1 |None | |MEC2 The Indirect Buffer Queue has packets to be processed.
+|MEC2_TC_BUSY |R |1 |None | a|
+MEC2 There is: +
+- a transaction in progress to the TC and/or +
+- pending read data to be returned and/or +
+- outstanding writes waiting to be acknowledged.
+
+|MEC2_DMA_BUSY |R |1 |None | |MEC2 A DMA request has been sent and has not yet completed.
+|MEC2_PARTIAL_FLUSH_BUSY |R |1 |None | |MEC2 A Partial Flush event has been sent and not yet cleared by the SPI.
+|MEC2_PIPE0_BUSY |R |1 |None | |MEC2 Pipe 0 (if present) is busy.
+|MEC2_PIPE1_BUSY |R |1 |None | |MEC2 Pipe 1 (if present) is busy.
+|MEC2_PIPE2_BUSY |R |1 |None | |MEC2 Pipe 2 (if present) is busy.
+|MEC2_PIPE3_BUSY |R |1 |None | |MEC2 Pipe 3 (if present) is busy.
+|===
+
+=== CP_CPC_BUSY_STAT2 [R] 32bits Access 32, located in cpc_rbiu
+
+Access: PF only
+
+[width="96%",cols="20%,5%,5%,7%,8%,55%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|MES_LOAD_BUSY |R |1 |None | |Outstanding load request - in the process of being serviced.
+|MES_MUTEX_BUSY |R |1 |None | |Mutex logic is busy.
+|MES_MESSAGE_BUSY |R |1 |None | |There is a pending message waiting to be processed by the MES.RS64.
+|MES_TC_BUSY |R |1 |None | |There is: +
+- a transaction in progress to the TC and/or +
+- pending read data to be returned and/or +
+- outstanding writes waiting to be acknowledged.
+|MES_DMA_BUSY |R |1 |None | |A DMA request has been sent and has not yet completed.
+|MES_PIPE0_BUSY |R |1 |None | |MES Pipe 0 (if present) is busy.
+|MES_PIPE1_BUSY |R |1 |None | |MES Pipe 1 (if present) is busy.
+|MES_PIPE2_BUSY |R |1 |None | |MES Pipe 2 (if present) is busy.
+|MES_PIPE3_BUSY |R |1 |None | |MES Pipe 3 (if present) is busy.
+|MES_PIPE0_DC_BUSY |R |1 |None | |MES Pipe 0 (if present) Data Cache is busy.
+|MES_PIPE1_DC_BUSY |R |1 |None | |MES Pipe 1 (if present) Data Cache is busy.
+|MES_PIPE2_DC_BUSY |R |1 |None | |MES Pipe 2 (if present) Data Cache is busy.
+|MES_PIPE3_DC_BUSY |R |1 |None | |MES Pipe 3 (if present) Data Cache is busy.
+|MEC1_PIPE0_DC_BUSY |R |1 |None | |MEC1 Pipe 0 (if present) Data Cache is busy.
+|MEC1_PIPE1_DC_BUSY |R |1 |None | |MEC1 Pipe 1 (if present) Data Cache is busy.
+|MEC1_PIPE2_DC_BUSY |R |1 |None | |MEC1 Pipe 2 (if present) Data Cache is busy.
+|MEC1_PIPE3_DC_BUSY |R |1 |None | |MEC1 Pipe 3 (if present) Data Cache is busy.
+|===
+
+=== CP_CPF_BUSY_HYSTERESIS1 [R/W] 32bits Access 32, located in cpf_rbiu
+
+Access: PF/VF
+
+[width="95%",cols="17%,7%,7%,10%,12%,47%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|CAC_ACTIVE |R/W |8 |0x8 | |CPF CAC Active extender hysteresis count
+|CPF_BUSY |R/W |8 |0x8 | |CPF Busy extender hysteresis count
+|CORE_BUSY |R/W |8 |0x8 | |CPF Core Busy extender hysteresis count
+|GFX_BUSY |R/W |8 |0x8 | |CPF Gfx Busy extender hysteresis count
+|===
+
+=== CP_CPF_BUSY_HYSTERESIS2 [R/W] 32bits Access 32, located in cpf_rbiu
+
+Access: PF/VF
+
+[width="95%",cols="17%,7%,7%,11%,12%,46%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|CMP_ACTIVE |R/W |8 |0x8 | |CPF Cmp Busy extender hysteresis count
+|===
+
+=== CP_DMA_WATCH[0-3]ADDR_HI/LO [R/W] 32bits Access 32, located in cpg_dma
+
+Access: PF/VF
+
+[width="96%",cols="13%,5%,5%,8%,9%,60%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|ADDR_LO |R/W |24 |None | a|
+Watch Address [31:7]. Lower DMA virtual address bits to monitor.
+
+Note: The HW performs an address match using this logic: +
+(CP_DMA_WATCHx_ADDR_HI == dma_addr[47:32] && 
+(CP_DMA_WATCHx_ADDR_LO == (dma_addr[31:8] & CP_DMA_WATCHx_MASK[31:8])))
+
+|ADDR_HI |R/W |25 |None | |Upper DMA virtual address bits to monitor.
+|===
+
+=== CP_DMA_WATCH[0-3]MASK [R/W] 32bits Access 32, located in cpg_dma
+
+Access: PF/VF
+
+[width="97%",cols="10%,4%,4%,5%,6%,71%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|MASK |R/W |24 |None | |Address Mask. Logical AND of MASK with the HW virtual bits [31:8] performed before comparing to the WATCH addresses.
+|===
+
+=== CP_DMA_WATCH[0-3]CNTL [R/W] 32bits Access 32, located in cpg_dma
+
+Access: PF/VF
+
+[width="97%",cols="14%,4%,4%,6%,7%,65%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|VMID |R/W |4 |0 | a|
+Virtual Memory ID of the watch address. +
+Valid only when ANY_VMID = 0.
+
+|WATCH_READS |R/W |1 |0 | a|
+0: Do not watch DMA reads. +
+1: Watch DMA reads.
+
+Note: To enable DMA Address Watch, either WATCH_READS or WATCH_WRITES must be programmed to 1.
+
+|WATCH_WRITES |R/W |1 |0 | a|
+0: Do not watch DMA writes. +
+1: Watch DMA writes.
+
+Note: To enable DMA Address Watch, either WATCH_READS or WATCH_WRITES must be programmed to 1.
+
+|ANY_VMID |R/W |1 |0 | a|
+0: Use the VMID field. +
+1: Watch DMA transfers on any VMID.
+
+|===
+
+=== CP_DMA_WATCH_STAT_ADDR_HI/LO [R/W] 32bits Access 32, located in cpg_dma
+
+Access: PF/VF
+
+[width="98%",cols="9%,3%,3%,4%,5%,76%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|ADDR_LO |R/W |24 |None | |Command Buffer Address[31:2] from which the trapped DMA was initiated. DMA command lower virtual address bits of the DMA commanded that caused the trap.
+|ADDR_HI |R/W |25 |None | |Command Buffer Address[47:32] from which the trapped DMA was initiated. DMA command lower virtual address bits of the DMA commanded that caused the trap.
+|===
+
+=== CP_DMA_WATCH_STAT [R/W] 32bits Access 32, located in cpg_dma
+
+Access: PF/VF
+
+[width="97%",cols="12%,5%,5%,7%,8%,63%",options="header",]
+|===
+|Field Name |Type |Bits |Default |Aperture |Description
+|VMID |R |4 |0 | |Virtual Memory ID of the trapped address.
+|QUEUE_ID |R |3 |0 | |Queue of the trapped address.
+|CLIENT_ID |R |3 |0 | a|
+Client ID of the trapped address. +
+001: MEC1 +
+010: MEC2 +
+100: PIO +
+Others: Reserved
+
+|PIPE |R |3 |0 | |Pipe of the trapped address. This is only valid for PFP, ME, ME1, and ME2 clients
+|WATCH_ID |R |3 |0 | a|
+00: Trap occurred for DMA range 0. +
+01: Trap occurred for DMA range 1. +
+10: Trap occurred for DMA range 2. +
+11: Trap occurred for DMA range 3.
+
+|RD_WR |R |3 |0 | a|
+0: Trap occurred for a DMA read. +
+1: Trap occurred for a DMA write.
+
+|TRAP_FLAG |R/W |1 |0 | |DMA trap occurred. Bit is sticky. Clear to re-arm trap.
+|===
+
+== Initialization
+
+=== Capability and Status Registers
+
+The following registers are defined in NBIF per socket. CP microcode should be able to read these registers.
+
+* Capability (32-bit) :
+** Advertises what's being supported
+** Read-only by PF security level or higher
+*** Not visible for VF access
+** R/W by AID0 PSP:
+*** Populated with VBIOS per SKU info
+*** PSP VBL would set the initial values for this register
+** 8-bit CPX availability map; indicating which physical XCC can be used (i.e. not harvested/disabled) in CPX mode
+*** SPX-support should always return 1
+* Status (32-bit):
+** Indicates current partition setting
+** Programmed by Hypervisor in Virtualized mode.
+** Programmed by driver in BM mode
+** R/W by PF or higher security level
+** RO for VF
+** Default partitioning status would be SPX
+
+image:mi450-control-cp-image3.png[image3,width=398,height=293]
+
+=== PHYSICAL_XCC_ID
+
+* Set by PSP firmware
+* Physical XCC_IDs are contiguous in 0..num_XCCs-1 range regardless of XCC harvesting
+* Harvested XCCs will be kept in reset state and will not participate in co-operative dispatch
+* CNDI bus is responsible for sending messages to the appropriate destination in the partition based on XCC_DIE_ID.
+* Driver/Hypervisor programs sync counter mapping table in each XCC to map from PHYSICAL_XCC_ID to XCC_DIE_ID.
+* Microcode uses PHYSICAL_XCC_ID to specify destination of counters. Counter logic maps PHYSICAL_XCC_ID to XCC_DIE_ID by using mapping from CP_HYP_XCP_PHY2DIE_MAP register.
+
+=== NUM_XCC_IN_XCP (Per Partition)
+
+* Set by bare metal driver or Hypervisor and matches NBIF “Status” register
+* MES Firmware creates a table of other XCCs in the partition as follows:
+
+|===
+2.2+^| 8+^|*PHYSICAL_XCC_ID*
+^|*0* ^|*1* ^|*2* ^|*3* ^|*4* ^|*5* ^|*6* ^|*7*
+.6+^|*NUM_XCC_IN_XCP* 
+^|*8* ^|OTHER_PHYSICAL_XCCs {1,2,3,4,5,6,7} ^|OTHER_PHYSICAL_XCCs {0,2,3,4,5,6,7} ^|OTHER_PHYSICAL_XCCs {0,1,3,4,5,6,7} ^|OTHER_PHYSICAL_XCCs {0,1,2,4,5,6,7} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,5,6,7} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,4,6,7} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,4,5,7} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,4,5,6}
+^|*6* ^|OTHER_PHYSICAL_XCCs {1,2,3,4,5} ^|OTHER_PHYSICAL_XCCs {0,2,3,4,5} ^|OTHER_PHYSICAL_XCCs {0,1,3,4,5} ^|OTHER_PHYSICAL_XCCs {0,1,2,4,5} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,5} ^|OTHER_PHYSICAL_XCCs {0,1,2,3,4} ^| ^|
+^|*4* ^|OTHER_PHYSICAL_XCCs {1,2,3} ^|OTHER_PHYSICAL_XCCs {0,2,3} ^|OTHER_PHYSICAL_XCCs {0,1,3} ^|OTHER_PHYSICAL_XCCs {0,1,2} ^| ^| ^| ^|
+^|*2* ^|OTHER_PHYSICAL_XCCs {1} ^|OTHER_PHYSICAL_XCCs {0} ^|OTHER_PHYSICAL_XCCs {3} ^|OTHER_PHYSICAL_XCCs {2} ^|OTHER_PHYSICAL_XCCs {5} ^|OTHER_PHYSICAL_XCCs {4} ^|OTHER_PHYSICAL_XCCs {7} ^|OTHER_PHYSICAL_XCCs {6}
+^|*2* ^|OTHER_PHYSICAL_XCCs {1} ^|OTHER_PHYSICAL_XCCs {0} ^|OTHER_PHYSICAL_XCCs {3} ^|OTHER_PHYSICAL_XCCs {2} ^|OTHER_PHYSICAL_XCCs {5} ^|OTHER_PHYSICAL_XCCs {4} ^| ^|
+^|*2* ^|OTHER_PHYSICAL_XCCs {1} ^|OTHER_PHYSICAL_XCCs {0} ^|OTHER_PHYSICAL_XCCs {3} ^|OTHER_PHYSICAL_XCCs {2} ^| ^| ^| ^|
+|===
+
+=== VIRTUAL_XCC_ID
+
+* Set by bare metal driver or Hypervisor based on NUM_XCC_IN_XCP and PHYSICAL_XCC_ID
+* CP (HWS) programs SQ_XCC_ID with value of
+* GRBM blocks register accesses external to the XCC for VIRTUAL_XCC_ID !=0
+* Since same firmware image is loaded for all CPs, VIRTUAL_XCC_ID is used for determining master vs slave behavior in MEC and MES firmware.
+* An example mapping of PHYSICAL_XCC_ID and VIRTUAL_XCC_ID is as follows:
+
+SPX with 8 XCCs
+
+[width="60%",cols="32%,8%,8%,8%,8%,8%,8%,8%,8%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5 |6 |7
+|VIRTUAL_XCC_ID |0 |1 |2 |3 |4 |5 |6 |7
+|===
+
+SPX with 6 XCCs
+
+[width="50%",cols="40%,10%,10%,10%,10%,10%,10%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5
+|VIRTUAL_XCC_ID |0 |1 |2 |3 |4 |5
+|===
+
+SPX with 4 XCCs
+
+[width="40%",cols="50%,13%,13%,13%,13%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3
+|VIRTUAL_XCC_ID |0 |1 |2 |3
+|===
+
+In SPX mode, XCC0 is master, while XCC1 to XCC7 are slaves.
+
+TPX with 6 XCCs
+
+[width="50%",cols="39%,10%,10%,10%,10%,10%,10%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5
+|VIRTUAL_XCC_ID |0 |1 |0 |1 |0 |1
+|===
+
+DPX with 8 XCCs
+
+[width="60%",cols="32%,8%,8%,8%,8%,8%,8%,8%,8%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5 |6 |7
+|VIRTUAL_XCC_ID |0 |1 |2 |3 |0 |1 |2 |3
+|===
+
+DPX with 4 XCCs
+
+[width="40%",cols="50%,13%,13%,13%,13%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3
+|VIRTUAL_XCC_ID |0 |1 |0 |1
+|===
+
+QPX with 8 XCCs
+
+[width="60%",cols="32%,8%,8%,8%,8%,8%,8%,8%,8%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5 |6 |7
+|VIRTUAL_XCC_ID |0 |1 |0 |1 |0 |1 |0 |1
+|===
+
+CPX with 8, 6, 4 XCCs
+
+[width="60%",cols="32%,8%,8%,8%,8%,8%,8%,8%,8%",options="header",]
+|===
+|PHYSICAL_XCC_ID |0 |1 |2 |3 |4 |5 |6 |7
+|VIRTUAL_XCC_ID |0 |0 |0 |0 |0 |0 |0 |0
+|===
+
+No master-slave behavior in CPX mode.
+
+=== LOGICAL_XCC_ID
+
+* Register initialized by CP MES HWS firmware during the process of mapping software queues to queue slots.
+* Initial value of this register is same as VIRTUAL_XCC_ID
+* Logical_XCC_ID is updated per dispatch by MES HWS FW to balance workgroup dispatch across multiple XCCs.
+** NEXT LOGICAL_XCC_ID = ((CURRENT LOGICAL_XCC_ID + 1) > NUM_XCC_IN_XCP) ? 0: (CURRENT LOGICAL_XCC_ID + 1);
+* CP MEC stores value in MQD during UNMAP on preemption and use value.
+** CP MEC owns the MQD when the queue is mapped
+* This register is used by ADC to calculate TG chunk/s belonging to the XCC.
+
+Sub_feature that will use XCC_DIE_ID
+
+[width="100%",cols="38%,62%",options="header",]
+|===
+|*Sub_feature* |*Feature description*
+|CP-CP Sync.counter message |CP will talk with other XCC for sync.counter exchange, the transaction will use XCC_DIE_ID
+|CP GRBM bit width is extended to 40bit, and we add aperture ID to indicate XCCs number that CP need to access. |CP GRBM bit width is extended to 40bit, and we add aperture ID to indicate XCCs number that CP need to access, here, the aperture ID should use XCC_DIE_ID
+|GRBM has a decode module based on XCC_DIE_ID for PF |XCC_DIE_ID will  set as register address offset to decode 40bits address request in GRBM for each CPC/RLC/CPG pipe
+|PHYSICAL_XCC_ID calculation |PHYSICAL_XCC_ID is mapped from XCC_DIE_ID according to XCC harvesting. XCC_DIE_ID for a certain PHYSICAL_XCC_ID is written to CP_HYP_XCP_PHY2DIE_MAP by hypervisor or bare-metal driver
+|===
+
+Sub_feature that will use PHYSICAL_XCC_ID
+
+[width="100%",cols="26%,74%",options="header",]
+|===
+|Sub_feature |Feature description
+|VIRTUAL_XCC_ID calculation |VIRTUAL_XCC_ID is mapped from PHYSICAL_XCC_ID, see CP programming guide for detail
+|===
+
+Sub_feature that will use VIRTUAL_XCC_ID
+
+[width="100%",cols="24%,76%",options="header",]
+|===
+|Sub_feature |Feature description
+|LOGICAL_XCC_ID calculation for cooperative dispatch |LOGICAL_XCC_ID register is calculated by MEC FW, its initial value is VIRTUAL_XCC_ID, it is updated per queue per dispatch, this register determines the TG chunk distribution among all the XCCs within an XCP.
+|Kernel scratch memory base calculation a|
+Compiler indicates in the kernel object how much scratch it needs per lane, CP F/W to add a multiplied offset based on XCC_ID and stride: +
+Scratch_BASE + (VIRTUAL_XCC_ID * Scratch_stride)
+
+|MQD memory base calculation a|
+HWS passes MQD base address to CP as part of processing MAP_QUEUE packet. Since the HWS queue is shared across XCCs, HWS assigns MQD base address per XCC based on XCC_ID: +
+XCC_MQD_BASE = HWS_MQD_BASE + (VIRTUAL_XCC_ID * MQD_size)
+
+|GRBM has a decode module based on VIRTUAL_XCC_ID for VF |VIRTUAL_XCC_ID will set as register address offset to decode 40bits address request in GRBM for each CPC/RLC/CPG pipe.
+|Snooped by SQ to provide XCC_ID with S_GETREG_B32 instruction |Hypervisor/driver writes to GRBM_GFX_INDEX register before writing to CP_HYP_XCP_CTL for the value to be broadcast to all CUs.
+|===
+
+== Driver Memory Allocations
+
+=== Kernel ARG MemoryScratch Memory
+
+Scratch memory is allocated by user mode driver. User mode driver allocates the scratch memory for the entire partition with N XCCs. Driver provides per-XCC wave number by programming COMPUTE_TMPRING_SIZE.WAVES register per XCC.
+
+CP FW calculates the per queue per-XCC scratch base as follows:
+
+* SCRATCH_BASE + ((VIRTUAL_XCC_ID * COMPUTE_TMPRING_SIZE.WAVES* COMPUTE_TMPRING_SIZE.WAVESIZE) << 0xa).
+
+Where SCRATCH_BASE is obtained from from amd_queue_t. scratch_backing_memory_queue_location[63:0] is in unit of byte. COMPUTE_TMPRING_SIZE.WAVESIZE is in unit of 1024 bytes.
+
+COMPUTE_TMPRING_SIZE.WAVES is number of waves per-XCC = Num_SE_PER_XCC(4) * num_CU_per_XCC (10) * Num_Wave_Slots_per_CU(32).
+
+*Total Scratch Allocation:*
+
+KMD allocates VA region that maps to flat scratch aperture. ROCr sub-allocates this region per hsa queue. This allocation happens during queue allocation as well as per dispatch.
+
+Compiler indicates in the kernel object how much scratch it needs per lane. User can add to that.
+
+image:mi450-control-cp-image4.png[image4,width=720,height=339]
+
+*Scratch Resize*
+
+CP does a partial flush, sends interrupt to KMD that it does not have enough scratch. KMD signals ROCr indicating insufficient scratch. Rocr then updates the amd_queue_t scratch entry. CP is polling on an error signal, when rocr updates the signal, CP unblocks, reads amd_queue_t and continues with dispatch.
+
+XCCs must synchronize across XCCs before reallocating XCC. This synchronization is handled as part of error handling -- error handling does a cs_partial_flush.
+
+=== Memory Queue Descriptor (MQD) and CWSR Control Stack, Context Save Memory
+
+==== MQD
+
+KMD allocated data structure used to store state associated with the software queue. MQD is allocated with MTYPE=UC. MQD state is populated by driver and is different per XCC. On CWSR MEC firmware saves some state as well.
+
+MQD has the following regions:
+
+* Pipeline state: (~100 dwords) State of the dispatch in the pipe during CWSR save/restore
+** Compute dimensions, start pointer to shader descriptor, user data, etc.
+* Queue state: (~70 dwords) State of the queue in the pipe during queue switch, CWSR save/restore
+** PQ base, read pointer, write pointer, etc.
+
+===== Driver Initialization
+
+*Virtual XCC 0:* Initialize MQD for the queue
+
+* CP_MQD_BASE_ADDR_LO/HI = HWS_MQD_BASE = mqd base address
+* CP_HQD_PQ_CONTROL.no_update_rptr = 0
+** Byte offset (0x91 * 4)
+* COMPUTE_CURRENT_LOGICAL_XCC_ID = num_xcc_in_xcp - 1
+** Byte offset (0x28 * 4)
+* Write the size of the mqd (including CWSR control stack) to byte offset (0xAF * 4)
+** This is DW 0xAF in the MQD. CP FW will use this to know how to calculate the MQD base for the other XCCs in the XCP when mapping queues.
+** Current programming guide shows this will be 40KB
+* CP_HQD_CTX_SAVE_BASE_ADDR_LO/HI = base address for this XCC for CWSR CTX save memory
+
+If (num_xcc in xcp > 1)
+
+*Virtual XCC (1 to Num_XCC_IN_XCP -1)*
+
+* Copy XCC 0 MQD to xcc MQD
+** Only need to copy first 4KB
+* Update: CP_MQD_BASE_ADDR_LO/HI = mqd base address of this MQD
+** XCC 0 MQD base + (xcc * (size of MQD + CWSR control stack))
+* Update: CP_HQD_PQ_CONTROL.no_update_rptr = 0
+** Byte offset (0x91 * 4)
+* Update: COMPUTE_CURRENT_LOGICAL_XCC_ID = xcc - 1
+** Byte offset (0x28 * 4)
+* CP_HQD_CTX_SAVE_BASE_ADDR_LO/HI = base address for this XCC for CWSR CTX save memory
+
+If num_xcc in XCP= 1
+
+* Must initialize COMPUTE_TG_CHUNK_SIZE = 0
+** Byte offset (0x2A * 4)
+
+If num_xcc in XCP> 1
+
+* Must initialize COMPUTE_TG_CHUNK_SIZE > 0
+** Byte offset (0x2A * 4)
+
+*_NOTE:_* _The initial setting for COMPUTE_CURRENT_LOGICAL_XCC_ID is set to one less (wrapped) then the virtual XCC id because the CP uCode increments before a dispatch. This way, for the first dispatch, virtual XCC 0 will also be logical XCC 0._
+
+*CWSR Control stack:* Per XCC control area is required to record status of context save/restore
+
+CWSR context save memory has two parts:
+
+[arabic]
+. Privileged control stack and
+. *User-mode* save/restore memory
+
+The control stack is allocated by the driver per XCC. Control stack is allocated as cached (*MTYPE=NC*)
+
+.Figure 3. Multi-XCC MQD Memory Layout
+image:mi450-control-cp-image5.png[image5,width=370,height=403]
+
+The user mode save/restore memory state includes register state for all the waves and local memory contents per workgroup. Workgroups are saved as a stack such that workgroup with lower id is stored before workgroup with higher id. This memory is allocated by the driver per XCC and needs to be sized for maximum number of workgroups per XCC. The control stack points to save/restore memory. During queue map CP reads the pointer value from control stack and writes to CP_HQD_CTX_SAVE_BASE_ADDR_LO/HI.
+
+MQD buffer has 4KB for MQD + 12 KB for CWSR control stack.
+
+Since MQD state is separate per XCC, KMD allocates NUM_XCC_IN_XCP * (4 KB + 12 KB) region.
+
+HWS passes MQD base address to CP as part of processing MAP_QUEUE packet. Since the HWS queue is shared across XCCs, HWS assigns MQD base address per XCC based on XCC_ID.
+
+XCC_MQD_BASE = HWS_MQD_BASE + ( [.red]#VIRTUAL#{empty}_XCC_ID * MQD_size)
+
+== Muti-XCC Synchronization
+
+=== CP Sync Counter HW block
+
+The cooperative CP design requires a hardware block to keep track of synchronization counters across all XCCs.
+
+* 4 sets of 8-bit counters per queue, per XCC
+** Set0: End of Dispatch (EOD) sync. Counters
+** Set1, 2, 3: TBD
+* These counters keep track of events such as number of kernels launched in dispatch queues. If all XCCs are in perfect sync after every dispatch (example: barrier bit on every packet), then the distance between these counters should not be more than 1. Based on feedback from software team the maximum number of tasks that can be dispatched without blocking is 128 (based on size restrictions of EOP queue).
+** In that case an 8-bit counter is considered enough to keep track of maximum event distance across XCCs and to keep track of roll-over.
+* MEC1/2 have *32* counters each. Each MES has *4* counters.
+** The MEC counters correspond to each of the dispatch queues
+
+.Figure 4. MEC Pipe -> CANE -> CNDI -> Multi-XCD Connection
+image:mi450-control-cp-image6.png[image6]
+
+* The state of the dispatch queue counters is saved/restored in MQD at queue unmap/map
+* Each XCC has additional state to record counter values of peer XCCs.
+** Counter state of peer XCCs can only be read by MEC/MES firmware
+** FW can use the broadcast widget to accelerate sending a counter values to multiple XCCs in the partition
+
+The following tables indicate formats for interfacing with the sync counter block.
+
+[width="98%",cols="16%,6%,12%,66%",options="header",]
+|===
+|Command Type |Bits |Name |Description
+.5+a|
+Execution +
+StMecExcSyncCounter
+
+|[3:0] |Opmode a|
+Indicate the execution on the counter. +
+0: Increment the counter, `cSyncCounterInc; +
+1: Set the value of the counter, `cSyncCounterSet; +
+2: Send the counter value out to XCC which is specific by Dst_XCC_ID filed, `cSyncCounterSend. +
+3: Send given counter_value out to the ME/Pipe/Queue/XCC specified in this store, `cSyncCounterSendGiven.
+
+|[8:4] |Dst_XCC_ID |Destination XCC_ID, always valid for opmode=2/3, valid for opmode=0/1 && Dst_XCC_ID_Op01=1.
+|[15] |Dst_XCC_ID_Op01 a|
+Decide if Dst_XCC_ID is used for opmode=0/1. +
+0: Execute on physical_XCC_ID XCC sync-counter. +
+1: Execute on Dst_XCC_ID XCC sync-counter.
+
+|[23:16] |Counter_Value a|
+Setting counter value when opmode=1. +
+Counter value to send when opmode=3.
+
+|[31:28] |Reserved bits |
+|===
+
+Using the Broadcast Loop HW Widget.
+
+[width="98%",cols="14%,5%,13%,68%",options="header",]
+|===
+|Command Type |Bits |Name |Description
+.4+a|
+Execution +
+StMecExcSyncCounter
+
+|[3:0] |Opmode a|
+Indicate the execution on the counter. +
+4: broadcast counter, `cSyncCounterBroadcast;
+
+|[15:4] a|
+ADDRESS +
+{ +
+{blank}src_xcc_id (3 bits), +
+pipe_id (3-bits), +
+queue_id (4-bits), +
+set_index (2-bits) +
+}
+
+a|
+Sets the address to which we send the counter value. +
+Setting this explicitly gives more flexibility to use this broadcasting capability to share information across XCCs.
+
+|[23:16] |Counter_Value a|
+Setting counter value when opmode=1. +
+Counter value to send when opmode=3 or 4.
+
+|[31:28] |Reserved bits |
+|===
+
+Since every local register has 64 bits and every counter has 8 bits, MEC could read the counters of all 8 XCCs of the same set and same queue at one time. This could save multi cycles if MEC need to read the counter values of all XCCs of the same queue.
+
+[width="99%",cols="11%,4%,85%",]
+|===
+a|
+Read Values +
+LdMecReadSyncCounter
+
+|[63:0] a|
+Get the values of the counters from all XCCs of the same XCP; +
+{empty}[XCC7,XCC6,XCC5,…XCC0]
+
+.3+a|
+Read Flags +
+LdMecSyncCounterFlags
+
+|[0] |Get the LTE_ALL state that if the value of local XCC counter is less than all of them of other XCCs of the same XCP.
+|[1] |Get the LTE_ANY state that if the value of local XCC counter is less than any of it of other XCCs of the same XCP;
+|[2] |Get the MAX_DISTANCE state that if the distance between the value of local XCC counter and those of other peer XCCs is the programmed value by CP_ME1/2_PIPE0/1/2/3_XCP_FW_CTL. MAX_SYNC_CNT_DISTANCE.
+|===
+
+=== Mechanism
+
+==== PRIMARY XCC
+
+* When MEC thread in primary XCC reaches synchronization point for a queue, it writes to counter logic to increment counter corresponding to the queue
+* MEC thread in primary XCC polls by reading counter command register, till its local counter value is less than or equal to secondary counter values from all other XCCs for that queue
+* Firmware then broadcasts the primary's counter value to secondary XCCs to release the secondary units from the barrier
+
+[source,c]
+----
+if (IsXccPrimary())
+{
+    IncrementSyncCounter();
+    while (!IsAtLteAll())
+    {}
+    BroadcastToPartition();
+}
+----
+
+==== SECONDARY XCC
+
+* When MEC thread in slave XCC reaches synchronization point for a queue, it increments corresponding local counter then broadcasts the count value to all XCCs
+* MEC thread in slave XCC blocks till its local counter value is less than or equal to counter values received from all other XCCs
+
+[source,c]
+----
+if (IsXccSecondary())
+{
+    IncrementSyncCounter();
+    BroadcastToPartition();
+    while (!IsAtLteAll())
+    {}
+}
+----
+
+== doorbell range programming requirement
+
+At multi-xcc partition, [CP_MEC_DOORBELL_RANGE_LOWER, CP_MEC_DOORBELL_RANGE_UPPER] need to be programmed differently to be per-xcc.
+
+* The target XCC doorbell range should cover their doorbell offset bar, while for non-target XCC, the doorbell range should be outside the doorbell offset bar. This is to make sure non-target XCC won't get busy, otherwise no chance to lower the CP busy.
+* For user queue, same as before, driver will set doorbell offset outside the programmed doorbell range.
+
+== HIQ Operation
+
+* Assigning VMIDs for a process to establish a page table mapping and VMID container space for subsequent queue work to be done,
+* Scheduling (mapping) dispatch queues to corresponding hardware queue slots corresponding to MEC pipes.
+** AQL and PM4 Dispatch queues are *cooperatively* programmed by HWS in all XCCs in the partition.
+** Driver can set a field in MQD to allow PM4 queue operation on only one XCC.
+** In QPX, TPX, DPX and SPX partitions, microcode will also be required to manage synchronization and cooperation between master/slave units
+* When queues are over-subscribed HWS will trigger context save for state associated with existing queues after a time quantum, un-map them and map new queues.
+* Setting up SDMA copy queues.
+** Each AID has 4 SDMA engines – 16 SDMA engines across all AIDs.
+** Software runtime will limit number of queues allotted per process to number of SDMA engines. Each user hardware queue of a SDMA engine is assigned to a different process.
+** In SPX, QPX, DPX and TPX modes, SDMA queue setup is done by master XCC only.
+
+[width="98%",cols="10%,22%,22%,22%,24%",options="header",]
+|===
+| 4+^|*Partition Mode* 
+|*XCC* |*SPX* |*DPX* |*TPX or QPX* |*CPX*
+|*8* |1 x (8 XCC, *16 SDMA*, 4 VCN) |2 x (4 XCC, *8 SDMA*, 2 VCN ) |4 x (2 XCC, *4 SDMA*, 1 VCN ) |8 x (1 XCC, *2 SDMA*, 1/2 VCN )
+|*6* |1 x (6 XCC, *12 SDMA*, 3 VCN) |N/A |3 x (2 XCC, *4 SDMA*, 1 VCN ) |6 x (1 XCC, *2 SDMA*, 1/2 VCN )
+|*4* |1 x (4 XCC, *8 SDMA*, 2 VCN ) |2 x (2 XCC, *4 SDMA*, 1 VCN ) |N/A |4 x (1 XCC, *2 SDMA*, 1/2 VCN )
+|===
+
+== MES PACKETS
+
+* Packets sent to the MES are cooperatively processed by individual XCCs
+* Since single HWS queue is shared across XCCs in a partition, synchronization logic is employed to make sure that HWS maps a queue in the runlist to HQD with the same ID, same pipe across XCCs. This allows simpler concurrent attach of queues to pipes before dispatch.
+* Since the MES is cooperatively processed, the read pointer is updated by master XCC after synchronization with slave XCCs.
+
+=== COPY_DATA
+
+Driver submits COPY_DATA packet to the MES to copy data to/from registers and memory. This also includes reading the GPU and System clock counters and read/write of accessible performance counters. For memory read/write transaction the packet allows the driver to specify a temporal hint to control the cache behavior.
+
+=== INVALIDATE_TLBS
+
+Used by the driver to invalidate the TLBs. This can additionally be used to flush the MMHUB.
+
+=== MAP_QUEUES
+
+Used by the driver to copy the Queue state from its MQD to one of the hardware queue slots (HQD Regs) in the CPC.
+
+* For queues being run cooperatively, the driver can enable sync processing to ensure there will be synchronization with the other XCCs within the XCP when processing this packet.
+* The driver can select the engine (MEC1/2, MES, SDMA0-7) on which to map the queue.
+* The KMD can specify the queue slots or allow the HWS to determine the queue slots.
+* When mapping a queue, the driver must specify the MQD base address and the queue's write pointer address.
+
+=== NOP
+
+Driver can insert NOP packets to the help pad memory used to send packets to the MES.
+
+=== QUERY_STATUS
+
+* Query status is returned by [.mark]#master# XCC only.
+* Query status can be returned as a completion_status, process_status or queue_status interrupt
+* The command can be interrupt-only or fence-only or both.
+* Cooperative queues can be synchronized
+
+If QUERY_STATUS does not respond in a certain time, driver assumes that the CP is hanging and triggers a GPU reset.
+
+=== SET_RESOURCES
+
+* Resources include: VMID_MASK, GWS_MASK, OAC_MASK
+* Sync processing can be enabled/disabled for handling queues that run cooperatively.
+* Queue type can be KIQ or HIQ (HSA debug interface queues are also supported).
+
+=== UNMAP_QUEUES
+
+* This packet is co-operatively run for mapping dispatch queues
+* While a queue is being unmapped there should be no activity on the queue in any XCC.
+* MES removes the queue from the hardware and writes it back to its MQD.
+* Actions include: preempt, reset and disable process.
+* The driver can unmap a specific queue, all queues or all non-static queues.
+* Sync processing can be enabled/disabled for handling queues that run cooperatively.
+
+=== WAIT_REG_MEM
+
+Synchronize the MES packet execution.
+
+=== WRITE_DATA
+
+Driver submits WRITE_DATA packet to the MES to write immediate data to/from registers and memory. This also includes writing accessible performance counters. For memory writes the packet allows the driver to specify a temporal hint to control the cache behavior.
+
+== MEC Dispatch Firmware
+
+=== Dispatch Pipeline
+
+The following picture shows different components of the dispatch pipeline:
+
+.Figure 5. Dispatch Pipeline
+image:mi450-control-cp-image7.png[image7,width=626,height=259]
+
+Dispatch starts with the host writing AQL packet and ringing the doorbell. This doorbell interrupt starts the process of fetching AQL packet from memory (through CPF). MEC thread corresponding to the queue starts parsing the packet and writes state to ADC (Asynchronous Dispatch Controller) so that workgroups corresponding to the dispatch are sent to the CUs.
+
+The yellow blocks in Figure 2 correspond to MEC firmware tasks corresponding to compute kernel dispatch using AQL packets. After the AQL packet is decoded, the firmware executes acquire fence. Beginning MI200, firmware writes to COMPUTE_DATA_INITIATOR register to indicate that SPI must invalidate SQC/TCP caches corresponding to the acquire fence.
+
+For latency improvements, MEC dispatch AQL packet processing does not emit EOP (release_mem) packet and offload queue for EOP handling. Instead dispatch queue waits for cs_partial_flush event to return.
+
+For XCP with more than one XCCs, firmware interfaces with a hardware counter block to exchange messages between master and slave XCCs. This exchange of messages and polling resolves a distributed barrier across XCCs and is therefore used as a synchronization point. Synchronization is required in non-CPX partitions as follows:
+
+* Acquire fence operation, which invalidates SQC, TCP, TCC does not need to be synchronized for non-CPX mode.
+* After the dispatch completes the firmware executes the release fence. A system/device scope release fence that requires MEC to send command to write-back TCC, will require synchronization after the release fence.
+* Synchronization is expected to happen before read pointer is updated by master. This is because, the master must guarantee that all the slaves have consumed the packet and are at the same sync point or ahead of the master. The sync process provides this guarantee. Read pointer update can therefore be done only in firmware.
+* Runtime does not require completion object update on every packet. Especially, for pipelined dispatches completion object is provided only to the final AQL packet in a batch of dispatches when host has to know completion of the batch. Synchronization is required after completion object update for strict HSA ordering requirement.
+
+The sequence for AQL dispatch packets after cs_partial_flush event is as follows:
+
+* Master CP updates (HW update) the read pointer, Slave XCC read pointer update is suppressed
+* Firmware in all XCCs initiate TCC wb if required // *Optional based on scope of the fence*
+* CP in Master XCC increments counter, synchronizes using LTE_ALL and broadcasts counter value, CP in Slave XCC increments and broadcasts counter value
+* Master CP updates completion object // *Optional based on completion object pointer !=NULL*
+* Master CP invalidates packet header
+
+Similar synchronization must be considered after all flavors of AQL BARRIER packets have resolved their completion object dependencies.
+
+Additional steps are required before dispatching an AQL packet:
+
+* Slave XCC checks for GTE_Max and loops while the logic returns 0
+* If AQL pkt barrier bit is set, Slave XCC synchronizes using LTE_ALL
+
+The approach of synchronizing only the master at the end of packet, allows slave XCCs to make forward progress till synchronization is required corresponding to a barrier bit or if the local XCC must throttle subsequent dispatch as its local counter value is greater than the slowest XCC.
+
+Multiple AQL queues share a pipe and therefore CP firmware check for interrupts, message from CPF, next dispatch packet, switching to other pending queues, while waiting for synchronization. Capability of switching to other queues guarantees forward progress across multiple queues.
+
+==== Communication across XCCs
+
+Distributed dispatch requires the following changes to MEC and MES microcode:
+
+* MEC Dispatch queue microcode: Synchronize across XCCs such that book-keeping and host visible state update is performed by a single (master) MEC
+* MES HWS microcode: Synchronize across XCCs so that tasks such as VMID assignment and queue scheduling are performed in lockstep
+* MEC & MES Error handling: Microcode communicates asynchronous events to remote XCCs
+
+As described in Section 3.1.2 XCCs are specialized as master and slave. The firmware functions described as master only are skipped on the slave XCCs.
+
+==== Microcode impact
+
+MEC FW is rewritten to execute on the RS64 RISC processors. In general, all functionality from MI300 is being ported forward. MEC firmware for MI450 is extended as follows:
+
+*AQL Dispatch firmware:*
+
+* Minimal changes to MI300 AQL dispatch and barrier packet processing.
+* New for MI450 is the *EXT_KERNEL_DISPATCH* AMD Vendor Specific AQL packet.
+** _The Vendor Specific EXT_KERNEL_DISPATCH packet contains a job for the GPU agent to dispatch. In contrast to the AQL kernel dispatch packet, this Vendor Specific packet requires all workgroups to contain an identical number of work items. It also allows for launching clusters of workgroups, as well as pass performance hints to change how the dispatch is performed. The DEP_SIGNAL field can be used to cause an agent to delay processing the packets until a configurable condition is satisfied by an HSA signal. Only kernel dispatch queues created from AMD GPU Agents support this packet._
+
+==== Other firmware considerations for dispatch queues
+
+* A single PQ doorbell is used to fetch both the AQL dispatch packet along with the kernel arguments. FW no longer needs to perform the KD fetch request.
+* With Per Queue ADC State Storage, FW no longer needs to save/restore ADC state during a queue switch.
+* Improved EOP support allows for EOPs to be moved to on chip memory for fast retrieval and processing.
+
+==== List of Microcode Changes
+
+#TODO: Cell fill colors#
+
+[width="98%",cols="12%,7%,71%,10%",options="header",]
+|===
+|*Feature ID* |*Type* |*Feature Name* |*Priority*
+|mi400.013 |HW DEP |GPU reconfiguration |P1
+|mi400.040 |HW DEP |Spill cache on TCP |
+|mi400.051 |HW DEP |57b VA & 52b PA (grow_VA_PA_size) |P1
+|mi400.056 |HW DEP |Sharing data SRAMs between TCP and LDS |
+|mi400.069 |FW ONLY |RAS - GFX Poison Consumption Handling |
+|mi400.095 |HW DEP |Kernel Data Prefetching Method - Kernel Descriptor |
+|mi400.100 |HW DEP |Per Queue ADC State Storage |P1
+|mi400.153 |HW DEP |HW widget to broadcast sync counters to XCCs |P2
+|mi400.160 |HW DEP |[MI400][CPFW] ADC/CNDI Launch metrics |
+|mi400.204/205 |HW DEP |Supporting Workgroup Clusters |P2
+|mi400.257 |HW DEP |Increase CS USER_SGPR count from 16 to 32 |
+|mi400.261 |HW DEP |Improve latency of handling EOP so that AQL queues can dispatch multiple kernels |P2
+|mi400.272 |HW DEP |[MI400][CPFW] Add Coop bit and synchronization to relevant PM4 packet to support cooperative scheduling |
+|mi400.272 |HW DEP |[MI400][CPFW] Increase SDMA engine support to 16 from 2 and add cooperative scheduling support |
+|mi400.284 |HW DEP |Port jmps instr from F32 |P1
+|mi400.293 |HW DEP |Add Bit Manip Equivalent of zbe and zbf to RS6415 - IN GFX12 |
+|mi400.317 |FW ONLY |MQD Merge between MI300 and GFX12 |
+|mi400.319 |HW DEP |Support Cooperative Dispatch ported from MI300 |P2
+|mi400.319 |HW DEP |[MI400][CPFW] Incorrect cooperative dispatch sync point locations and handling |
+|mi400.324 |FW ONLY |Support PRED_EXEC in Compute |
+|mi400.335 |HW DEP |Support 48-bit address width on SMN |
+|mi400.336 |HW DEP |Microcode based RRMT |
+|mi400.336 |HW DEP |[MI400][CPFW][INT] Update COPY_DATA and WRITE_DATA to support RRMT |
+|mi400.451 |HW DEP |Support Prefetch to L2 (instruction prefetch and data prefetch) |
+|mi400.451 |HW DEP |[mi400.451][FW-CP] Support Prefetch to L2 (instruction prefetch only, no data prefetch) |
+|mi400.503 |HW DEP |[MI400][CPFW] Disable TMZ support |
+|mi400.549 |HW DEP |[mi400.549][FW-CP] Add SLLOI Custom Instruction to Create 64-bit Address |
+|mi400.561 |HW DEP |[mi400.561][FW-CP] Double-pump 64-bit read (64 bit read on 32 bit bus) |
+|mi400.960 |HW DEP |[MI400][CPFW] Add GCR GL2_SCOPE[1:0] |
+|mi400.1258 |HW DEP |[MI400][CPFW] ADCQ for Pipelined Dispatches |
+|mi400.1632 |HW DEP |Add GL2 Scope control to ATOMIC_MEM PM4 Packet |
+|mi400.1750 |HW DEP |[MI400][CPFW][INT] Replace TGID_ROLLOVER event with a wider order_id |
+|mi400.1849 |HW DEP |[PERF_TARGET][FW ask] [CPC] have ability for ADCQ to trigger GCR On Acquire Operation |
+|mi400.1942 |HW DEP |[PERF_TARGET][FW ask] [CPC] Non-blocking ADCQ triggered GCR On Acquire Operation |
+|===
+
+== PM4 Packet Handling
+
+* PM4 packets are not supported for multi-XCC dispatch. This is because CP firmware does not support multi-XCC synchronization with PM4 packets. PM4 packets can be used in AQL queues for vendor specific extensions using “escape to IB” PM4 packet. These packets are then serviced by master XCC only.
+* The following are examples of PM4 packets seen on dispatch queue
+** WRITE_DATA: Has a “coop_disable” field that indicates whether the packet must be handled in cooperative mode (master + slaves) or by master only.
+** COPY_DATA: Only master will process this packet.
+** For master-only packet processing - driver will set REGBAR address to read/write value of register from any of the XCCs.
+** For master + slave packet processing -- driver will set relative address local to the XCC.
+* PM4 dispatch could be used for certain internal tests, but these tests will not require multi-XCC dispatch and therefore there is no synchronization requirement for packets on these queues. PM4 packets used for testing can be executed only in a single XCC. Verification team will need to adapt to AQL version of playback tool for multi-XCC dispatch validation.
+** HWS treats PM4 user mode queues like AQL queues, mapping them on all XCCs. Driver will set up a MQD register, which will be read by HWS to disable queues (e.g., by clearing the CP_HQD_ACTIVE) in all but one XCC.
+
+=== Synchronization requirement for PM4 packets
+
+#TODO: Cell fill colors#
+
+[width="99%",cols="2%,10%,19%,69%",options="header",]
+|===
+| |Scheduler Type-3 Packets |Do we need synchronize after the packet is complete? |Comment
+|1 |COPY_DATA |No |
+|2 |INVALIDATA_TLBS |No |
+|3 |MAP_QUEUES |Yes |SW can enable/disable synchronization within the packet.
+|4 |NOP |No |
+|5 |QUERY_STATUS |Yes |SW can enable/disable synchronization within the packet.
+|6 |SET_RESOURCES |Yes |SW can enable/disable synchronization within the packet.
+|7 |UNMAP_QUEUES |Yes |SW can enable/disable synchronization within the packet. It's expected the driver will use a QUERY_STATUS packet to wait for the completion of the previous UNMAP_QUEUES packet for synchronization.
+|8 |WAIT_REG_MEM |No |
+|9 |WRITE_DATA |No |SW can disable coop causing only primary XCC to perform the write
+| | | |
+| |AQL Type-3 Packets |Do we need synchronize after the packet is complete? |Comment
+|1 |AQL_INVALID |Yes |
+|2 |AQL_KERNEL_DISPATCH |Yes |
+|3 |AQL_BARRIER_AND |Yes |
+|4 |AQL_BARRIER_OR |Yes |
+|5 |ESCAPE_TO_IB |Yes |AMD vendor specific
+|6 |BARRIER_VALUE |Yes |AMD vendor specific
+|7 |EXT_KERNEL_DISPATCH |Yes |AMD vendor specific
+| | | |
+| |PM4 Compute Type-3 Packets |Do we need synchronize after the packet is complete? |Comment
+|1 |ACQUIRE_MEM |No |
+|2 |ATOMIC_MEM |No |
+|3 |COND_EXEC |No |
+|4 |COND_INDIRECT_BUFFER |No |
+|5 |COND_WRITE |No |
+|6 |COPY_DATA |No |
+|7 |COPY_DATA_RB |No |
+|8 |DISPATCH_DIRECT |No |
+|9 |DISPATCH_INDIRECT |No |
+|10 |DMA_DATA |No |
+|11 |DMA_DATA_FILL_MULTI |No |
+|12 |EVENT_WRITE |No |
+|13 |HDP_FLUSH |No |
+|14 |INDIRECT_BUFFER |Yes |
+|15 |INDIRECT_BUFFER_PASID |No |
+|16 |INVALIDATE_TLBS |No |
+|17 |LOAD_SH_REG_INDEX |No |
+|18 |NOP |No |
+|19 |PERF_COUNTER_WINDOW |No |
+|20 |PERFMON_CONTROL |No |
+|21 |PRED_EXEC |No |
+|22 |PRIME_UTCL2 |No |
+|23 |RELEASE_MEM |No |
+|24 |REWIND |No |
+|25 |SECURE_CONTROL |No |
+|26 |SET_CONFIG_REG |No |
+|27 |SET_QUEUE_REG |No |
+|28 |SET_SH_REG |No |
+|29 |SET_SH_REG_INDEX |No |
+|30 |SET_SH_REG_PAIRS_PACKED |No |
+|31 |SET_SH_REG_PAIRS_PACKED_N |No |
+|32 |SET_UCONFIG_REG |No |
+|33 |TIMESTAMP |No |
+|34 |UPDATE_MQD_DFWX_INFO |No |
+|35 |WAIT_REG_MEM |No |
+|36 |WAIT_REG_MEM64 |No |
+|37 |WRITE_DATA |Yes |SW can enable/disable synchronization within the packet
+|===
+
+== Address remapping
+
+MI300 used a hardware based RRMT in the GRBM, while GFX12 used a microcode based RRMT. MI400 will keep the GFX12 legacy and use the microcode based RRMT. This will require the MI400 comparable signals to be delivered by the IMU to the CPC/MES for the microcode to use for the modification of the upper address bits to steer the register read or write to the appropriate XCD on the AID or the MID.
+
+Firmware support is required for the following user mode packets:
+
+* COPY_DATA
+* WRITE_DATA
+* WAIT_REG_MEM
+* WAIT_REG_MEM64
+
+These packets contain:
+
+* Mode of operation
+* A physical MID_DIE_ID field
+* A virtual XCD_DIE_ID field
+
+MI400 contains 2 AIDs with 4 XCDs on each AID. There are also 2 MIDs accessible through RRMT. The CPs are located on each XCD and from the SOC perspective all registers on the XCD and its associated MID are considered 'local.'
+
+=== Local and Remote XCC address space:
+
+To access remote XCC address space microcode generates complete 48 bit address. For profiling purposes, CP can access non-GFX address space as well. In this case, PM4 packets will provide required 48 bit address, the RRMT mode, MID die ID, and XCD die ID.
+
+==== Microcode RRMT Algorithm
+
+GFXDEC: Address falls within GFX register ranges:
+
+* 0x4980:0xCFFF
+* 0x28000:0x3FFFF
+* 0x100000:0x1FFFFF
+
+Virtual XCD_ID0 is always the primary XCD in the XCP.
+
+If Address (47:32) != 0, or Mode 0, pass address untouched, else
+
+*Mode == 0 (Local XCD)*
+
+* GFXDEC Addresses only.
+** Bits [47:21] = 0 (Implied)
+** Bits [20:0] = Local Address
+
+*Mode == 1 (Remote/Local AID)*
+
+* Bits [39:34] = LUT{PF:VF}[XCD_DIE_ID][3:2] (AID)
+* Bit [32] = 1 (Remote DIE)
+
+*Mode == 2 (Remote XCD)*
+
+* Bits [39:34] = LUT{PF:VF}[XCD_DIE_ID][3:2] (AID)
+* Bit [32] = 1 (Remote DIE)
+* Bits [19:18] = LUT{PF:VF}[XCD_DIE_ID][1:0] (XCD Selection)
+
+*Mode == 3 (Remote MID)*
+
+* Bits [39:34] = MID_DIE_ID[0]==0 ? 0 (MID0) else 3 (MID1)
+* Bit [32] = 1 (Remote DIE)
+
+[width="97%",cols="37%,17%,19%,14%,13%",options="header",]
+|===
+|Source/Destination Access Table |Local XCD |Local/Remote AID |Remote XCD |Remote MID
+|SPX/DPX/QPX Primary XCD |Mode 0, GFXDEC |Mode 1 |Mode 2 |Mode 3
+|SPX/DPX/QPX Secondary XCD |Mode 0, GFXDEC |Mode 1 |Mode 2 |Mode 3
+|CPX Primary XCD |Mode 0, GFXDEC |Mode 1 |N/A |Mode 3
+|===
+
+=== NBIF Register access for HDP flush, ATHUB, etc.
+
+HDP flush is required for system scope acquire fence. Master #as well as slave# XCC in a partition needs to target GPU_HDP_FLUSH_REQ in nBIF address range:
+
+----
+"nbif0.BifDec1" : {"offset" : "0x00003480", "size" : "1536", "visibility" : ["all"], "comment" : ""}
+----
+
+GRBM should not restrict access from any XCC to remote XCC or local/remote AID.
+
+== CU Masking with Cooperative Dispatch
+
+CU masking allows the user to configure a compute queue such that the shaders on the queue are dispatched to a subset of CUs. For multi-XCC dispatch, one of the requirements is to achieve load balancing across XCCs.
+
+* The XCC CUs are partitioned such that workload gets at least one CU on each XCC.
+* Software assigned CU_MASK is configured from MQD when a queue is mapped.
+* Preferable to have CU_MASK such that each SE has identical number of CUs within an XCC.
+
+== Error handling
+
+* Error handling is associated with dispatch handling or page fault on EOP queue or user mode queue. Error conditions are classified as recoverable and non-recoverable.
+
+=== Recoverable Errors
+
+* Recoverable errors are used to notify ROCr for the following:
+** Insufficient scratch allocation to start dispatch -- code 1
+** Use scratch once was flagged, dispatch completes -- code 512
+* CPs in all XCCs are expected to reach these errors. MEC firmware in each XCC updates Sync counter value for the queue and sends synchronization messages. When all XCCs reach the synch point, the master ME thread sends a queue_inactive_signal interrupt to signal ROCr and waits for acknowledgement (signal to go to 0).
+* Firmware reloads the queue's amd_queue_t and re-loads scratch configuration data. The queue scratch registers are re-programmed, and the ME thread can run the dispatch command again or run the next command.
+
+=== Non-Recoverable Errors
+
+* Examples of non-recoverable errors are:
+** Number of grid dimensions = 0 or greater than 3 -- error code 2
+** LDS allocation exceeds HW limit -- error code 4
+** Kernel code object address is null
+** Invalid AQL command (in header, or in vendor specific sub-field) - error code 32 or 256
+** Thread group size exceeds HW limit -- error code 64
+** VGPR allocation too large for given thread group size -- error code 128
+** Any failed address translation in a user mode queue
+** Any failed address translation inside EOP processing
+
+On a non-recoverable error, no further commands will be serviced on the queue. Again, all XCCs must synchronize using sync counter and the master signals error to ROCr. Master XCC then reports to rocr via queue_inactive_signal with corresponding error code.
+
+ifdef::INTERNAL[]
+
+== References
+
+[1] Queue Programming Guide. Rex McCrary //gfxip/gfx8/doc/design/blocks/cp/Gfx80_cp_program_spec.pdf +
+[2] Multi-Pipeline Task Dispatch Architecture (Rev 1.06) M. Mantor, R. McCrary +
+[3] MI300 Distributed Control Subsystem //gfxip/gfx9/doc/mi300/Features/MI300 Distributed Control Subsystem.docx +
+[4] MI300_CP_Delta_MAS. //gfxip/gfx9/doc/mi300/design/CTL/CP/MI300_CP_Delta_Mas.docx +
+[5] MI300 CP Programming Guide //gfxip/gfx9/doc/mi300/Features/MI300 CP Programming Guide.docx +
+[6] MI400 Control Subsystem //gfxip/mi400/doc/architecture/subsystem/CTL/MI400 Control Subsystem Specification.docx +
+[7] MI400 CP Cooperative Dispatch //gfxip/mi400/doc/block/cp/MI400_CP_Cooperative_Dispatch.pptx +
+[8] MI400 CP MAS //gfxip/mi400/doc/block/cp/MI400_CP_Microarchitecture_Specification.docx +
+[9] MI400 CP Asynchronous Dispatch Controller Spec //gfxip/mi400/doc/block/cp/mi400_CP_ADC_Spec.docx +
+[10] MI400 PM4 Packet Spec //gfxip/mi400/doc/block/cp/packets/mi400/cp_packets_mi400.pdf +
+[11] MI400 AQL Packet Spec //gfxip/mi400/doc/block/cp/packets/mi400/cp_aql_packets_mi400.pdf
+
+endif::INTERNAL[]
