@@ -1,20 +1,29 @@
 site:
   title: Programming Guide
   start_page: programming-guide::index.adoc
-  url: https://atlweb01.amd.com/gpu-docs/mi400
+  url: https://github.amd.com/pages/SubsystemArch/mi450-prog
 content:
   sources:
   - url: .
+    branches: [main, develop]
 ui:
   bundle:
     url: https://gitlab.com/antora/antora-ui-default/-/jobs/artifacts/HEAD/raw/build/ui-bundle.zip?job=bundle-stable
     snapshot: true
-  supplemental_files:
-  - path: ui.yml
-    contents: |
-      static_files:
-      - .nojekyll
-  - path: .nojekyll
+ # supplemental_files:
+ # - path: ui.yml
+ #   contents: |
+ #     static_files:
+ #     - .nojekyll
+ # - path: .nojekyll
+ # supplemental_files:
+ # - path: ui.yml
+ #   contents: |
+ #     static_files:
+ #     - CNAME
+ # - path: CNAME
+ #   contents: |
+ #     https://github.amd.com/SubsystemArch/mi450-prog/publish
 
 antora:
   extensions:
@@ -28,3 +37,5 @@ asciidoc:
     - '@djencks/asciidoctor-mathjax'
 
 
+# chmod -R u+w ./build/
+# rmccrary@ORLRMCCRARY01:~/Perforce/rmccrary_ORLRMCCRARY01_4130/gfxip/mi400/doc/architecture/system/mi450-prog$ antora antora-playbook.yml
